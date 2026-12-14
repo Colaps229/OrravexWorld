@@ -45,7 +45,7 @@
     const GM = RW.GameMap.prototype; const cp = GM.canPlace;
     GM.canPlace = function (defKey, x, y, rot, opts) { const r = cp.apply(this, arguments); const d = D.bld[defKey]; if (!r && d && d.shore && !nearWater(this, x, y, d.w, d.h)) return 'Потрібен берег: поруч має бути вода'; return r; };
   })();
-  const spr = {}; const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; };
+  const spr = {}; const cv = RW.GFX.texture;
   const planks = (c, x, y, w, h) => { c.fillStyle = '#7a5a30'; c.fillRect(x, y, w, h); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1; for (let i = x + 6; i < x + w; i += 7) { c.beginPath(); c.moveTo(i, y); c.lineTo(i, y + h); c.stroke(); } c.strokeRect(x + .5, y + .5, w - 1, h - 1); };
   const SP = {
     fish_dock: () => cv(32, 32, c => { planks(c, 2, 10, 28, 12); c.fillStyle = '#4a3a22'; for (const px of [3, 27]) { c.fillRect(px, 7, 3, 18); } }),

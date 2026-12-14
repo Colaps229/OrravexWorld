@@ -50,17 +50,18 @@
   const RANK = { 0: 0, 1: 1, 2: 2, 3: 3, 7: 3.5, 6: 4, 4: 5, 5: 6 };
   function buildChunk(map, cx, cy) {
     const key = cy * 64 + cx; const S = 16;
+    const scale = GFX.textureScale;
     let ch = chunks.get(key);
-    if (!ch) { ch = { c: GFX.mk(S * TS, S * TS) }; chunks.set(key, ch); }
+    if (!ch) { ch = { c: GFX.mk(S * TS * scale, S * TS * scale) }; chunks.set(key, ch); }
     ch.stale = false; ch.v = ++chunkSeq;
-    const x = ch.c.getContext('2d'); x.clearRect(0, 0, S * TS, S * TS);
+    const x = ch.c.getContext('2d'); x.setTransform(scale, 0, 0, scale, 0, 0); x.clearRect(0, 0, S * TS, S * TS);
     const w = map.w, h = map.h;
     for (let ty = 0; ty < S; ty++) for (let tx = 0; tx < S; tx++) {
       const mx = cx * S + tx, my = cy * S + ty; if (mx >= w || my >= h) continue;
       const i = my * w + mx; const px = tx * TS, py = ty * TS; const v = map.groundVar[i] & 3;
       const t = map.terrain[i]; const blk = map.blk[i];
       if (blk > 0) { drawRock(x, map, mx, my, i, px, py, v, blk); continue; }
-      const tex = GFX.terr[t]; x.drawImage(tex[v % tex.length], px, py);
+      const tex = GFX.terr[t]; x.drawImage(tex[v % tex.length], px, py, TS, TS);
       // плавні межі
       const rk = RANK[t];
       const nbs = [[0, -1, 0], [1, 0, 1], [0, 1, 2], [-1, 0, 3]];
@@ -79,7 +80,7 @@
       }
       // підлога
       const f = map.floor[i];
-      if (f) { const ft = GFX.floorTex[f]; x.drawImage(ft[v], px, py); x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 1; x.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
+      if (f) { const ft = GFX.floorTex[f]; x.drawImage(ft[v], px, py, TS, TS); x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 1; x.strokeRect(px + 0.5, py + 0.5, TS - 1, TS - 1); }
       // тіні від скель та стін
       shadowFrom(x, map, mx, my, px, py);
       // ландшафтний декор
@@ -151,7 +152,7 @@
       if (side === 0) { cx = px + u; cy = py - 2 + depth; } else if (side === 2) { cx = px + u; cy = py + TS + 2 - depth; } else if (side === 1) { cx = px + TS + 2 - depth; cy = py + u; } else { cx = px - 2 + depth; cy = py + u; }
       x.moveTo(cx + rad, cy); x.arc(cx, cy, rad, 0, 6.3);
     }
-    x.clip(); x.drawImage(img, px, py); x.restore();
+    x.clip(); x.drawImage(img, px, py, TS, TS); x.restore();
   }
   function edgeBlend(x, px, py, side, color, size, alpha) {
     let g;
@@ -169,7 +170,7 @@
   }
   function drawRock(x, map, mx, my, i, px, py, v, blk) {
     const w = map.w;
-    x.drawImage(GFX.rockTex[v], px, py);
+    x.drawImage(GFX.rockTex[v], px, py, TS, TS);
     if (blk > 1 && (!RW.Fog || RW.Fog.seen(map, i))) {
       const col = D.blocks[blk].color; const rnd = U.rng(i * 7 + 3);
       for (let k = 0; k < 4; k++) {
@@ -271,13 +272,13 @@
     if (gc.cv.width !== cw0 + 2 * M || gc.cv.height !== ch0 + 2 * M) { gc.cv.width = cw0 + 2 * M; gc.cv.height = ch0 + 2 * M; }
     const x = gc.cx, zs = cz * dpr, ox0 = Math.round(ox * dpr), oy0 = Math.round(oy * dpr);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0c1014'; x.fillRect(0, 0, gc.cv.width, gc.cv.height);
-    x.setTransform(zs, 0, 0, zs, ox0 + M, oy0 + M); x.imageSmoothingEnabled = cz < 0.9 || cz > 1.6;
+    x.setTransform(zs, 0, 0, zs, ox0 + M, oy0 + M); x.imageSmoothingEnabled = true;
     const CS = 16 * TS, wx0 = (-ox0 - M) / zs, wy0 = (-oy0 - M) / zs, wx1 = (gc.cv.width - ox0 - M) / zs, wy1 = (gc.cv.height - oy0 - M) / zs;
     const cx0 = Math.max(0, Math.floor(wx0 / CS)), cy0 = Math.max(0, Math.floor(wy0 / CS)), cx1 = Math.min((map.w - 1) >> 4, Math.floor(wx1 / CS)), cy1 = Math.min((map.h - 1) >> 4, Math.floor(wy1 / CS));
     gc.inc.clear();
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       const ch = chunks.get(cy * 64 + cx); if (!ch) continue;
-      x.drawImage(ch.c, cx * CS, cy * CS); gc.inc.set(cy * 64 + cx, ch.v);
+      x.drawImage(ch.c, cx * CS, cy * CS, CS, CS); gc.inc.set(cy * 64 + cx, ch.v);
     }
     gc.zoom = cz; gc.dpr = dpr; gc.cw = cw0; gc.ch = ch0; gc.M = M; gc.ox0 = ox0; gc.oy0 = oy0;
   }
@@ -296,7 +297,7 @@
     ctx.save(); ctx.translate(ox, oy); ctx.scale(cam.zoom, cam.zoom);
     const x0 = Math.max(0, Math.floor((-ox / z))), y0 = Math.max(0, Math.floor((-oy / z)));
     const x1 = Math.min(map.w - 1, Math.ceil((W - ox) / z)), y1 = Math.min(map.h - 1, Math.ceil((H - oy) / z));
-    ctx.imageSmoothingEnabled = cam.zoom < 0.9 || cam.zoom > 1.6 ? true : false;
+    ctx.imageSmoothingEnabled = true;
     // чанки
     const tChunks = performance.now(); let staleBuilt = 0, newBuilt = 0;
     R.view = [x0 >> 4, y0 >> 4, x1 >> 4, y1 >> 4];
@@ -314,7 +315,7 @@
       }
       else if (ch.stale && (staleBuilt === 0 || performance.now() - tChunks < 5)) { buildChunk(map, cx, cy); staleBuilt++; }
       if (gcOk && gc.inc.get(key) !== ch.v) gcOk = false;
-      if (!useGc) ctx.drawImage(ch.c, cx * 16 * TS, cy * 16 * TS);
+      if (!useGc) ctx.drawImage(ch.c, cx * 16 * TS, cy * 16 * TS, 16 * TS, 16 * TS);
     }
     if (useGc) {
       if (!gcOk) buildGroundCache(map, cam, cz, ox, oy);
@@ -382,7 +383,7 @@
       if (pl) {
         const pd = D.plants[pl.def];
         if (pd.tree) ents.push({ y: y + 0.9, k: 't', pl, x, yy: y });
-        else { const sp = GFX.plantSprite(pl.def, pl.growth, pl.hp); ctx.drawImage(sp, x * TS, y * TS); if (pl.blight) { ctx.fillStyle = 'rgba(60,40,20,0.45)'; ctx.fillRect(x * TS, y * TS, TS, TS); } if (map.desig.get(i) === 'harvest') drawDesig(x, y, 'harvest'); }
+        else { const sp = GFX.plantSprite(pl.def, pl.growth, pl.hp); ctx.drawImage(sp, x * TS, y * TS, TS, TS); if (pl.blight) { ctx.fillStyle = 'rgba(60,40,20,0.45)'; ctx.fillRect(x * TS, y * TS, TS, TS); } if (map.desig.get(i) === 'harvest') drawDesig(x, y, 'harvest'); }
       }
       const b = map.bld[i];
       if (b && !seen.has(b)) { seen.add(b); if (b.def.wall) drawWall(map, b); else if (b.def.door) drawDoor(map, b); else if (b.def.pass === 0 && b.def.turret || b.def.solar || b.def.wood_gen || b.def.id === 'ship_engine' || b.def.wreck) ents.push({ y: b.y + b.h - 0.2, k: 'b', b }); else drawBuilding(b, g); }
@@ -501,7 +502,7 @@
     const x = b.x, y = b.y; let m = 0;
     if (wallLike(map, x, y - 1)) m |= 1; if (wallLike(map, x + 1, y)) m |= 2; if (wallLike(map, x, y + 1)) m |= 4; if (wallLike(map, x - 1, y)) m |= 8;
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const r of GFX.wallShape(m)) ctx.fillRect(x * TS + r[0] + 2, y * TS + r[1] + 4, r[2], r[3]);
-    ctx.drawImage(GFX.wallSprite(b.key, m), x * TS, y * TS);
+    ctx.drawImage(GFX.wallSprite(b.key, m), x * TS, y * TS, TS, TS);
     if (b.hp < b.maxhp * 0.6) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x * TS + 12, y * TS + 9); ctx.lineTo(x * TS + 16, y * TS + 15); ctx.lineTo(x * TS + 14, y * TS + 22); ctx.stroke(); }
   }
   function drawDoor(map, b) {
@@ -509,13 +510,13 @@
     const dr = b.door || (b.door = { open: 0 }); const tgt = dr.open > 0 ? 1 : 0; dr.f = (dr.f || 0) + (tgt - (dr.f || 0)) * (tgt ? 0.3 : 0.14); if (Math.abs(dr.f - tgt) < 0.01) dr.f = tgt; const op = dr.f;
     const wk = b.key === 'door_steel' ? 'wall_steel' : 'wall_wood', m = horiz ? 10 : 5;
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const r of GFX.wallShape(m)) ctx.fillRect(x * TS + r[0] + 2, y * TS + r[1] + 4, r[2], r[3]);
-    ctx.drawImage(GFX.wallSprite(wk, m), x * TS, y * TS);
+    ctx.drawImage(GFX.wallSprite(wk, m), x * TS, y * TS, TS, TS);
     // отвір: підлога в тіні
     ctx.fillStyle = 'rgba(24,18,12,0.6)'; if (horiz) ctx.fillRect(x * TS + 3, y * TS + 8, TS - 6, 16); else ctx.fillRect(x * TS + 8, y * TS + 3, 16, TS - 6);
     const spr = GFX.doorSprite(b.key, horiz); const sl = op * 21;
     ctx.save(); ctx.beginPath(); ctx.rect(x * TS, y * TS, TS, TS); ctx.clip();
     if (op < 0.98) { ctx.fillStyle = 'rgba(0,0,0,' + (0.28 * (1 - op)).toFixed(2) + ')'; if (horiz) ctx.fillRect(x * TS + 1 - sl + 1, y * TS + 12, TS, 14); else ctx.fillRect(x * TS + 12, y * TS + 1 - sl + 1, 14, TS); }
-    if (horiz) ctx.drawImage(spr, x * TS - sl, y * TS); else ctx.drawImage(spr, x * TS, y * TS - sl);
+    if (horiz) ctx.drawImage(spr, x * TS - sl, y * TS, TS, TS); else ctx.drawImage(spr, x * TS, y * TS - sl, TS, TS);
     ctx.restore();
     // стійки рами
     ctx.fillStyle = b.key === 'door_steel' ? '#4a525a' : '#4a3420'; if (horiz) { ctx.fillRect(x * TS, y * TS + 7, 3, 18); ctx.fillRect(x * TS + TS - 3, y * TS + 7, 3, 18); } else { ctx.fillRect(x * TS + 7, y * TS, 18, 3); ctx.fillRect(x * TS + 7, y * TS + TS - 3, 18, 3); }
@@ -523,7 +524,7 @@
   }
   function drawBuilding(b, g) {
     const spr = GFX.bldSprite(b.key, b.w, b.h); const px = b.x * TS, py = b.y * TS; const d = b.def; const t = R.time;
-    ctx.drawImage(spr, px, py);
+    GFX.drawSprite(ctx, spr, px, py);
     const cx = px + b.w * TS / 2, cy = py + b.h * TS / 2; const active = g.map.isActive(b);
     if (d.drawX) d.drawX(ctx, b, px, py, t, g);
     if (d.id === 'campfire' || d.id === 'torch') {
@@ -562,10 +563,10 @@
   function drawBlueprint(bp, map) {
     const d = D.bld[bp.def]; const px = bp.x * TS, py = bp.y * TS; const prog = bp.total ? bp.work / bp.total : 0;
     ctx.globalAlpha = 0.5;
-    if (d.floor) { const ft = GFX.floorTex[D.FLOORS.indexOf(bp.def)]; ctx.drawImage(ft[0], px, py); }
-    else if (d.wall) ctx.drawImage(GFX.wallSprite(bp.def, 0), px, py);
-    else if (d.door) ctx.drawImage(GFX.doorSprite(bp.def, true), px, py);
-    else ctx.drawImage(GFX.bldSprite(bp.def, bp.w, bp.h), px, py);
+    if (d.floor) { const ft = GFX.floorTex[D.FLOORS.indexOf(bp.def)]; ctx.drawImage(ft[0], px, py, TS, TS); }
+    else if (d.wall) ctx.drawImage(GFX.wallSprite(bp.def, 0), px, py, TS, TS);
+    else if (d.door) ctx.drawImage(GFX.doorSprite(bp.def, true), px, py, TS, TS);
+    else GFX.drawSprite(ctx, GFX.bldSprite(bp.def, bp.w, bp.h), px, py);
     ctx.globalAlpha = 1;
     ctx.fillStyle = 'rgba(70,150,255,0.22)'; ctx.fillRect(px, py, bp.w * TS, bp.h * TS);
     ctx.strokeStyle = bp.missing ? '#ff7050' : '#6ab0ff'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.strokeRect(px + 1, py + 1, bp.w * TS - 2, bp.h * TS - 2); ctx.setLineDash([]);

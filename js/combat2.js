@@ -142,7 +142,7 @@
   def('trap_fire', { name: 'Вогняна пастка', desc: 'Спалахує при наступанні й підпалює клітини навколо. Пекельна у парі з шипами чи вибухівкою.', cost: { steel: 6, wood: 8 }, work: 110, color: '#e8742a', kind: 'fire' });
   def('trap_boom', { name: 'Вибухова пастка', desc: 'Потужний вибух по площі. Шкодить і вам, якщо ваші поруч!', cost: { steel: 14, components: 1 }, work: 220, color: '#c43030', kind: 'boom' });
   def('trap_net', { name: 'Сітчаста пастка', desc: 'Скувує ворога на кілька секунд. Разом з іншими пастками завдає на 40% більше шкоди.', cost: { cloth: 10, wood: 6 }, work: 100, color: '#b8b090', kind: 'net' });
-  const spr = {}; const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d')); return c; };
+  const spr = {}; const cv = RW.GFX.texture;
   const TS_ = {
     trap_spike: () => cv(32, 32, c => { c.fillStyle = 'rgba(60,60,66,.8)'; c.fillRect(3, 3, 26, 26); c.fillStyle = '#c8c8d2'; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = 6 + i * 9, y = 6 + j * 9; c.beginPath(); c.moveTo(x, y + 7); c.lineTo(x + 3.5, y); c.lineTo(x + 7, y + 7); c.fill(); } }),
     trap_fire: () => cv(32, 32, c => { c.fillStyle = 'rgba(70,40,24,.85)'; c.fillRect(3, 3, 26, 26); c.fillStyle = '#e8742a'; c.beginPath(); c.arc(16, 16, 8, 0, 6.3); c.fill(); c.fillStyle = '#ffd37a'; c.beginPath(); c.arc(16, 16, 4, 0, 6.3); c.fill(); c.strokeStyle = '#2a1a10'; c.lineWidth = 1.5; c.strokeRect(3.5, 3.5, 25, 25); }),

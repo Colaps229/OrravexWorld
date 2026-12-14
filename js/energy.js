@@ -59,7 +59,7 @@
 
   // ---------- спрайти ----------
   const sprites = {};
-  function cv(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; }
+  const cv = RW.GFX.texture;
   function windSprite() {
     return cv(64, 64, (x, W, H) => {
       x.fillStyle = 'rgba(0,0,0,0.22)'; x.beginPath(); x.ellipse(36, 40, 22, 17, 0, 0, 6.3); x.fill();

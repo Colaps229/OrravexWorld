@@ -22,7 +22,7 @@
     const key = defKey + ':' + mask; if (GFX.thinCache[key]) return GFX.thinCache[key];
     const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
     const c = mkc(TS, TS), x = c.getContext('2d');
-    x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0); x.restore();
+    x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0, TS, TS); x.restore();
     // дрібні деталі: тіні від країв і відблиски
     x.drawImage(edge(rects, 0, 2, 'rgba(255,255,255,0.34)'), 0, 0); // верхні грані
     x.drawImage(edge(rects, -2, 0, 'rgba(255,255,255,0.14)'), 0, 0); // ліві
@@ -43,7 +43,7 @@
     const y0 = A, h = B - A; // 16 px
     // основа
     const tex = GFX.groundTile ? GFX.groundTile(base, { low: 10, mid: 8, fine: 8, warm: 2 }, steel ? 71 : 29) : null;
-    x.save(); x.beginPath(); x.rect(1, y0, TS - 2, h); x.clip(); if (tex) x.drawImage(tex, 0, 0); else { x.fillStyle = base; x.fillRect(0, 0, TS, TS); } x.restore();
+    x.save(); x.beginPath(); x.rect(1, y0, TS - 2, h); x.clip(); if (tex) x.drawImage(tex, 0, 0, TS, TS); else { x.fillStyle = base; x.fillRect(0, 0, TS, TS); } x.restore();
     if (!steel) {
       // дошки вздовж полотна
       for (let k = 0; k < 4; k++) { const yy = y0 + k * 4; x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; x.fillRect(1, yy, TS - 2, 4); x.fillStyle = 'rgba(25,12,4,0.55)'; x.fillRect(1, yy + 3, TS - 2, 1); x.fillStyle = 'rgba(255,230,180,0.18)'; x.fillRect(1, yy, TS - 2, 1);

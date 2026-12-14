@@ -138,7 +138,7 @@
   };
   P.render = function (view, pl, st, time) {
     const W = view.W, WX = view.WX || W, R = W * 0.44 * (st.zoom || 1), cx = W / 2, cxx = WX / 2; const ctx = view.x;
-    if (view.c.width !== WX) view.c.width = WX; if (view.c.height !== W) view.c.height = W; if (!view.img || view.img.width !== WX) view.img = ctx.createImageData(WX, W); const d = view.img.data; d.fill(0);
+    if (view.c.width !== WX) view.c.width = WX; if (view.c.height !== W) view.c.height = W; if (!view.img || view.img.width !== WX || view.img.height !== W) view.img = ctx.createImageData(WX, W); const d = view.img.data; d.fill(0);
     const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch), cyw = Math.cos(st.yaw), syw = Math.sin(st.yaw);
     const hx = L[0], hy = L[1], hz = L[2] + 1, hl = Math.hypot(hx, hy, hz); const Hx = hx / hl, Hy = hy / hl, Hz = hz / hl;
     const cloudShift = time * 0.00004; const det = pl.det, fine = (st.zoom || 1) > 1.35;
@@ -174,6 +174,10 @@
         if (landA < 1) { // вода: глибина, мілководдя, лід
           const dd = U.clamp((pl.sea - e) / 0.2, 0, 1); const sh1 = U.clamp(1 - (pl.sea - e) / 0.035, 0, 1);
           let wr = 40 - dd * 32 + sh1 * 28, wg = 124 - dd * 82 + sh1 * 52, wb = 170 - dd * 70 + sh1 * 22;
+          const swell = dn * (6 + sh1 * 14);
+          wr += swell * 0.38; wg += swell; wb += swell * 0.76;
+          const shelf = sh1 * sh1 * (1 - landA);
+          wg += shelf * 11; wb += shelf * 5;
           if (pl.temp[ti] < -10 && e > pl.sea - 0.04) { wr = 215; wg = 232; wb = 240; }
           r = wr * (1 - landA) + r * landA; g = wg * (1 - landA) + g * landA; b = wb * (1 - landA) + b * landA;
         }
@@ -188,7 +192,7 @@
         const tw = (1 - Math.abs(dif - 0.08) / 0.2); if (tw > 0) { r += 40 * tw * term; g += 14 * tw * term; }
         // атмосферна крайня підсвітка
         const rim = Math.pow(1 - nz, 2.6) * (0.25 + sh * 0.9); r += 70 * rim; g += 130 * rim; b += 230 * rim;
-        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = Math.min(255, (1 - Math.sqrt(r2)) * R * 255 + 115);
       }
     }
     ctx.putImageData(view.img, 0, 0);

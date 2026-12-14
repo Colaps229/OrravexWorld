@@ -655,7 +655,7 @@
     if (t.type === 'build') {
       const d = D.bld[t.def]; const f = map.footprint(t.def, tx, ty, t.rot); const err = map.canPlace(t.def, tx, ty, t.rot, { clear: true });
       ctx.globalAlpha = 0.65;
-      if (d.wall) ctx.drawImage(GFX.wallSprite(t.def, 0), tx * TS, ty * TS); else if (d.floor) ctx.drawImage(GFX.floorTex[D.FLOORS.indexOf(t.def)][0], tx * TS, ty * TS); else if (d.door) ctx.drawImage(GFX.doorSprite(t.def, true), tx * TS, ty * TS); else ctx.drawImage(GFX.bldSprite(t.def, f.w, f.h), tx * TS, ty * TS);
+      if (d.wall) ctx.drawImage(GFX.wallSprite(t.def, 0), tx * TS, ty * TS, TS, TS); else if (d.floor) ctx.drawImage(GFX.floorTex[D.FLOORS.indexOf(t.def)][0], tx * TS, ty * TS, TS, TS); else if (d.door) ctx.drawImage(GFX.doorSprite(t.def, true), tx * TS, ty * TS, TS, TS); else GFX.drawSprite(ctx, GFX.bldSprite(t.def, f.w, f.h), tx * TS, ty * TS);
       ctx.globalAlpha = 1; ctx.fillStyle = err ? 'rgba(230,60,50,0.38)' : 'rgba(70,200,110,0.28)'; ctx.fillRect(tx * TS, ty * TS, f.w * TS, f.h * TS);
       ctx.strokeStyle = err ? '#ff5a4a' : '#6fe08a'; ctx.lineWidth = 1.5; ctx.strokeRect(tx * TS + 0.5, ty * TS + 0.5, f.w * TS - 1, f.h * TS - 1);
       if (d.light) { ctx.strokeStyle = 'rgba(255,230,150,0.35)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc((tx + f.w / 2) * TS, (ty + f.h / 2) * TS, d.light.r * TS, 0, 6.3); ctx.stroke(); ctx.setLineDash([]); }

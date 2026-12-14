@@ -52,7 +52,7 @@
 
   // ---------- спрайти ----------
   const spr = {};
-  const cv = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
+  const cv = RW.GFX.texture;
   const SPR = {
     moat: () => cv(32, 32, c => { c.fillStyle = '#2f6fa8'; c.fillRect(0, 0, 32, 32); }),
     drawbridge: () => cv(32, 32, c => { c.fillStyle = '#7a5a2e'; c.fillRect(0, 0, 32, 32); c.fillStyle = '#9a7a45'; for (let k = 0; k < 4; k++) c.fillRect(1, 1 + k * 8, 30, 6.4); c.strokeStyle = '#4a361a'; c.lineWidth = 1.2; for (let k = 0; k < 4; k++) c.strokeRect(1.5, 1.5 + k * 8, 29, 5.6); c.fillStyle = '#3a3026'; c.fillRect(0, 0, 3, 32); c.fillRect(29, 0, 3, 32); }),

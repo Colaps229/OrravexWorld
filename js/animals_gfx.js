@@ -137,6 +137,16 @@
       if (sp.saddle) poly(c, [[0, -bl * 0.8], [bw * 0.7, -bl * 0.1], [0, bl * 0.7], [-bw * 0.7, -bl * 0.1]], sh(col, -0.3), false); if (sp.stripes) for (let k = -2; k <= 2; k++) line(c, [[-bw, k * 2.4], [bw, k * 2.4 + 0.6]], sh(col, -0.3), 0.9); if (sp.mane) for (let k = -bl * 0.7; k < bl * 0.3; k += 1.6) line(c, [[0, k], [0.6, k + 1.4]], '#1c1410', 1.2);
       if (sp.wing) { poly(c, [[-bw * 0.9, -2], [-bw * 0.5, -bl * 0.6], [-bw * 0.2, 2], [-bw * 0.6, bl * 0.4]], '#e8dac2'); poly(c, [[bw * 0.9, -2], [bw * 0.5, -bl * 0.6], [bw * 0.2, 2], [bw * 0.6, bl * 0.4]], '#e8dac2'); }
       if (a.species === 'deer') { c.fillStyle = 'rgba(255,248,230,.75)'; for (const [x, y] of [[-2.4, -3], [2.2, -1], [-1.4, 2.4], [2.6, 3.6], [0, -6]]) { c.beginPath(); c.arc(x, y, 0.8, 0, TAU); c.fill(); } }
+      c.strokeStyle = sh(bodyCol, -0.24);
+      c.lineWidth = 0.32;
+      c.beginPath();
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 7 % 17) / 8 - 1) * bw;
+        const py = ((i * 11 % 19) / 9 - 1) * bl;
+        c.moveTo(px, py);
+        c.quadraticCurveTo(px * 1.03, py + 0.35, px * 1.14, py + 1.05);
+      }
+      c.stroke();
       line(c, [[0, -bl * 0.7], [0, bl * 0.6]], sh(bodyCol, -0.25), 0.7); c.restore(); }
     if (a.species === 'cow' && a.gender === 'F' && face === 0) ell(c, 0, bl * 0.2, 2.6, 1.8, '#f0b4aa', true);
     // голова
