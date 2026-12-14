@@ -369,7 +369,9 @@
       for (const it of arr) {
         const ic = GFX.itemIcon(it.def); const n = it.n; const st = D.items[it.def].stack;
         const layers = st > 1 ? Math.min(3, 1 + (n > st * 0.33 ? 1 : 0) + (n > st * 0.7 ? 1 : 0)) : 1;
-        const hh = U.hash2(x, y, 41), hh2 = U.hash2(y, x, 42); const IS = 21; for (let l = 0; l < layers; l++) ctx.drawImage(ic, x * TS + 5.5 + (hh - 0.5) * 5 - l * 1.2, y * TS + 5 + (hh2 - 0.5) * 4 - l * 2.2, IS, IS);
+        const hh = U.hash2(x, y, 41), hh2 = U.hash2(y, x, 42);
+        if (GFX.hasDetailedItem(it.def)) { const size = 29; ctx.drawImage(ic, x * TS + 1.5 + (hh - 0.5) * 2, y * TS + 1.5 + (hh2 - 0.5) * 2, size, size); }
+        else { const IS = 21; for (let l = 0; l < layers; l++) ctx.drawImage(ic, x * TS + 5.5 + (hh - 0.5) * 5 - l * 1.2, y * TS + 5 + (hh2 - 0.5) * 4 - l * 2.2, IS, IS); }
         if (it.forbid) { const bx = x * TS + 7, by = y * TS + 7; ctx.fillStyle = 'rgba(20,10,10,.75)'; ctx.beginPath(); ctx.arc(bx, by, 5.2, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 2.4, by - 2.4); ctx.lineTo(bx + 2.4, by + 2.4); ctx.moveTo(bx + 2.4, by - 2.4); ctx.lineTo(bx - 2.4, by + 2.4); ctx.stroke(); }
       }
     }

@@ -1,9 +1,11 @@
 {
- "version": "0.9.31",
- "build": "mxngrn8n",
- "date": "2026-12-14T16:05:12.935Z",
+ "version": "0.9.32",
+ "build": "mxngzwb5",
+ "date": "2026-12-14T16:11:37.937Z",
  "files": [
   "README.md",
+  "assets/items-resources.png",
+  "assets/items-supplies.png",
   "assets/title-planet.png",
   "css/style.css",
   "index.html",

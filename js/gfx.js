@@ -577,6 +577,18 @@
   //  Іконки предметів
   // ---------------------------------------------------------------
   GFX.itemIcons = {};
+  // Рукописні атласи з прозорістю: кожна клітинка 512×512.
+  const itemAtlas = [new Image(), new Image()];
+  const itemAtlasCells = {
+    wood:[0,0,0], steel:[0,1,0], silver:[0,2,0], components:[0,0,1], cloth:[0,1,1],
+    stone_chunk:[1,0,0], stone_block:[1,1,0], gold:[1,2,0], medicine:[1,0,1],
+    meal_simple:[1,1,1], berries:[1,2,1]
+  };
+  GFX.hasDetailedItem = def => { const cell = itemAtlasCells[def]; return !!(cell && itemAtlas[cell[0]].complete && itemAtlas[cell[0]].naturalWidth); };
+  itemAtlas.forEach((img, index) => {
+    img.onload = () => { for (const key in itemAtlasCells) if (itemAtlasCells[key][0] === index) delete GFX.itemIcons[key]; };
+  });
+  itemAtlas[0].src = 'assets/items-resources.png'; itemAtlas[1].src = 'assets/items-supplies.png';
   // деталізація іконок: фаски по краях, зерно матеріалу, товстіший контур
   function detailPass(c, seed) {
     const W = c.width, H = c.height, x = c.getContext('2d'); const im = x.getImageData(0, 0, W, H), d = im.data;
@@ -602,6 +614,13 @@
   }
   GFX.itemIcon = function (def) {
     if (GFX.itemIcons[def]) return GFX.itemIcons[def];
+    const cell = itemAtlasCells[def];
+    if (GFX.hasDetailedItem(def)) {
+      const icon = mk(128, 128), x = icon.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(itemAtlas[cell[0]], cell[1] * 512, cell[2] * 512, 512, 512, 0, 0, 128, 128);
+      GFX.itemIcons[def] = icon; return icon;
+    }
     const d = D.items[def]; const col = d.color; const rnd = U.rng(U.hashStr(def));
     const c = mk(128, 128, (x) => {
       x.scale(4, 4);
