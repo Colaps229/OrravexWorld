@@ -75,14 +75,43 @@
   A.saveTo = el => { if (RW.Save.write(+el.dataset.s)) { A.saveMenu(); RW.UI.toast('Збережено', 'good'); } };
   const slotInfo = s => s.meta ? `<b>${s.slot === 'auto' ? 'Автозбереження' : 'Слот ' + s.slot}</b> · день ${s.meta.day} · колоністів ${s.meta.colonists} · ${esc(s.meta.scenario)} · ${esc(s.meta.diff)}<br><small>${new Date(s.time).toLocaleString('uk-UA')}</small>` : 'Слот ' + s.slot;
   A.loadMenu = () => {
-    const list = RW.Save.list(); let h = '<h2>Завантажити гру</h2><div class="slots">';
-    if (!list.length) h += '<p>Збережень немає.</p>';
-    for (const s of list) h += `<div class="slot"><div class="si">${slotInfo(s)}</div><button class="btn" data-m="loadSlot" data-s="${s.slot}">Завантажити</button><button class="btn" data-m="delSlot" data-s="${s.slot}">✕</button></div>`;
-    h += `</div><div class="btnrow"><label class="btn">Імпорт з файлу<input type="file" id="impf" accept=".rwsave,.json" style="display:none" data-mc="importFile"></label>${back('back')}</div>`;
-    show(h, 'menu-wide');
+    const list = RW.Save.list();
+    const plural = n => n === 1 ? 'збереження' : n >= 2 && n <= 4 ? 'збереження' : 'збережень';
+    const field = (label, value) => '<span class="save-detail"><small>' + label + '</small><b>' + esc(value == null || value === '' ? '—' : value) + '</b></span>';
+    const card = (save, index) => {
+      const m = save.meta || {}, biome = m.biome && D.biomes[m.biome];
+      const dt = new Date(save.time), date = !save.time || isNaN(dt.getTime()) ? 'Дата невідома' : dt.toLocaleString('uk-UA', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const title = save.slot === 'auto' ? 'Автозбереження' : 'Слот ' + esc(save.slot);
+      const slot = esc(save.slot);
+      return '<article class="save-card" style="--save-index:' + Math.min(index, 7) + '">' +
+        '<div class="save-card-mark" aria-hidden="true"><span>' + (save.slot === 'auto' ? 'А' : String(save.slot)) + '</span></div>' +
+        '<div class="save-card-content"><div class="save-card-heading"><h3>' + title + '</h3><span class="save-time">' + esc(date) + '</span></div>' +
+        '<div class="save-details">' + field('День', m.day) + field('Колоністи', m.colonists) + field('Сценарій', m.scenario) + field('Складність', m.diff) + (biome ? field('Біом', biome.name) : '') + '</div></div>' +
+        '<div class="save-actions"><button class="btn save-load" data-m="loadSlot" data-s="' + slot + '">Завантажити <span aria-hidden="true">→</span></button>' +
+        '<button class="btn save-delete" data-m="delSlot" data-s="' + slot + '" title="Видалити ' + title + '" aria-label="Видалити ' + title + '">✕</button></div></article>';
+    };
+    show('<header class="save-header"><div><div class="save-eyebrow">ORRAVEX WORLD / АРХІВ КОЛОНІЙ</div><h2>Завантажити гру</h2><p>Оберіть історію, яку хочете продовжити.</p></div><div class="save-count"><b>' + list.length + '</b><span>' + plural(list.length) + '</span></div></header>' +
+      '<div class="save-list">' + (list.length ? list.map(card).join('') : '<div class="save-empty"><span aria-hidden="true">✦</span><b>Тут поки порожньо</b><p>Збережіть колонію під час гри або імпортуйте файл.</p></div>') + '</div>' +
+      '<div class="save-footer"><button class="btn save-back" data-m="back">← Назад</button><label class="btn save-import">Імпорт з файлу<input type="file" id="impf" accept=".rwsave,.json" data-mc="importFile"></label><span>Ваші історії колоній</span></div>', 'menu-wide menu-saves');
   };
   A.importFile = el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { if (RW.Save.importText(r.result)) { M.hide(); } }; r.readAsText(f); };
-  A.loadSlot = el => { const s = el.dataset.s; if (RW.Save.loadSlot(s === 'auto' ? 'auto' : +s)) { M.hide(); M.fromGame = false; RW.Game.paused = false; } };
+  A.loadSlot = el => {
+    const box = $('menubox'); if (box.classList.contains('save-loading')) return;
+    const slot = el.dataset.s === 'auto' ? 'auto' : +el.dataset.s;
+    const button = el, oldLabel = button.innerHTML;
+    box.classList.add('save-loading'); box.setAttribute('aria-busy', 'true');
+    button.innerHTML = '<span class="save-spinner" aria-hidden="true"></span> Завантаження…';
+    box.querySelectorAll('button, input').forEach(control => { control.disabled = true; });
+    // Даємо браузеру намалювати стан завантаження перед синхронним відновленням карти.
+    setTimeout(() => {
+      if (!$('menubox').contains(button)) return;
+      let ok = false;
+      try { ok = RW.Save.loadSlot(slot); }
+      catch (err) { console.error(err); alert('Не вдалося завантажити збереження: ' + err.message); }
+      if (ok) { M.hide(); M.fromGame = false; RW.Game.paused = false; }
+      else { box.classList.remove('save-loading'); box.removeAttribute('aria-busy'); button.innerHTML = oldLabel; box.querySelectorAll('button, input').forEach(control => { control.disabled = false; }); }
+    }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
+  };
   A.delSlot = el => { if (confirm('Видалити збереження?')) { RW.Save.remove(el.dataset.s === 'auto' ? 'auto' : +el.dataset.s); A.loadMenu(); } };
 
   // ------------------------- Налаштування -------------------------
