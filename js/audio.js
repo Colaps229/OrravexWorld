@@ -29,7 +29,7 @@
   };
   A.apply = function () {
     if (!ac) return; const v = vol();
-    master.gain.value = v.master; musicG.gain.value = v.music * 0.55; sfxG.gain.value = v.sfx; ambG.gain.value = v.master * 0.9 * (v.sfx > 0 ? 1 : 0);
+    master.gain.value = v.master; musicG.gain.value = v.music * 0.55; sfxG.gain.value = v.sfx; ambG.gain.value = v.sfx * 0.8;
   };
   A.setAmbient = function (wt, windy) {
     if (!ac) return; const t = ac.currentTime;
@@ -44,36 +44,47 @@
     o.connect(g); g.connect(dest || sfxG); o.start(t); o.stop(t + dur + 0.05);
   }
   function noise(dur, g0, f, type, dest, when, q) {
-    const t = ac.currentTime + (when || 0); const s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.7 + Math.random() * 0.6;
+    const t = ac.currentTime + (when || 0); const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = dur > 0.8; s.playbackRate.value = 0.9 + Math.random() * 0.2;
     const fl = ac.createBiquadFilter(); fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 1; const g = ac.createGain();
     g.gain.setValueAtTime(g0, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(fl); fl.connect(g); g.connect(dest || sfxG); s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
+  // Акустичні шари: короткі шуми матеріалів і м'які резонанси замість чиптюну.
+  function bell(f, strength, when, duration) {
+    tone(f, duration || .55, 'sine', strength, null, when || 0);
+    tone(f * 2.01, (duration || .55) * .42, 'sine', strength * .22, null, when || 0);
+  }
+  function impact(body, snap, weight) {
+    noise(.10, weight * .65, snap, 'bandpass', null, 0, .8);
+    tone(body, .16, 'sine', weight * .50, null, 0, body * .55);
+  }
   const SFX = {
-    click: () => tone(880, 0.05, 'triangle', 0.12), ui: () => { tone(620, 0.06, 'triangle', 0.1); tone(930, 0.07, 'triangle', 0.08, null, 0.04); },
-    hammer: () => { noise(0.07, 0.35, 1800, 'bandpass'); tone(190, 0.1, 'square', 0.12, null, 0, 90); },
-    pick: () => { noise(0.08, 0.4, 3200, 'bandpass', null, 0, 4); tone(420, 0.06, 'square', 0.07, null, 0, 200); },
-    chop: () => { noise(0.1, 0.4, 900, 'bandpass'); tone(130, 0.12, 'sine', 0.2, null, 0, 70); },
-    craft: () => { noise(0.05, 0.2, 2800, 'highpass'); tone(520, 0.05, 'triangle', 0.08); },
-    shot: () => { noise(0.2, 0.55, 1400, 'lowpass'); tone(140, 0.18, 'sawtooth', 0.22, null, 0, 40); },
-    arrow: () => { noise(0.14, 0.2, 4200, 'highpass'); tone(300, 0.1, 'sine', 0.06, null, 0, 700); },
-    hit: () => { noise(0.1, 0.35, 700, 'lowpass'); tone(110, 0.09, 'square', 0.14, null, 0, 55); },
-    thud: () => { noise(0.1, 0.4, 300, 'lowpass'); tone(80, 0.12, 'sine', 0.3, null, 0, 40); },
-    crash: () => { noise(0.9, 0.7, 400, 'lowpass'); tone(70, 0.9, 'sawtooth', 0.25, null, 0, 25); noise(0.5, 0.3, 2000, 'bandpass', null, 0.05); },
-    alert: () => { tone(540, 0.18, 'square', 0.1); tone(430, 0.22, 'square', 0.1, null, 0.2); },
-    coin: () => { tone(1320, 0.08, 'triangle', 0.1); tone(1760, 0.14, 'triangle', 0.09, null, 0.07); },
-    research: () => { [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.3, 'triangle', 0.1, null, k * 0.1)); },
-    fire: () => noise(0.5, 0.1, 600, 'lowpass'),
-    thunder: () => { noise(1.8, 0.7, 250, 'lowpass', null, 0.1); tone(55, 1.4, 'sawtooth', 0.2, null, 0.1, 30); },
-    whoosh: () => { const t = ac.currentTime; const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(260, t + 3.6); const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.55, t + 2.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.8); s.connect(f); f.connect(g); g.connect(sfxG); s.start(t); s.stop(t + 4); tone(90, 3.4, 'sawtooth', 0.12, null, 0, 40); },
-    rumble: () => { noise(2.2, 0.5, 120, 'lowpass', null, 0, 1); tone(48, 2, 'sine', 0.3, null, 0, 30); },
-    letter: () => { tone(660, 0.12, 'sine', 0.12); tone(880, 0.2, 'sine', 0.1, null, 0.09); },
-    cough: () => { noise(0.12, 0.25, 900, 'bandpass'); tone(180, 0.1, 'sawtooth', 0.05, null, 0, 120); },
-    levelup: () => { [784, 988, 1175, 1568].forEach((f, k) => tone(f, 0.22, 'triangle', 0.09, null, k * 0.07)); },
-    good: () => { tone(660, 0.12, 'triangle', 0.1); tone(990, 0.18, 'triangle', 0.1, null, 0.08); },
-    bad: () => { tone(300, 0.2, 'sawtooth', 0.1); tone(220, 0.3, 'sawtooth', 0.1, null, 0.12); }
+    click: () => { noise(.035,.075,1700,'bandpass'); tone(340,.055,'sine',.035,null,0,220); },
+    ui: () => { noise(.04,.065,2100,'bandpass'); bell(590,.045,0,.22); },
+    hammer: () => { impact(175,1450,.25); bell(710,.035,.012,.17); },
+    pick: () => { impact(260,2600,.20); bell(1250,.035,.01,.20); },
+    chop: () => { impact(115,720,.30); noise(.13,.10,1300,'lowpass',null,.025); },
+    craft: () => { noise(.07,.10,1800,'bandpass'); bell(800,.025,.025,.13); },
+    build: () => { impact(190,1300,.20); bell(560,.04,.04,.25); },
+    shot: () => { noise(.18,.36,1700,'lowpass'); tone(125,.22,'sine',.21,null,0,42); noise(.28,.09,700,'lowpass',null,.06); },
+    arrow: () => { noise(.14,.12,3200,'bandpass'); tone(260,.10,'sine',.035,null,0,460); },
+    hit: () => impact(105,650,.28),
+    thud: () => impact(75,330,.32),
+    crash: () => { noise(1.5,.38,600,'lowpass'); tone(72,1.2,'sine',.20,null,0,28); noise(.55,.20,1900,'bandpass',null,.035); },
+    alert: () => { bell(390,.09,0,.38); bell(320,.09,.25,.48); },
+    coin: () => { bell(1250,.055,0,.28); bell(1620,.045,.075,.30); },
+    research: () => { [440,554,659,880].forEach((f,k)=>bell(f,.045,k*.12,.60)); },
+    fire: () => { noise(.6,.065,650,'lowpass'); noise(.08,.045,2200,'bandpass',null,.14); noise(.06,.035,1600,'bandpass',null,.36); },
+    thunder: () => { noise(1.9,.35,260,'lowpass',null,.04); tone(55,1.6,'sine',.16,null,.08,30); },
+    whoosh: () => { const t=ac.currentTime, src=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); src.buffer=noiseBuf; src.loop=true; f.type='bandpass'; f.Q.value=.6; f.frequency.setValueAtTime(2400,t); f.frequency.exponentialRampToValueAtTime(250,t+3.4); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+2); g.gain.exponentialRampToValueAtTime(.0001,t+3.8); src.connect(f); f.connect(g); g.connect(sfxG); src.start(t); src.stop(t+3.9); tone(80,3.4,'sine',.09,null,0,35); },
+    rumble: () => { noise(2.2,.27,150,'lowpass'); tone(48,2,'sine',.15,null,0,32); },
+    letter: () => { bell(520,.05,0,.40); bell(660,.04,.10,.45); },
+    cough: () => { noise(.13,.12,800,'bandpass'); noise(.10,.08,1050,'bandpass',null,.13); tone(150,.12,'sine',.025,null,0,110); },
+    levelup: () => { [587,740,880,1175].forEach((f,k)=>bell(f,.045,k*.085,.50)); },
+    good: () => { bell(523,.05,0,.38); bell(784,.045,.1,.48); },
+    bad: () => { bell(330,.07,0,.48); bell(247,.06,.18,.60); }
   };
-  const MIN = { shot: 90, arrow: 90, hit: 60, thud: 60, hammer: 150, pick: 150, chop: 150, craft: 200, fire: 800, click: 30 };
+  const MIN = { shot: 90, arrow: 90, hit: 60, thud: 60, hammer: 150, pick: 150, chop: 150, craft: 200, build: 200, fire: 800, click: 30, rumble: 1800, whoosh: 1400, crash: 250, thunder: 1600 };
   A.sfx = function (name) {
     if (!ac || !started || vol().sfx <= 0) return;
     const now = performance.now(); if (last[name] && now - last[name] < (MIN[name] || 50)) return; last[name] = now;
@@ -87,14 +98,14 @@
   function pad(notes, dur) {
     for (const n of notes) {
       const t = ac.currentTime; const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
-      o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = mf(n - 12); o2.frequency.value = mf(n - 12) * 1.004; f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.6;
+      o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = mf(n - 12); o2.frequency.value = mf(n - 12) * 1.004; f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.6;
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055, t + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
       o.connect(f); o2.connect(f); f.connect(g); g.connect(musicG); o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
     }
   }
   function pluck(n, when) {
     const t = ac.currentTime + (when || 0); const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'triangle'; o.frequency.value = mf(n); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    o.type = 'sine'; o.frequency.value = mf(n); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.065, t + 0.035); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
     o.connect(g); g.connect(musicG); g.connect(delay); o.start(t); o.stop(t + 1.3);
   }
   function drum(when) { const t = ac.currentTime + when; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.2); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(musicG); o.start(t); o.stop(t + 0.35); }
