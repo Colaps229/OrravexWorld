@@ -414,14 +414,17 @@
     const key = defKey + mask; if (GFX.wallCache[key]) return GFX.wallCache[key];
     const d = D.bld[defKey]; const base = d.color; const rnd = U.rng(U.hashStr(defKey));
     const c = texture(TS, TS, (x) => {
-      const t0 = groundTile(base, { low: 22, mid: 16, fine: 12, warm: 4 }, U.hashStr(defKey) % 997); x.drawImage(t0, 0, 0, TS, TS);
+      const t0 = groundTile(base, defKey === 'wall_wood' ? { low: 7, mid: 5, fine: 3, warm: 2 } : { low: 22, mid: 16, fine: 12, warm: 4 }, U.hashStr(defKey) % 997); x.drawImage(t0, 0, 0, TS, TS);
       if (defKey === 'wall_wood') {
-        for (let k = 0; k < 4; k++) {
-          x.fillStyle = U.rgba((rnd() < 0.5 ? '#ffffff' : '#000000'), 0.07); x.fillRect(0, k * 8, TS, 7);
-          x.strokeStyle = 'rgba(30,16,6,0.28)'; x.lineWidth = 0.8; for (let g = 0; g < 3; g++) { const gy = k * 8 + 1.5 + g * 2; x.beginPath(); x.moveTo(0, gy); x.bezierCurveTo(10, gy + (rnd() - 0.5) * 2, 22, gy + (rnd() - 0.5) * 2, TS, gy); x.stroke(); }
-          x.fillStyle = 'rgba(25,12,4,0.65)'; x.fillRect(0, k * 8 + 7, TS, 1); x.fillStyle = 'rgba(255,230,180,0.18)'; x.fillRect(0, k * 8, TS, 1);
-          const kx = 4 + rnd() * 24; if (rnd() < 0.5) { x.fillStyle = 'rgba(40,20,6,0.6)'; x.beginPath(); x.ellipse(kx, k * 8 + 3.5, 1.8, 1.2, 0, 0, 6.3); x.fill(); }
-          x.fillStyle = 'rgba(20,12,6,0.7)'; x.fillRect(3, k * 8 + 3, 1, 1); x.fillRect(28, k * 8 + 3, 1, 1);
+        // Стримана деревина з тонкими поздовжніми волокнами.
+        const glaze = x.createLinearGradient(0, 0, 0, TS);
+        glaze.addColorStop(0, 'rgba(255,224,173,.10)'); glaze.addColorStop(.5, 'rgba(255,230,180,.015)'); glaze.addColorStop(1, 'rgba(40,22,10,.12)');
+        x.fillStyle = glaze; x.fillRect(0, 0, TS, TS);
+        x.lineWidth = .45;
+        for (let k = 0; k < 5; k++) {
+          const y = 2 + k * 6 + rnd() * 2;
+          x.strokeStyle = k % 2 ? 'rgba(63,35,16,.14)' : 'rgba(245,211,163,.13)';
+          x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(10, y+.45, 22, y-.45, TS, y); x.stroke();
         }
       } else if (defKey === 'wall_stone') {
         for (let r = 0; r < 4; r++) { const off = r % 2 ? 8 : 0; for (let q = -1; q < 3; q++) { const X = q * 16 - off + 1, Y = r * 8 + 1, w = 15, h = 7; const sh = (rnd() - 0.5) * 0.28; x.fillStyle = U.rgba(sh > 0 ? '#ffffff' : '#000000', Math.abs(sh)); x.fillRect(X, Y, w, h); x.fillStyle = 'rgba(255,255,255,0.28)'; x.fillRect(X, Y, w, 1); x.fillRect(X, Y, 1, h); x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(X, Y + h - 1, w, 1); x.fillRect(X + w - 1, Y, 1, h); for (let k = 0; k < 4; k++) { x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(X + 1 + rnd() * (w - 3), Y + 1 + rnd() * (h - 3), 1, 1); } } }

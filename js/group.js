@@ -92,7 +92,7 @@
       if (s.p && !seen.has(s.p) && g.pawns.includes(s.p) && !s.p.hidden) ring(s.p.x * TS, s.p.y * TS + 1, 16 * pulse);
       else if (s.a && !s.a.dead) ring(s.a.x * TS, s.a.y * TS, 15 * pulse);
       else if (s.item && !s.item.dead) ring(((s.item.i % map.w) + 0.5) * TS, (((s.item.i / map.w) | 0) + 0.5) * TS, 15 * pulse);
-      else if (s.b && !s.b.dead) ring((s.b.x + s.b.w / 2) * TS, (s.b.y + s.b.h / 2) * TS, Math.max(s.b.w, s.b.h) * TS / 2 + 4);
+
       else if (s.pl) ring((s.pl.x + 0.5) * TS, (s.pl.y + 0.5) * TS, 15 * pulse);
     }
     c.restore();

@@ -15,16 +15,34 @@
   };
   const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const mkSmooth = () => { const c = mkc(TS * 2, TS * 2); c.getContext('2d').scale(2, 2); return c; };
-  const shapeCanvas = (rects, fill) => { const c = mkc(TS, TS), x = c.getContext('2d'); x.fillStyle = fill || '#fff'; for (const r of rects) x.fillRect(r[0], r[1], r[2], r[3]); return c; };
-  // край фігури, звернений в бік (dx,dy): фігура мінус фігура, зсунута проти напрямку
-  const edge = (rects, dx, dy, col) => { const c = shapeCanvas(rects), x = c.getContext('2d'); x.globalCompositeOperation = 'destination-out'; x.drawImage(shapeCanvas(rects), dx, dy); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, TS, TS); return c; };
+  // Маска з продовженням за межі тайла: на з'єднаннях не виникають шви.
+  function wallEdge(mask, rects, dx, dy, color) {
+    const size = TS * 3, scale = 2;
+    const makeMask = () => {
+      const c = mkc(size * scale, size * scale), x = c.getContext('2d'); x.scale(scale, scale); x.fillStyle = '#fff';
+      for (const r of rects) x.fillRect(TS + r[0], TS + r[1], r[2], r[3]);
+      if (mask & 1) x.fillRect(TS+A, 0, B-A, TS);
+      if (mask & 2) x.fillRect(TS*2, TS+A, TS, B-A);
+      if (mask & 4) x.fillRect(TS+A, TS*2, B-A, TS);
+      if (mask & 8) x.fillRect(0, TS+A, TS, B-A);
+      return c;
+    };
+    const c = makeMask(), x = c.getContext('2d');
+    x.globalCompositeOperation = 'destination-out'; x.drawImage(makeMask(), dx, dy, size, size);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, size, size);
+    return c;
+  }
   const ow = GFX.wallSprite; GFX.thinCache = {};
   GFX.wallSprite = function (defKey, mask) {
     const key = defKey + ':' + mask; if (GFX.thinCache[key]) return GFX.thinCache[key];
     const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
     const c = mkSmooth(), x = c.getContext('2d');
     x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0, TS, TS); x.restore();
-    // Без окремого контуру на кожному тайлі: суміжні стіни утворюють суцільну поверхню.
+    // Світла верхня і темніша нижня грані йдуть уздовж силуету, а не кожного тайла.
+    for (const [dx, dy, color] of [[0, .75, 'rgba(255,225,170,.20)'], [0, -.9, 'rgba(35,20,10,.34)'], [.65, 0, 'rgba(50,30,16,.22)'], [-.65, 0, 'rgba(255,225,170,.10)']]) {
+      const e = wallEdge(mask, rects, dx, dy, color);
+      x.drawImage(e, TS * 2, TS * 2, TS * 2, TS * 2, 0, 0, TS, TS);
+    }
     GFX.thinCache[key] = c; return c;
   };
   // ---- двері: лише полотно (рамку малює render.js) ----
