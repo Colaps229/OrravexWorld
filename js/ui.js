@@ -60,7 +60,7 @@
   // ============================ Нижня панель ============================
   const TABS = [
     { id: 'arch', label: 'Архітектор', key: 'B' }, { id: 'work', label: 'Робота', key: 'O' }, { id: 'research', label: 'Дослідження', key: 'T' }, { id: 'sched', label: 'Розклад', key: 'H' },
-    { id: 'colony', label: 'Колонія', key: 'C' }, { id: 'history', label: 'Журнал', key: 'J' }, { id: 'help', label: 'Довідка', key: 'F1' }, { id: 'menu', label: 'Меню', key: 'Esc' }
+    { id: 'colony', label: 'Колонія', key: 'C' }, { id: 'history', label: 'Журнал', key: 'J' }, { id: 'menu', label: 'Меню', key: 'Esc' }
   ];
   function buildBottomBar() {
     $('bottombar').innerHTML = TABS.map(t => `<button class="tabbtn" data-act="tab" data-id="${t.id}" title="${t.label} [${t.key}]">${t.label}</button>`).join('');

@@ -421,9 +421,9 @@
         glaze.addColorStop(0, 'rgba(255,224,173,.10)'); glaze.addColorStop(.5, 'rgba(255,230,180,.015)'); glaze.addColorStop(1, 'rgba(40,22,10,.12)');
         x.fillStyle = glaze; x.fillRect(0, 0, TS, TS);
         x.lineWidth = .45;
-        for (let k = 0; k < 5; k++) {
-          const y = 2 + k * 6 + rnd() * 2;
-          x.strokeStyle = k % 2 ? 'rgba(63,35,16,.14)' : 'rgba(245,211,163,.13)';
+        for (let k = 0; k < 10; k++) {
+          const y = 1 + k * 3 + rnd() * 1.2;
+          x.strokeStyle = k % 2 ? 'rgba(63,35,16,.20)' : 'rgba(245,211,163,.17)';
           x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(10, y+.45, 22, y-.45, TS, y); x.stroke();
         }
       } else if (defKey === 'wall_stone') {
