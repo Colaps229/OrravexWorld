@@ -24,7 +24,7 @@
   function resizeBg() { bg.width = innerWidth; bg.height = innerHeight; }
   function bgLoop() {
     bgRaf = requestAnimationFrame(bgLoop); if ($('menu').classList.contains('hidden')) return;
-    bgT++; RW.MenuFX.draw(bctx, bg.width, bg.height, bgT, stars);
+    bgT++; if ($('menubox').classList.contains('menu-main')) RW.MenuFX.drawMain(bctx, bg.width, bg.height, bgT, stars); else RW.MenuFX.draw(bctx, bg.width, bg.height, bgT, stars);
   }
   M.hide = function () { $('menu').classList.add('hidden'); };
   function show(html, cls) { M.screen = 'x'; const m = $('menu'); m.classList.remove('hidden'); $('menubox').className = 'panel ' + (cls || ''); $('menubox').innerHTML = html; $('menu').classList.toggle('overlay', M.fromGame); const mb = $('menubox'); mb.classList.remove('mbin'); void mb.offsetWidth; mb.classList.add('mbin'); if (RW.MenuFX && !M.fromGame) RW.MenuFX.kick(); }
@@ -111,6 +111,7 @@
     show(`<div class="steps"><b>1. Сценарій</b> › 2. Оповідач › 3. Планета › 4. Колоністи</div><h2>Оберіть початок історії</h2><div class="scencards">${D.scenarios.map(s => `<div class="scard ${c.scenario === s.id ? 'on' : ''}" data-m="pickScen" data-id="${s.id}"><canvas class="scimg" width="400" height="230" data-sid="${s.id}"></canvas><div class="scbody"><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><div class="sctags"><span>👥 ${s.count}</span><span>${s.tribal ? '🏹 Примітивні технології' : '⚙ Сучасні технології'}</span>${s.pet ? '<span>' + (s.pet === 'dog' ? '🐕' : '🐈') + ' Улюбленець</span>' : ''}</div></div></div>`).join('')}</div><div class="btnrow">${back('toMain', '← Меню')}<button class="btn big" data-m="step2">Далі →</button></div>`, 'menu-wide');
     setTimeout(() => { document.querySelectorAll('canvas.scimg').forEach(cv => RW.Scenes.draw(cv, cv.dataset.sid)); }, 10);
   };
+  A.step1 = () => M.step1();
   A.pickScen = el => { M.cfg.scenario = el.dataset.id; el.parentElement.querySelectorAll('[data-m="pickScen"]').forEach(c => c.classList.toggle('on', c === el)); };
   A.step2 = () => M.step2();
   M.step2 = function () {

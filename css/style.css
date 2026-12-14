@@ -555,3 +555,19 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 .menu-wide .stport{filter:none;image-rendering:auto;box-shadow:0 3px 8px #0008}
 .menu-wide .stcard:hover,.menu-wide .scard:hover{transform:none;border-color:#bdb69b}
 .menu-wide input,.menu-wide select,.menu-globe input,.menu-globe select{background:#252a25;border-color:#777a6d;color:#e0e0d4}
+
+/* Титульний екран: планета ліворуч і навігація праворуч. */
+#menubox.menu-main{position:absolute;left:54%;top:50%;transform:translateY(-50%);width:min(42vw,590px);min-width:0;max-height:95vh;padding:20px 24px;background:transparent;border:0;box-shadow:none;text-align:center;overflow:auto}
+#menubox.menu-main .emblem{display:none}
+#menubox.menu-main .logo{margin-bottom:20px}
+#menubox.menu-main .logo1{font-size:clamp(32px,4.3vw,64px);line-height:1.02;letter-spacing:.09em;color:#e1e2dc;text-shadow:0 3px 1px #111,0 0 15px #a8b7b344}
+#menubox.menu-main .logo1b{font-size:clamp(27px,3.4vw,50px)}
+#menubox.menu-main .logo2{margin:12px 0 0;color:#c5b57f;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+#menubox.menu-main .mlist{width:min(100%,330px);margin:0 auto;gap:6px}
+#menubox.menu-main .btn{background:rgba(9,14,16,.83);border:1px solid #a3915f;border-radius:0;color:#e4e3db;box-shadow:inset 0 0 0 1px #292a24;font-size:14px;font-weight:700;padding:8px 15px;min-height:38px}
+#menubox.menu-main .btn:hover,#menubox.menu-main .btn:focus-visible{background:#76602b;border-color:#e0cf93;box-shadow:0 0 12px #e0be6855;color:white}
+#menubox.menu-main .btn i{display:none}
+#menubox.menu-main .ver{font-size:10px;color:#a9aaa1;margin-top:15px}
+@media(max-width:700px){#menubox.menu-main{left:38%;width:60vw;padding:12px}#menubox.menu-main .logo1{font-size:clamp(26px,6vw,42px)}#menubox.menu-main .logo1b{font-size:clamp(23px,5vw,36px)}#menubox.menu-main .btn{font-size:12px;padding:6px;min-height:30px}}
+#menubox.menu-main.mbin{animation:mainMenuIn .55s ease both}
+@keyframes mainMenuIn{from{opacity:0;transform:translateY(calc(-50% + 16px))}to{opacity:1;transform:translateY(-50%)}}

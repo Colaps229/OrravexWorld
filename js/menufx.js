@@ -12,6 +12,40 @@
     for (let i = 0; i < 5; i++) FX.clouds.push({ x: R(), y: 0.1 + R() * 0.3, w: 0.25 + R() * 0.3, s: 0.00004 + R() * 0.00005, a: 0.05 + R() * 0.06 });
   }
   FX.kick = () => { FX.trans = 1; };
+  // Фон титульного екрана: мальована планета створюється один раз і кешується.
+  let titlePlanet = null;
+  function makeTitlePlanet() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 800;
+    const x = cv.getContext('2d'), r = RW.U.rng(81423), cx = 400, cy = 400, rad = 360;
+    x.save(); x.beginPath(); x.arc(cx, cy, rad, 0, TAU); x.clip();
+    const ocean = x.createLinearGradient(0,0,800,800); ocean.addColorStop(0,'#aeb8a9'); ocean.addColorStop(.48,'#6d8176'); ocean.addColorStop(1,'#384b4b'); x.fillStyle=ocean; x.fillRect(0,0,800,800);
+    // Нерівні континенти й хребти, намальовані фіксованим seed.
+    for (let k=0;k<1250;k++) {
+      const px=65+r()*670, py=45+r()*710, nx=(px-400)/360, ny=(py-400)/360;
+      const land=Math.sin(nx*4+Math.sin(ny*5)*1.3)+Math.cos(ny*5-nx*1.7)+Math.sin(nx*11+ny*8)*.3;
+      if (land < -.15) continue;
+      const size=4+r()*24, snowy=ny < -.54 || (ny < -.29 && r()>.72);
+      x.fillStyle=snowy ? 'rgba(222,225,208,.45)' : (k%3===0?'rgba(185,150,105,.40)':k%3===1?'rgba(126,111,78,.38)':'rgba(98,111,83,.35)');
+      x.beginPath(); x.ellipse(px,py,size,size*(.18+r()*.45),r()*2,0,TAU); x.fill();
+    }
+    for (let k=0;k<700;k++) {
+      const px=80+r()*640, py=65+r()*670;
+      x.fillStyle=k%2?'rgba(239,224,189,.10)':'rgba(39,45,37,.13)'; x.fillRect(px,py,1+r()*5,1+r()*2);
+    }
+    const light=x.createRadialGradient(245,150,25,390,380,490); light.addColorStop(0,'rgba(255,250,218,.20)'); light.addColorStop(.58,'rgba(0,0,0,0)'); light.addColorStop(1,'rgba(3,8,12,.86)'); x.fillStyle=light; x.fillRect(0,0,800,800);
+    x.restore(); return cv;
+  }
+  FX.drawMain = function(c,W,H,t,stars) {
+    if (!titlePlanet) titlePlanet=makeTitlePlanet();
+    const bg=c.createLinearGradient(0,0,W,H); bg.addColorStop(0,'#080e14'); bg.addColorStop(.6,'#101a22'); bg.addColorStop(1,'#080d13'); c.fillStyle=bg; c.fillRect(0,0,W,H);
+    for (const s of stars) { c.fillStyle='rgba(220,232,235,'+(0.35+0.45*Math.abs(Math.sin(t*.008+s.tw)))+')'; c.fillRect(s.x*W,s.y*H,s.r,s.r); }
+    const size=Math.min(H*1.27,W*.83), px=-size*.25, py=H*.57-size*.5;
+    const glow=c.createRadialGradient(px+size*.5,py+size*.5,size*.39,px+size*.5,py+size*.5,size*.52); glow.addColorStop(0,'rgba(157,199,203,.22)'); glow.addColorStop(.86,'rgba(154,203,211,.18)'); glow.addColorStop(1,'rgba(154,203,211,0)'); c.fillStyle=glow; c.fillRect(px-size*.04,py-size*.04,size*1.08,size*1.08);
+    c.drawImage(titlePlanet,px,py,size,size);
+    const moonR=Math.max(12,H*.028), mx=W*.92, my=H*.72;
+    const moon=c.createRadialGradient(mx-moonR*.4,my-moonR*.45,1,mx,my,moonR); moon.addColorStop(0,'#7d7c75'); moon.addColorStop(1,'#1c252a'); c.fillStyle=moon; c.beginPath(); c.arc(mx,my,moonR,0,TAU); c.fill();
+  };
+
   FX.draw = function (c, W, H, t, stars) {
     if (!inited) init(); const age = Math.min(1, (performance.now() - FX.born) / 2600); // плавна поява
     const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#03050d'); gr.addColorStop(0.5, '#0c1830'); gr.addColorStop(0.85, '#27324a'); gr.addColorStop(1, '#3a3a48'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
