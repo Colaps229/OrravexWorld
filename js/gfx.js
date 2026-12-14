@@ -649,7 +649,26 @@
         case 'tribal_wear': x.fillStyle = '#8a6a3a'; rr(8, 7, 16, 16, 3); x.fill(); x.fillStyle = '#6a4a22'; x.fillRect(8, 15, 16, 2); x.fillRect(12, 19, 8, 2); break;
         case 'corpse': x.fillStyle = '#7a5a4a'; rr(5, 12, 22, 9, 4); x.fill(); x.fillStyle = '#dcb497'; x.beginPath(); x.arc(24, 16.5, 4.2, 0, 6.3); x.fill(); x.fillStyle = '#a02a2a'; x.beginPath(); x.ellipse(12, 17, 5, 3, 0, 0, 6.3); x.fill(); break;
         case 'corpse_animal': x.fillStyle = '#7a5a3a'; x.beginPath(); x.ellipse(15, 17, 10, 5, 0, 0, 6.3); x.fill(); x.fillStyle = '#6a4a2a'; x.beginPath(); x.ellipse(25, 16, 4, 3, 0, 0, 6.3); x.fill(); x.fillStyle = '#a02a2a'; x.beginPath(); x.ellipse(12, 18, 4, 2, 0, 0, 6.3); x.fill(); break;
-        default: x.fillStyle = col; rr(8, 8, 16, 14, 3); x.fill();
+        case 'fish': {
+          x.fillStyle='#425e68'; x.beginPath(); x.moveTo(23,12); x.lineTo(29,8); x.lineTo(28,20); x.lineTo(22,17); x.closePath(); x.fill();
+          x.fillStyle='#87a8b0'; x.beginPath(); x.ellipse(15,15,10,5.5,-.2,0,6.3); x.fill();
+          x.strokeStyle='#c1d4cf'; x.lineWidth=.5; for(let k=0;k<5;k++){x.beginPath();x.arc(12+k*2,15,2,-1,1);x.stroke();} x.fillStyle='#1f3033'; x.beginPath();x.arc(8,13,1,0,6.3);x.fill(); break;
+        }
+        case 'egg': for(let k=0;k<3;k++){const px=10+k*6,py=16+(k%2)*3; x.fillStyle='#c7b99e';x.beginPath();x.ellipse(px,py,3.6,5,0,0,6.3);x.fill();x.fillStyle='#f2e8d2';x.beginPath();x.ellipse(px-.6,py-1,2.6,3.8,0,0,6.3);x.fill();} break;
+        case 'milk': x.fillStyle='#98a5a1';rr(9,8,14,17,2);x.fill();x.fillStyle='#e9eee0';rr(10,10,12,14,2);x.fill();x.fillStyle='#668783';x.fillRect(11,15,10,4);x.fillStyle='#d9d9ca';x.fillRect(12,6,8,4);break;
+        case 'mushroom': for(let k=0;k<3;k++){const px=9+k*7,py=15+(k%2)*3;x.fillStyle='#d9cbb0';rr(px-1,py,3,7,1);x.fill();x.fillStyle=k===1?'#96775c':'#ae8767';x.beginPath();x.ellipse(px,py,4.5,3.2,0,Math.PI,6.3);x.fill();x.fillStyle='rgba(255,239,200,.35)';x.fillRect(px-2,py-2,2,1);}break;
+        case 'wool': for(let k=0;k<8;k++){x.fillStyle=k%2?'#e9e4d6':'#c3c0b4';x.beginPath();x.arc(8+rnd()*16,11+rnd()*9,3.2,0,6.3);x.fill();}break;
+        case 'hay': x.fillStyle='#9b823f';rr(6,11,20,12,2);x.fill();x.strokeStyle='#d5bd6f';x.lineWidth=.7;for(let k=0;k<12;k++){x.beginPath();x.moveTo(7+rnd()*18,12+rnd()*10);x.lineTo(11+rnd()*14,11+rnd()*11);x.stroke();}x.strokeStyle='#6f5834';x.lineWidth=1.4;x.beginPath();x.moveTo(12,10);x.lineTo(12,24);x.moveTo(21,10);x.lineTo(21,24);x.stroke();break;
+        case 'nightshade': for(let k=0;k<7;k++){x.fillStyle=k%2?'#503e69':'#322640';x.beginPath();x.arc(9+rnd()*14,11+rnd()*10,2.8,0,6.3);x.fill();}x.strokeStyle='#70885d';x.lineWidth=1;x.beginPath();x.moveTo(16,14);x.lineTo(14,7);x.lineTo(19,5);x.stroke();break;
+        case 'relic': case 'trophy': x.fillStyle='#6d562b';x.fillRect(10,23,12,3);x.fillStyle='#d0ad59';x.beginPath();x.moveTo(9,7);x.lineTo(23,7);x.lineTo(21,16);x.lineTo(17,19);x.lineTo(18,23);x.lineTo(14,23);x.lineTo(15,19);x.lineTo(11,16);x.closePath();x.fill();x.strokeStyle='#e6cf8d';x.lineWidth=1;x.stroke();x.beginPath();x.arc(16,12,2,0,6.3);x.stroke();break;
+        case 'old_tech': x.fillStyle='#41575c';rr(7,9,18,14,2);x.fill();x.fillStyle='#9eb8b5';x.fillRect(9,11,14,9);x.fillStyle='#344c50';x.fillRect(11,12,10,6);x.strokeStyle='#85d5ce';x.lineWidth=.7;x.beginPath();x.moveTo(12,16);x.lineTo(14,14);x.lineTo(16,16);x.lineTo(20,13);x.stroke();break;
+        case 'fertilizer': x.fillStyle='#6e5840';x.beginPath();x.moveTo(10,9);x.lineTo(22,9);x.lineTo(25,23);x.lineTo(7,23);x.closePath();x.fill();x.fillStyle='#a4895d';x.fillRect(10,8,12,3);x.strokeStyle='#c3b184';x.lineWidth=.8;x.beginPath();x.moveTo(12,17);x.quadraticCurveTo(16,11,20,17);x.moveTo(16,14);x.lineTo(16,21);x.stroke();break;
+        default:
+          // Резервний малюнок відповідає категорії, включно з предметами модулів.
+          if (d.cat === 'weapon') { x.strokeStyle='#4c514e';x.lineWidth=3;x.beginPath();x.moveTo(7,23);x.lineTo(24,8);x.stroke();x.strokeStyle='#bac6c3';x.lineWidth=1;x.beginPath();x.moveTo(12,18);x.lineTo(24,7);x.stroke(); }
+          else if (d.cat === 'apparel') { x.fillStyle=col; x.beginPath();x.moveTo(11,7);x.lineTo(21,7);x.lineTo(27,12);x.lineTo(24,17);x.lineTo(22,15);x.lineTo(23,25);x.lineTo(9,25);x.lineTo(10,15);x.lineTo(8,17);x.lineTo(5,12);x.closePath();x.fill();x.strokeStyle='rgba(30,25,22,.5)';x.lineWidth=.8;x.stroke();x.beginPath();x.moveTo(12,8);x.quadraticCurveTo(16,12,20,8);x.stroke(); }
+          else { x.fillStyle=col;rr(8,8,16,14,3);x.fill();x.strokeStyle='rgba(30,25,20,.42)';x.lineWidth=.7;x.stroke();x.fillStyle='rgba(255,240,210,.25)';x.fillRect(10,10,12,2); }
+
       }
     });
     // загальна об'ємність: верхній відблиск і нижня тінь, дрібні блиски

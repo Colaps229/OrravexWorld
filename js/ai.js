@@ -14,6 +14,7 @@
   function reserveTile(p, i) { const g = G(); g.tileRes.set(i, p.id); (p.resTiles || (p.resTiles = [])).push(i); }
   function tileFree(p, i) { const r = G().tileRes.get(i); return r == null || r === p.id; }
   AI.release = function (p) {
+    if (p.job && p.job.type === 'feed' && p.job.who && p.job.who.feedRes === p.id) p.job.who.feedRes = null;
     if (p.resList) { for (const t of p.resList) if (t.res === p.id) t.res = null; p.resList.length = 0; }
     if (p.resTiles) { const g = G(); for (const i of p.resTiles) if (g.tileRes.get(i) === p.id) g.tileRes.delete(i); p.resTiles.length = 0; }
     if (p.carry) { const g = G(); if (g && g.map) g.map.addItem(p.carry.def, p.carry.n, p.tx, p.ty); p.carry = null; }
@@ -90,7 +91,7 @@
   function isBedBuilding(b) { return b && b.def.bed && !b.dead; }
   function findBed(p, patient) {
     const g = G(), map = g.map;
-    if (!patient && p.bed && !p.bed.dead && (p.bed.res == null || p.bed.res === p.id) && !(p.bed.def.bed.med && false)) return p.bed;
+    if (!patient && p.bed && !p.bed.dead && (p.bed.res == null || p.bed.res === p.id) && isBedBuilding(p.bed) && !p.bed.prison && !p.bed.def.bed.med && reachTile(p, p.bed.y * map.w + p.bed.x)) return p.bed;
     let best = null, bs = -1e9;
     for (const b of map.buildings) {
       if (!isBedBuilding(b) || b.prison) continue;
@@ -461,6 +462,8 @@
     if (p.needs.food < 0.3) { const f = findFood(p); if (f) { reserve(p, f); return { type: 'eat', item: f }; } }
     // 3. сон
     if (p.needs.rest < 0.18 || (sched === 'sleep' && p.needs.rest < 0.85)) { return sleepJob(p); }
+    // Не відкладати екіпірування нескінченно, коли роботи багато.
+    if (g.tick >= (p.nextEquipCheck || 0)) { p.nextEquipCheck = g.tick + 900 + (p.id % 90); const eq = equipJob(p); if (eq) return eq; }
     // 4. виробничі роботи
     if (sched !== 'joy' || p.needs.joy > 0.9) {
       const j = (sched === 'sleep' && p.needs.rest >= 0.85 && false) ? null : findWork(p);
@@ -468,8 +471,6 @@
     }
     // 5. їжа (необов'язкова)
     if (p.needs.food < 0.4) { const f = findFood(p); if (f) { reserve(p, f); return { type: 'eat', item: f }; } }
-    // 6. екіпірування
-    const eq = equipJob(p); if (eq) return eq;
     // 7. розваги
     if (p.needs.joy < 0.55 || sched === 'joy') { const j = joyJob(p); if (j) return j; }
     // 8. спілкування/блукання
@@ -518,7 +519,7 @@
     }
     // тварини
     let pet = null, pd = 14;
-    for (const a of g.animals) { if (a.faction !== 'colony' || a.dead) continue; const d = manh(p.tx, p.ty, a.tx, a.ty); if (d < pd) { pd = d; pet = a; } }
+    for (const a of g.animals) { if (a.faction !== 'colony' || a.dead || !map.reachable(p.tx, p.ty, a.tx, a.ty, true)) continue; const d = manh(p.tx, p.ty, a.tx, a.ty); if (d < pd) { pd = d; pet = a; } }
     if (pet && (!best || Math.random() < 0.3)) return { type: 'pet', pet };
     if (best) { reserve(p, best); return { type: 'joy', b: best }; }
     return { type: 'stargaze' };
@@ -1066,6 +1067,7 @@
     } else p.combatTarget = null;
     // виконання завдання
     if (p.job) {
+      if (p.job.type === 'rest' && p.needs.food < 0.12 && (g.tick + p.id) % 60 === 0) { const f = findFood(p, true); if (f) { endJob(p); reserve(p, f); setJob(p, { type: 'eat', item: f }); } }
       if (p.job.type === 'sleep' || p.job.type === 'rest' || p.job.type === 'stunned') { /* не переривати */ }
       else if ((g.tick + p.id) % 60 === 0) {
         // термінові потреби
