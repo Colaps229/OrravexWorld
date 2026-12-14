@@ -21,10 +21,10 @@
     $('menu').addEventListener('input', e => { const t = e.target.closest('[data-mi]'); if (t && A[t.dataset.mi]) A[t.dataset.mi](t, e); });
     M.showMain(); bgLoop();
   };
-  function resizeBg() { bg.width = innerWidth; bg.height = innerHeight; }
+  function resizeBg() { const ratio = Math.min(window.devicePixelRatio || 1, 1.5); bg.width = Math.round(innerWidth * ratio); bg.height = Math.round(innerHeight * ratio); }
   function bgLoop() {
     bgRaf = requestAnimationFrame(bgLoop); if ($('menu').classList.contains('hidden')) return;
-    bgT++; if ($('menubox').classList.contains('menu-main')) RW.MenuFX.drawMain(bctx, bg.width, bg.height, bgT, stars); else RW.MenuFX.draw(bctx, bg.width, bg.height, bgT, stars);
+    bgT++; if ($('menubox').classList.contains('menu-main') || $('menubox').classList.contains('menu-scenario')) RW.MenuFX.drawMain(bctx, bg.width, bg.height, bgT, stars); else RW.MenuFX.draw(bctx, bg.width, bg.height, bgT, stars);
   }
   M.hide = function () { $('menu').classList.add('hidden'); };
   function show(html, cls) { M.screen = 'x'; const m = $('menu'); m.classList.remove('hidden'); $('menubox').className = 'panel ' + (cls || ''); $('menubox').innerHTML = html; $('menu').classList.toggle('overlay', M.fromGame); const mb = $('menubox'); mb.classList.remove('mbin'); void mb.offsetWidth; mb.classList.add('mbin'); if (RW.MenuFX && !M.fromGame) RW.MenuFX.kick(); }
@@ -137,7 +137,7 @@
   M.step1 = function () {
     const c = M.cfg; M.screen = 'scen';
     const diffI = { crash: '🚀', tribe: '🔥', rich: '💎', naked: '🍃' };
-    show(`<div class="steps"><b>1. Сценарій</b> › 2. Оповідач › 3. Планета › 4. Колоністи</div><h2>Оберіть початок історії</h2><div class="scencards">${D.scenarios.map(s => `<div class="scard ${c.scenario === s.id ? 'on' : ''}" data-m="pickScen" data-id="${s.id}"><canvas class="scimg" width="400" height="230" data-sid="${s.id}"></canvas><div class="scbody"><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><div class="sctags"><span>👥 ${s.count}</span><span>${s.tribal ? '🏹 Примітивні технології' : '⚙ Сучасні технології'}</span>${s.pet ? '<span>' + (s.pet === 'dog' ? '🐕' : '🐈') + ' Улюбленець</span>' : ''}</div></div></div>`).join('')}</div><div class="btnrow">${back('toMain', '← Меню')}<button class="btn big" data-m="step2">Далі →</button></div>`, 'menu-wide');
+    show(`<div class="steps"><b>1. Сценарій</b> › 2. Оповідач › 3. Планета › 4. Колоністи</div><h2>Оберіть початок історії</h2><div class="scencards">${D.scenarios.map(s => `<div class="scard ${c.scenario === s.id ? 'on' : ''}" data-m="pickScen" data-id="${s.id}"><canvas class="scimg" width="400" height="230" data-sid="${s.id}"></canvas><div class="scbody"><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><div class="sctags"><span>👥 ${s.count}</span><span>${s.tribal ? '🏹 Примітивні технології' : '⚙ Сучасні технології'}</span>${s.pet ? '<span>' + (s.pet === 'dog' ? '🐕' : '🐈') + ' Улюбленець</span>' : ''}</div></div></div>`).join('')}</div><div class="btnrow">${back('toMain', '← Меню')}<button class="btn big" data-m="step2">Далі →</button></div>`, 'menu-wide menu-scenario');
     setTimeout(() => { document.querySelectorAll('canvas.scimg').forEach(cv => RW.Scenes.draw(cv, cv.dataset.sid)); }, 10);
   };
   A.step1 = () => M.step1();
@@ -202,9 +202,10 @@
     cv.onwheel = e => { e.preventDefault(); setZoom((gst.zoom || 1) * (e.deltaY < 0 ? 1.12 : 1 / 1.12)); };
     cv.ondblclick = e => { e.preventDefault(); };
   }
+  let lastGlobeFrame = 0;
   function globeLoop(now) {
     const cv = $('globe'); if (M.screen !== 'world' || !cv) { gRun = false; return; }
-    requestAnimationFrame(globeLoop); gT = now;
+    requestAnimationFrame(globeLoop); if (now - lastGlobeFrame < 66) return; lastGlobeFrame = now; gT = now;
     { const rc = cv.getBoundingClientRect(); const ar = Math.max(0.85, Math.min(2.6, rc.width / Math.max(1, rc.height))); const wn = Math.round(GS * ar); if (cv.width !== wn) cv.width = wn; }
     const CW = cv.width, OX = (CW - GS) / 2;
     if (gst.target) { let dy = gst.target.yaw - gst.yaw; while (dy > Math.PI) dy -= 6.2832; while (dy < -Math.PI) dy += 6.2832; gst.yaw += dy * 0.08; gst.pitch += (gst.target.pitch - gst.pitch) * 0.08; if (Math.abs(dy) < 0.002) gst.target = null; }
@@ -219,8 +220,8 @@
     x.save(); x.translate(OX, 0);
     { const k = M.gScale || (M.gScale = 1); const wide = (gst.zoom || 1) > 1.12; if (wide) { gview.W = Math.max(240, Math.round(Math.min(620, Math.floor(Math.sqrt(520000 * GS / CW))) * k)); gview.WX = Math.round(gview.W * CW / GS); } else { gview.W = Math.max(240, Math.round(620 * k)); gview.WX = gview.W; } }
     // самонастройка: глобус рахується на процесорі — тримаємо ≈12 мс на кадр, щоб не гальмувати
-    const tR = performance.now(); x.imageSmoothingEnabled = true;
-    RW.Planet.render(gview, planet, gst, gT); { const ms = performance.now() - tR; M.gMs = M.gMs ? M.gMs * 0.8 + ms * 0.2 : ms; if (M.gMs > 14 && M.gScale > 0.39) M.gScale = Math.max(0.38, M.gScale * 0.93); else if (M.gMs < 6 && M.gScale < 1) M.gScale = Math.min(1, M.gScale * 1.02); }
+    const tR = performance.now(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    RW.Planet.render(gview, planet, gst, gT); { const ms = performance.now() - tR; M.gMs = M.gMs ? M.gMs * 0.8 + ms * 0.2 : ms; if (M.gMs > 42 && M.gScale > 0.72) M.gScale = Math.max(0.72, M.gScale * 0.97); else if (M.gMs < 23 && M.gScale < 1) M.gScale = Math.min(1, M.gScale * 1.01); }
     if (gview.WX > gview.W) x.drawImage(gview.c, -OX, 0, CW, GS); else x.drawImage(gview.c, 0, 0, GS, GS);
     // маркер
     const c = M.cfg; if (c.loc) {

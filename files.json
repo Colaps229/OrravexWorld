@@ -1,11 +1,12 @@
 {
- "version": "0.9.34",
- "build": "mxntvgaj",
- "date": "2026-12-14T22:12:05.564Z",
+ "version": "0.9.35",
+ "build": "mxnu3x30",
+ "date": "2026-12-14T22:18:40.572Z",
  "files": [
   "README.md",
   "assets/items-resources.png",
   "assets/items-supplies.png",
+  "assets/scenario-stories.png",
   "assets/title-planet.png",
   "css/style.css",
   "index.html",

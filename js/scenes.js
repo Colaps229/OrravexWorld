@@ -107,5 +107,17 @@
     }
     x.restore();
   }
-  SC.draw = function (cv, id) { const x = cv.getContext('2d'); const f = scenes[id] || scenes.crash; x.clearRect(0, 0, cv.width, cv.height); f(x, cv.width, cv.height); surface(x, cv.width, cv.height, id); };
+  const artwork = new Image();
+  const sceneCell = { crash: [0, 0], tribe: [1, 0], rich: [0, 1], naked: [1, 1] };
+  artwork.onload = () => { document.querySelectorAll('canvas.scimg').forEach(cv => SC.draw(cv, cv.dataset.sid)); };
+  artwork.src = 'assets/scenario-stories.png';
+  SC.draw = function (cv, id) {
+    const x = cv.getContext('2d'), cell = sceneCell[id] || sceneCell.crash;
+    x.clearRect(0, 0, cv.width, cv.height);
+    if (artwork.complete && artwork.naturalWidth && artwork.naturalHeight) {
+      const w = artwork.naturalWidth / 2, h = artwork.naturalHeight / 2;
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(artwork, cell[0] * w, cell[1] * h, w, h, 0, 0, cv.width, cv.height);
+    } else { const f = scenes[id] || scenes.crash; f(x, cv.width, cv.height); surface(x, cv.width, cv.height, id); }
+  };
 })();
