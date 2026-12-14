@@ -10,6 +10,8 @@
 
   // x,y — у клітинках; o — додаткові параметри
   FX2.emit = function (type, x, y, o) {
+    // Не створюємо декоративні зірочки та блискітки.
+    if (type === 'star' || type === 'sparkle') return null;
     if (list.length > 700) list.shift(); o = o || {};
     const base = { t: type, x, y, life: 60, max: 60, vx: 0, vy: 0, s: 1, c: '#fff', rot: 0, vr: 0, g: 0, k: Math.random() * 6.28 };
     switch (type) {
@@ -32,7 +34,7 @@
     }
     Object.assign(base, o.over || {}); list.push(base); return base;
   };
-  FX2.burst = (type, x, y, n, o) => { for (let i = 0; i < n; i++) FX2.emit(type, x + R_(-0.3, 0.3), y + R_(-0.3, 0.3), o); };
+  FX2.burst = (type, x, y, n, o) => { if (type === 'star' || type === 'sparkle') return; for (let i = 0; i < n; i++) FX2.emit(type, x + R_(-0.3, 0.3), y + R_(-0.3, 0.3), o); };
   FX2.update = function () {
     for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; p.life--; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.rot += p.vr; p.k += 0.12; if (p.t === 'heart' || p.t === 'note') p.x += Math.sin(p.k) * 0.003; if (p.life <= 0) list.splice(i, 1); }
   };

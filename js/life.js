@@ -235,7 +235,7 @@
     if (tick % DY === 0 && tick > 0) daily(g);
     if (tick % 30 === 0) {
       for (const p of g.pawns) {
-        if (p.inspire) { p.inspire.left -= 30; if (p.inspire.left <= 0) { p.inspire = null; p.addLog('Натхнення минуло.'); } else if (RW.FX2 && Math.random() < 0.35) RW.FX2.emit('sparkle', p.x + (Math.random() - 0.5) * 0.7, p.y - 0.2 - Math.random() * 0.6); }
+        if (p.inspire) { p.inspire.left -= 30; if (p.inspire.left <= 0) { p.inspire = null; p.addLog('Натхнення минуло.'); }  }
       }
     }
     // повернення втікачів

@@ -58,7 +58,7 @@
       }
     }
     if (g.tick % DY === 3300 && g.tick > 5 * DY && Math.random() < 0.1 && F.hasCrops(map)) F.pests();
-    if (g.tick % 240 === 0 && RW.FX2) { for (let i = 0; i < map.n; i += 1) { if (!map.plant[i] || !map.plant[i].fz || map.plant[i].growth >= 1 || Math.random() > 0.02) continue; RW.FX2.emit('sparkle', (i % map.w) + 0.5, ((i / map.w) | 0) + 0.3, { c: '#9aff7a' }); } }
+
     if (g.ext && g.ext.fzList && !g.ext.fzApplied) { for (const i of g.ext.fzList) if (map.plant[i]) map.plant[i].fz = 1; g.ext.fzApplied = true; }
   };
   F.hasCrops = map => { for (let i = 0; i < map.n; i += 7) if (map.plant[i] && D.plants[map.plant[i].def].crop) return true; return false; };
