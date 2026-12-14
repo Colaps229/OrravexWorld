@@ -14,6 +14,8 @@
   FX.kick = () => { FX.trans = 1; };
   // Фон титульного екрана: мальована планета створюється один раз і кешується.
   let titlePlanet = null;
+  const titleArt = new Image();
+  titleArt.src = 'assets/title-planet.png';
   function makeTitlePlanet() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 800;
     const x = cv.getContext('2d'), r = RW.U.rng(81423), cx = 400, cy = 400, rad = 360;
@@ -36,6 +38,13 @@
     x.restore(); return cv;
   }
   FX.drawMain = function(c,W,H,t,stars) {
+    if (titleArt.complete && titleArt.naturalWidth) {
+      // Cover з прив'язкою ліворуч зберігає планету на екранах різних пропорцій.
+      const scale = Math.max(W / titleArt.naturalWidth, H / titleArt.naturalHeight);
+      const iw = titleArt.naturalWidth * scale, ih = titleArt.naturalHeight * scale;
+      c.drawImage(titleArt, 0, (H - ih) * .5, iw, ih);
+      return;
+    }
     if (!titlePlanet) titlePlanet=makeTitlePlanet();
     const bg=c.createLinearGradient(0,0,W,H); bg.addColorStop(0,'#080e14'); bg.addColorStop(.6,'#101a22'); bg.addColorStop(1,'#080d13'); c.fillStyle=bg; c.fillRect(0,0,W,H);
     for (const s of stars) { c.fillStyle='rgba(220,232,235,'+(0.35+0.45*Math.abs(Math.sin(t*.008+s.tw)))+')'; c.fillRect(s.x*W,s.y*H,s.r,s.r); }
