@@ -14,6 +14,7 @@
     return r;
   };
   const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const mkSmooth = () => { const c = mkc(TS * 2, TS * 2); c.getContext('2d').scale(2, 2); return c; };
   const shapeCanvas = (rects, fill) => { const c = mkc(TS, TS), x = c.getContext('2d'); x.fillStyle = fill || '#fff'; for (const r of rects) x.fillRect(r[0], r[1], r[2], r[3]); return c; };
   // край фігури, звернений в бік (dx,dy): фігура мінус фігура, зсунута проти напрямку
   const edge = (rects, dx, dy, col) => { const c = shapeCanvas(rects), x = c.getContext('2d'); x.globalCompositeOperation = 'destination-out'; x.drawImage(shapeCanvas(rects), dx, dy); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, TS, TS); return c; };
@@ -21,15 +22,15 @@
   GFX.wallSprite = function (defKey, mask) {
     const key = defKey + ':' + mask; if (GFX.thinCache[key]) return GFX.thinCache[key];
     const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
-    const c = mkc(TS, TS), x = c.getContext('2d');
+    const c = mkSmooth(), x = c.getContext('2d');
     x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0, TS, TS); x.restore();
     // дрібні деталі: тіні від країв і відблиски
-    x.drawImage(edge(rects, 0, 2, 'rgba(255,255,255,0.34)'), 0, 0); // верхні грані
+    x.drawImage(edge(rects, 0, 2, 'rgba(255,239,202,0.22)'), 0, 0); // верхні грані
     x.drawImage(edge(rects, -2, 0, 'rgba(255,255,255,0.14)'), 0, 0); // ліві
-    x.drawImage(edge(rects, 0, -3, 'rgba(0,0,0,0.5)'), 0, 0); // нижні
+    x.drawImage(edge(rects, 0, -3, 'rgba(0,0,0,0.32)'), 0, 0); // нижні
     x.drawImage(edge(rects, 2, 0, 'rgba(0,0,0,0.32)'), 0, 0); // праві
     // обведення
-    const ol = shapeCanvas(rects, 'rgba(14,10,8,0.9)'); x.globalCompositeOperation = 'destination-over'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(ol, dx, dy);
+    const ol = shapeCanvas(rects, 'rgba(24,18,14,0.7)'); x.globalCompositeOperation = 'destination-over'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(ol, dx, dy);
     x.globalCompositeOperation = 'source-over';
     GFX.thinCache[key] = c; return c;
   };
@@ -38,7 +39,7 @@
   GFX.doorSprite = function (defKey, horiz) {
     const key = defKey + horiz; if (GFX.doorCache2[key]) return GFX.doorCache2[key];
     const steel = defKey === 'door_steel'; const base = D.bld[defKey] ? D.bld[defKey].color : '#8a6a3a'; const rnd = U.rng(U.hashStr(defKey) + 5);
-    const c = mkc(TS, TS), x = c.getContext('2d');
+    const c = mkSmooth(), x = c.getContext('2d');
     x.save(); if (!horiz) { x.translate(TS / 2, TS / 2); x.rotate(Math.PI / 2); x.translate(-TS / 2, -TS / 2); }
     const y0 = A, h = B - A; // 16 px
     // основа

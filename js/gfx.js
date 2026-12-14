@@ -448,7 +448,7 @@
   GFX.bldSprite = function (defKey, w, h) {
     const key = defKey + w + 'x' + h; if (GFX.bldCache[key]) return GFX.bldCache[key];
     const d = D.bld[defKey]; const W = w * TS, H = h * TS;
-    const c = finish(texture(W, H, (x) => drawBld(x, d, defKey, W, H, w, h)), { grain: d.floor ? 0.1 : 0.3 });
+    const c = finish(texture(W, H, (x) => drawBld(x, d, defKey, W, H, w, h)), { grain: 0.10, light: 0.07, dark: 0.12, noOutline: true });
     GFX.bldCache[key] = c; return c;
   };
   function rg0(x, cx, cy, r0, r1, stops) { const g = x.createRadialGradient(cx, cy, r0, cx, cy, r1); stops.forEach(s => g.addColorStop(s[0], s[1])); return g; }
@@ -457,24 +457,44 @@
     const shadow = (px, py, pw, ph) => { x.fillStyle = 'rgba(0,0,0,0.22)'; rr(px + 2, py + 3, pw, ph, 3); x.fill(); };
     switch (key) {
       case 'bed': case 'hospital_bed': case 'sleeping_spot': {
-        if (key === 'sleeping_spot') { x.fillStyle = 'rgba(0,0,0,0.18)'; rr(4, 4, W - 8, H - 8, 5); x.fill(); x.fillStyle = '#9a8a60'; rr(5, 5, W - 10, H - 10, 5); x.fill(); x.fillStyle = '#b8a878'; x.fillRect(8, 8, W - 16, 5); break; }
-        const vertical = H > W; shadow(2, 2, W - 4, H - 4);
-        x.fillStyle = key === 'bed' ? '#6a4a2c' : '#8a9aa6'; rr(2, 2, W - 4, H - 4, 4); x.fill();
-        const mat = key === 'bed' ? '#c9b690' : '#e8eef2'; x.fillStyle = mat; rr(5, 5, W - 10, H - 10, 3); x.fill();
-        x.fillStyle = key === 'bed' ? '#7e3a3a' : '#5a8aa8';
-        if (vertical) { rr(5, 22, W - 10, H - 27, 3); x.fill(); x.fillStyle = '#f2f2ee'; rr(8, 7, W - 16, 12, 4); x.fill(); } else { rr(22, 5, W - 27, H - 10, 3); x.fill(); x.fillStyle = '#f2f2ee'; rr(7, 8, 12, H - 16, 4); x.fill(); }
-        if (key === 'hospital_bed') { x.fillStyle = '#d33'; x.fillRect(vertical ? W / 2 - 1 : W / 2, vertical ? H - 16 : H / 2 - 4, vertical ? 2 : 2, 8); x.fillRect(vertical ? W / 2 - 4 : W / 2 - 3, vertical ? H - 13 : H / 2 - 1, 8, 2); }
-        break;
+        const medical = key === 'hospital_bed', ground = key === 'sleeping_spot', horizontal = W > H;
+        // Зберігаємо габарити клітинки, лишаючи чистий простір навколо меблів.
+        x.save(); if (horizontal) { x.translate(W, 0); x.rotate(Math.PI / 2); }
+        const bw = horizontal ? H : W, bh = horizontal ? W : H;
+        const left = bw * .19, top = bh * .08, width = bw * .62, height = bh * .83;
+        x.fillStyle = 'rgba(20,16,12,.25)'; rr(left+1,top+2,width,height,1.6); x.fill();
+        x.fillStyle = ground ? '#75684c' : medical ? '#48575a' : '#503722'; rr(left,top,width,height,1.5); x.fill();
+        x.fillStyle = ground ? '#aa9a70' : medical ? '#a8b7b5' : '#a27345'; rr(left+1,top+1,width-2,height-2,1.2); x.fill();
+        x.fillStyle = medical ? '#d9e0d8' : '#ddd2b2'; rr(left+2,top+2,width-4,height-4,1.2); x.fill();
+        x.fillStyle = ground ? '#9d8d69' : medical ? '#718c88' : '#78906d'; rr(left+2,top+height*.36,width-4,height*.57,1); x.fill();
+        x.fillStyle = 'rgba(255,250,220,.18)'; x.fillRect(left+3,top+height*.39,width-6,1);
+        x.fillStyle = 'rgba(31,39,29,.16)'; x.fillRect(left+3,top+height*.79,width-6,1);
+        x.fillStyle = '#efe9d7'; rr(left+3,top+3,width-6,Math.max(4,height*.23),1.5); x.fill();
+        if (!ground) { x.fillStyle = medical ? '#6c7977' : '#6e472b'; x.fillRect(left,top-1,width,2); x.fillRect(left,top+height-1,width,2); }
+        x.restore(); break;
       }
       case 'table': {
-        shadow(2, 4, W - 4, H - 6); x.fillStyle = '#6a4424'; rr(2, 3, W - 4, H - 6, 3); x.fill(); x.fillStyle = '#9a6a3a'; rr(3, 3, W - 6, H - 9, 3); x.fill();
-        x.strokeStyle = 'rgba(0,0,0,0.15)'; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(5, 8 + k * 4); x.lineTo(W - 5, 8 + k * 4); x.stroke(); }
-        x.fillStyle = '#e8d8b8'; x.beginPath(); x.arc(W * 0.3, H * 0.45, 4, 0, 6.3); x.fill(); x.beginPath(); x.arc(W * 0.7, H * 0.45, 4, 0, 6.3); x.fill(); break;
+        shadow(4, 5, W-8, H-10);
+        x.fillStyle = '#49301d'; rr(3, 4, W-6, H-8, 1.4); x.fill();
+        x.fillStyle = '#95643a'; rr(4, 4, W-8, H-10, 1.1); x.fill();
+        x.fillStyle = '#ac7949'; rr(5, 5, W-10, H-12, 1); x.fill();
+        x.strokeStyle = 'rgba(75,43,23,.5)'; x.lineWidth = .55;
+        for (let py=10; py<H-8; py+=5) { x.beginPath();x.moveTo(6,py);x.lineTo(W-6,py);x.stroke(); }
+        x.strokeStyle = 'rgba(244,211,157,.25)'; x.beginPath();x.moveTo(6,6);x.lineTo(W-6,6);x.stroke();
+        x.fillStyle = '#5a3923';for (const px of [7,W-8]) for (const py of [7,H-9]) {x.beginPath();x.arc(px,py,.55,0,6.3);x.fill();} break;
       }
-      case 'chair': { shadow(7, 7, 18, 18); x.fillStyle = '#6a4424'; rr(7, 6, 18, 18, 3); x.fill(); x.fillStyle = '#8a5a30'; rr(9, 8, 14, 14, 2); x.fill(); x.fillStyle = '#4a2e18'; x.fillRect(7, 4, 18, 4); break; }
-      case 'workbench': {
-        shadow(2, 4, W - 4, H - 6); x.fillStyle = '#5a3d22'; rr(2, 3, W - 4, H - 6, 2); x.fill(); x.fillStyle = '#8a6a44'; rr(3, 3, W - 6, H - 10, 2); x.fill();
-        x.fillStyle = '#9aa'; x.fillRect(8, 8, 14, 3); x.fillStyle = '#6a4a28'; x.fillRect(8, 8, 5, 3); x.fillStyle = '#b44'; x.fillRect(38, 7, 6, 8); x.fillStyle = '#555'; x.fillRect(48, 9, 10, 4); break;
+      case 'chair': {
+        shadow(9, 9, 14, 14); x.fillStyle='#49301d';rr(8,7,16,17,1.5);x.fill();
+        x.fillStyle='#a37041';rr(9,9,14,13,1.2);x.fill();x.fillStyle='#bc8a55';x.fillRect(10,10,12,1);
+        x.strokeStyle='rgba(73,42,23,.35)';x.lineWidth=.6;x.beginPath();x.moveTo(10,15);x.lineTo(22,15);x.moveTo(10,19);x.lineTo(22,19);x.stroke();
+        x.fillStyle='#6d482b';rr(8,6,16,3,1);x.fill();break;
+      }
+      case 'workbench': case 'crafting_spot': {
+        shadow(4,5,W-8,H-10); x.fillStyle='#48301d';rr(3,4,W-6,H-8,1.5);x.fill();
+        x.fillStyle='#967047';rr(4,5,W-8,H-11,1.2);x.fill();x.strokeStyle='rgba(65,42,25,.4)';x.lineWidth=.6;
+        for(let py=10;py<H-8;py+=5){x.beginPath();x.moveTo(6,py);x.lineTo(W-6,py);x.stroke();}
+        x.fillStyle='#665039';x.fillRect(W*.18,H*.33,W*.22,2);x.fillStyle='#b3b9ad';x.fillRect(W*.18,H*.33,W*.09,2);
+        x.fillStyle='#6d5940';x.fillRect(W*.67,H*.27,3,H*.31);x.fillStyle='#999e91';x.fillRect(W*.63,H*.27,8,2);break;
       }
       case 'stove': {
         shadow(2, 4, W - 4, H - 6); x.fillStyle = '#4a4a4e'; rr(2, 3, W - 4, H - 6, 3); x.fill(); x.fillStyle = '#2e2e32'; rr(4, 5, W - 8, H - 12, 2); x.fill();
