@@ -163,7 +163,7 @@
   }
   function shadowFrom(x, map, mx, my, px, py) {
     const w = map.w;
-    const solid = (a, b) => { if (a < 0 || b < 0 || a >= map.w || b >= map.h) return false; const j = b * w + a; if (map.blk[j] > 0) return true; const bl = map.bld[j]; return !!(bl && bl.def.wall); };
+    const solid = (a, b) => { if (a < 0 || b < 0 || a >= map.w || b >= map.h) return false; return map.blk[b * w + a] > 0; };
     // тінь зверху і зліва (світло з пн-зх)
     if (solid(mx, my - 1)) { const g = x.createLinearGradient(0, py, 0, py + 9); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px, py, TS, 9); }
     if (solid(mx - 1, my)) { const g = x.createLinearGradient(px, 0, px + 7, 0); g.addColorStop(0, 'rgba(0,0,0,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(px, py, 7, TS); }
@@ -503,7 +503,7 @@
   function drawWall(map, b) {
     const x = b.x, y = b.y; let m = 0;
     if (wallLike(map, x, y - 1)) m |= 1; if (wallLike(map, x + 1, y)) m |= 2; if (wallLike(map, x, y + 1)) m |= 4; if (wallLike(map, x - 1, y)) m |= 8;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const r of GFX.wallShape(m)) ctx.fillRect(x * TS + r[0] + 2, y * TS + r[1] + 4, r[2], r[3]);
+    // Стіни не відкидають окремі тіні для кожної клітинки.
     ctx.drawImage(GFX.wallSprite(b.key, m), x * TS, y * TS, TS, TS);
     if (b.hp < b.maxhp * 0.6) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x * TS + 12, y * TS + 9); ctx.lineTo(x * TS + 16, y * TS + 15); ctx.lineTo(x * TS + 14, y * TS + 22); ctx.stroke(); }
   }
@@ -511,7 +511,7 @@
     const x = b.x, y = b.y; const horiz = wallLike(map, x - 1, y) && wallLike(map, x + 1, y) || !(wallLike(map, x, y - 1) && wallLike(map, x, y + 1));
     const dr = b.door || (b.door = { open: 0 }); const tgt = dr.open > 0 ? 1 : 0; dr.f = (dr.f || 0) + (tgt - (dr.f || 0)) * (tgt ? 0.3 : 0.14); if (Math.abs(dr.f - tgt) < 0.01) dr.f = tgt; const op = dr.f;
     const wk = b.key === 'door_steel' ? 'wall_steel' : 'wall_wood', m = horiz ? 10 : 5;
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (const r of GFX.wallShape(m)) ctx.fillRect(x * TS + r[0] + 2, y * TS + r[1] + 4, r[2], r[3]);
+    // Стіни не відкидають окремі тіні для кожної клітинки.
     ctx.drawImage(GFX.wallSprite(wk, m), x * TS, y * TS, TS, TS);
     // отвір: підлога в тіні
     ctx.fillStyle = 'rgba(24,18,12,0.6)'; if (horiz) ctx.fillRect(x * TS + 3, y * TS + 8, TS - 6, 16); else ctx.fillRect(x * TS + 8, y * TS + 3, 16, TS - 6);

@@ -24,14 +24,7 @@
     const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
     const c = mkSmooth(), x = c.getContext('2d');
     x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0, TS, TS); x.restore();
-    // дрібні деталі: тіні від країв і відблиски
-    x.drawImage(edge(rects, 0, 2, 'rgba(255,239,202,0.22)'), 0, 0); // верхні грані
-    x.drawImage(edge(rects, -2, 0, 'rgba(255,255,255,0.14)'), 0, 0); // ліві
-    x.drawImage(edge(rects, 0, -3, 'rgba(0,0,0,0.32)'), 0, 0); // нижні
-    x.drawImage(edge(rects, 2, 0, 'rgba(0,0,0,0.32)'), 0, 0); // праві
-    // обведення
-    const ol = shapeCanvas(rects, 'rgba(24,18,14,0.7)'); x.globalCompositeOperation = 'destination-over'; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) x.drawImage(ol, dx, dy);
-    x.globalCompositeOperation = 'source-over';
+    // Без окремого контуру на кожному тайлі: суміжні стіни утворюють суцільну поверхню.
     GFX.thinCache[key] = c; return c;
   };
   // ---- двері: лише полотно (рамку малює render.js) ----
