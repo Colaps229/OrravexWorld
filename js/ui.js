@@ -64,6 +64,12 @@
   ];
   function buildBottomBar() {
     $('bottombar').innerHTML = TABS.map(t => `<button class="tabbtn" data-act="tab" data-id="${t.id}" title="${t.label} [${t.key}]">${t.label}</button>`).join('');
+    const bar = $('bottombar');
+    // Висота потрібна іншим панелям, якщо кнопки переносяться на новий ряд.
+    const measure = () => { if (bar.isConnected) document.documentElement.style.setProperty('--bottom-bar-height', Math.ceil(bar.getBoundingClientRect().height) + 'px'); };
+    if (typeof ResizeObserver !== 'undefined') { if (UI.bottomBarObserver) UI.bottomBarObserver.disconnect(); UI.bottomBarObserver = new ResizeObserver(measure); UI.bottomBarObserver.observe(bar); }
+    else window.addEventListener('resize', measure);
+    requestAnimationFrame(measure);
   }
   function buildSpeedBar() {
     $('speedbar').innerHTML = [['0', '❚❚', 'Пауза [Пробіл]'], ['1', '▶', 'Звичайна [1]'], ['2', '▶▶', 'Швидка [2]'], ['3', '▶▶▶', 'Дуже швидка [3]'], ['4', '▶▶▶▶', 'Надшвидка [4]']].map(s => `<button class="spd" data-act="speed" data-v="${s[0]}" title="${s[2]}">${s[1]}</button>`).join('');

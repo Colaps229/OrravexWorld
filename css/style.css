@@ -613,3 +613,12 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 @media(max-width:900px){.menu-scenario .scencards{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-scenario .scbody p{min-height:0}}
 @media(max-width:540px){.menu-scenario .scencards{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.menu-scenario .scard,#menubox.menu-main .lt{animation:none;opacity:1}.menu-scenario .scard{transition:none}}
+/* Всі дії доступні без прихованої горизонтальної прокрутки. */
+#bottombar{width:calc(100vw - 16px);max-width:calc(100vw - 16px);box-sizing:border-box;flex-wrap:wrap;justify-content:center;align-content:center;gap:3px;padding:4px;overflow:visible}
+#bottombar .tabbtn{flex:1 1 auto;justify-content:center;min-width:max-content;white-space:nowrap;padding:7px 7px;font-size:12px;gap:4px;min-height:34px}
+#bottombar .tabbtn::before{font-size:12px}
+#archbar{bottom:calc(var(--bottom-bar-height, 46px) + 14px)!important}
+#inspect{bottom:calc(var(--bottom-bar-height, 46px) + 14px)!important;max-height:calc(100vh - var(--bottom-bar-height, 46px) - 220px)!important}
+#toasts{bottom:calc(var(--bottom-bar-height, 46px) + 24px)}
+@media(max-width:1000px){#bottombar .tabbtn{font-size:11px;padding:6px 6px;min-height:32px;gap:3px}#bottombar .tabbtn::before{font-size:11px}}
+@media(max-width:600px){#bottombar .tabbtn{font-size:10px;padding:5px;min-height:30px}#archbar{width:calc(100vw - 16px)!important}#inspect{width:min(320px,100vw)!important}}
