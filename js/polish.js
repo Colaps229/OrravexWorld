@@ -37,34 +37,23 @@
     const key = defKey + ':' + mask; if (GFX.thinCache[key]) return GFX.thinCache[key];
     const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
     const c = mkSmooth(), x = c.getContext('2d');
-    x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip(); x.drawImage(full, 0, 0, TS, TS); x.restore();
-    if (defKey === 'wall_wood') {
-      // Освітлення перетину та тонкі шви дошок залишаються суцільними між тайлами.
-      x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip();
-      const horizontal = !!(mask & 10) || !(mask & 5), vertical = !!(mask & 5);
-      function band(alongX, start, length) {
-        const g = alongX ? x.createLinearGradient(0,A,0,B) : x.createLinearGradient(A,0,B,0);
-        g.addColorStop(0,'rgba(255,222,170,.25)'); g.addColorStop(.18,'rgba(240,192,133,.12)');
-        g.addColorStop(.55,'rgba(96,53,27,.04)'); g.addColorStop(.84,'rgba(47,25,13,.18)'); g.addColorStop(1,'rgba(29,17,10,.30)');
-        x.fillStyle = g; if (alongX) x.fillRect(start,A,length,B-A); else x.fillRect(A,start,B-A,length);
-        x.lineWidth = .55;
-        for (const offset of [5.25, 10.5]) {
-          x.strokeStyle = 'rgba(66,37,20,.31)'; x.beginPath();
-          if (alongX) { x.moveTo(start,A+offset); x.lineTo(start+length,A+offset); }
-          else { x.moveTo(A+offset,start); x.lineTo(A+offset,start+length); } x.stroke();
-          x.strokeStyle = 'rgba(255,218,158,.18)'; x.beginPath();
-          if (alongX) { x.moveTo(start,A+offset+.65); x.lineTo(start+length,A+offset+.65); }
-          else { x.moveTo(A+offset+.65,start); x.lineTo(A+offset+.65,start+length); } x.stroke();
-        }
-        x.strokeStyle = 'rgba(255,231,185,.15)'; x.lineWidth = .6; x.beginPath();
-        if (alongX) { x.moveTo(start,A+1.25); x.lineTo(start+length,A+1.25); }
-        else { x.moveTo(A+1.25,start); x.lineTo(A+1.25,start+length); } x.stroke();
+    x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip();
+    const horizontal = !!(mask & 10), vertical = !!(mask & 5);
+    if (defKey === 'wall_wood' && vertical) {
+      // Дошки йдуть уздовж стіни. На кутах напрямки плавно змішуються.
+      const turned = mkSmooth(), tx = turned.getContext('2d');
+      tx.save(); tx.translate(TS / 2, TS / 2); tx.rotate(Math.PI / 2); tx.drawImage(full, -TS / 2, -TS / 2, TS, TS); tx.restore();
+      if (horizontal) {
+        x.drawImage(full, 0, 0, TS, TS);
+        const alpha = tx.createLinearGradient(0, 0, 0, TS);
+        if ((mask & 1) && (mask & 4)) { alpha.addColorStop(0,'rgba(0,0,0,1)'); alpha.addColorStop(.5,'rgba(0,0,0,0)'); alpha.addColorStop(1,'rgba(0,0,0,1)'); }
+        else if (mask & 1) { alpha.addColorStop(0,'rgba(0,0,0,1)'); alpha.addColorStop(.72,'rgba(0,0,0,0)'); }
+        else { alpha.addColorStop(.28,'rgba(0,0,0,0)'); alpha.addColorStop(1,'rgba(0,0,0,1)'); }
+        tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = alpha; tx.fillRect(0, 0, TS, TS); tx.globalCompositeOperation = 'source-over';
       }
-      if (horizontal) band(true,0,TS);
-      if (vertical && horizontal) { if (mask & 1) band(false,0,A); if (mask & 4) band(false,B,TS-B); }
-      else if (vertical) band(false,0,TS);
-      x.restore();
-    }
+      x.drawImage(turned, 0, 0, TS, TS);
+    } else x.drawImage(full, 0, 0, TS, TS);
+    x.restore();
     // Світла верхня і темніша нижня грані йдуть уздовж силуету, а не кожного тайла.
     for (const [dx, dy, color] of [[0, .75, 'rgba(255,225,170,.20)'], [0, -.9, 'rgba(35,20,10,.34)'], [.65, 0, 'rgba(50,30,16,.22)'], [-.65, 0, 'rgba(255,225,170,.10)']]) {
       const e = wallEdge(mask, rects, dx, dy, color);
