@@ -169,7 +169,11 @@
         const GX = pl.gxA, GY = pl.gyA; const gx = (GX[v0 * TW + u0] * w00 + GX[v0 * TW + u1] * w10 + GX[v1 * TW + u0] * w01 + GX[v1 * TW + u1] * w11) * 1.0, gy = GY[v0 * TW + u0] * w00 + GY[v0 * TW + u1] * w10 + GY[v1 * TW + u0] * w01 + GY[v1 * TW + u1] * w11;
         const hh = Math.sqrt(x2 * x2 + z2 * z2) + 1e-6; const Le = (Lpx * z2 - Lpz * x2) / hh, Ln = y1 * (x2 * Lpx + z2 * Lpz) / hh - hh * Lpy;
         let rel = 1 - 70 * (gx / hh * Le - gy * Ln) * (fine ? 1.4 : 1); rel = rel < 0.62 ? 0.62 : (rel > 1.4 ? 1.4 : rel); // рельєф: схили проти світла темніші
-        const dv = (0.86 + (dn + 0.5) * 0.3 + (e > 0.62 ? (e - 0.62) * 0.5 : 0)) * rel; r *= dv; g *= dv; b *= dv; // фактура й рельєф суші
+        // Матова поверхня із зерном ґрунту і світлими гірськими схилами.
+        const grain = detAt(det, u * 1.7 + 31, v * 1.7 + 73);
+        const slope = U.clamp ( (Math.abs(gx) + Math.abs(gy)) * 38, 0, 1);
+        const dv = (0.89 + dn * 0.24 + grain * 0.13 + (e > 0.62 ? (e - 0.62) * 0.45 : 0)) * rel;
+        r = r * dv + slope * 12; g = g * dv + slope * 10; b = b * dv + slope * 7;
         const ocean = landA < 0.5;
         if (landA < 1) { // вода: глибина, мілководдя, лід
           const dd = U.clamp((pl.sea - e) / 0.2, 0, 1); const sh1 = U.clamp(1 - (pl.sea - e) / 0.035, 0, 1);
@@ -183,7 +187,7 @@
         }
         let dif = dx * L[0] + dy * L[1] + nz * L[2]; const sh = dif > 0 ? Math.pow(dif, 0.8) : 0; const term = U.clamp((dif + 0.15) / 0.3, 0, 1);
         // хмари
-        const cs = cloudShift * TW; const cA = (((u0 + Math.floor(cs)) % TW) + TW) % TW, cB = (cA + 1) % TW; const CL = pl.cloud; const ca = ((CL[v0 * TW + cA] * (1 - fu) + CL[v0 * TW + cB] * fu) * (1 - fv) + (CL[v1 * TW + cA] * (1 - fu) + CL[v1 * TW + cB] * fu) * fv) / 255 * 0.8;
+        const cs = cloudShift * TW; const cA = (((u0 + Math.floor(cs)) % TW) + TW) % TW, cB = (cA + 1) % TW; const CL = pl.cloud; const ca = ((CL[v0 * TW + cA] * (1 - fu) + CL[v0 * TW + cB] * fu) * (1 - fv) + (CL[v1 * TW + cA] * (1 - fu) + CL[v1 * TW + cB] * fu) * fv) / 255 * 0.48;
         r = r * (1 - ca) + 250 * ca; g = g * (1 - ca) + 252 * ca; b = b * (1 - ca) + 255 * ca;
         let amb = 0.07; const li = amb + sh * 0.98;
         r *= li; g *= li; b *= li * 1.05 + 0.04;

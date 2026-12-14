@@ -87,5 +87,25 @@
       vignette(x, W, H);
     }
   };
-  SC.draw = function (cv, id) { const x = cv.getContext('2d'); const f = scenes[id] || scenes.crash; x.clearRect(0, 0, cv.width, cv.height); f(x, cv.width, cv.height); };
+  // Фіксоване зерно і мазки надають ілюстраціям фактури.
+  function surface(x, W, H, id) {
+    const seeds = { crash: 81, tribe: 112, rich: 153, naked: 197 }, r = U.rng(seeds[id] || 81);
+    x.save();
+    for (let i = 0; i < 460; i++) {
+      const px = r() * W, py = H * (0.835 + r() * 0.165), len = 1 + r() * 5;
+      x.strokeStyle = i % 3 === 0 ? 'rgba(210,195,137,.17)' : 'rgba(13,22,18,.24)';
+      x.lineWidth = .6 + r() * .8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + len, py - r() * 2); x.stroke();
+    }
+    for (let i = 0; i < 50; i++) {
+      const px = r() * W, py = H * (0.87 + r() * .13), h = 2 + r() * 7;
+      x.strokeStyle = id === 'tribe' ? 'rgba(151,141,92,.25)' : 'rgba(37,57,32,.5)'; x.lineWidth = .8;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px - 2, py - h); x.moveTo(px, py); x.lineTo(px + 2, py - h * .7); x.stroke();
+    }
+    for (let i = 0; i < 550; i++) {
+      const px = r() * W, py = r() * H * .83;
+      x.fillStyle = i % 2 ? 'rgba(255,238,202,.025)' : 'rgba(20,18,22,.025)'; x.fillRect(px, py, 1 + r() * 5, .5 + r());
+    }
+    x.restore();
+  }
+  SC.draw = function (cv, id) { const x = cv.getContext('2d'); const f = scenes[id] || scenes.crash; x.clearRect(0, 0, cv.width, cv.height); f(x, cv.width, cv.height); surface(x, cv.width, cv.height, id); };
 })();

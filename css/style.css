@@ -530,3 +530,28 @@ select,input[type=text],input[type=number]{background:#10141a;border:1px solid #
 .nat-bar i{display:block;height:100%;border-radius:5px;transition:width .6s}
 
 input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:text}
+
+/* Матеріали майстра створення світу. */
+#menubox.menu-wide, #menubox.menu-globe { background-color:#222622; background-image:linear-gradient(125deg,rgba(255,255,255,.035),transparent 38%),repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 4px); border:1px solid #77766a; box-shadow:0 14px 45px #000b,inset 0 0 0 2px #1118; }
+.menu-wide .steps,.menu-globe .steps { color:#a9aaa1; border-bottom:1px solid #67695d; padding-bottom:8px; }
+.menu-wide .steps b,.menu-globe .steps b { border-radius:2px; background:#817858; color:#fff9df; }
+.menu-wide .scard,.menu-wide .stcard,.menu-wide .diffrow .card { border-radius:2px; border-color:#595d54; background:linear-gradient(145deg,#3a3d34,#252a27); box-shadow:inset 0 1px #ffffff16,0 3px 9px #0008; }
+.menu-wide .scard.on,.menu-wide .stcard.on,.menu-wide .diffrow .card.on { border-color:#d6bf77; box-shadow:inset 0 0 0 1px #a78e52,0 3px 12px #0009; }
+.menu-wide .scard.on::after { border-radius:2px; background:#837448; }
+.menu-wide .scimg,.menu-wide .stport { border-color:#8a8061; filter:saturate(.83) contrast(1.06); }
+.menu-wide .scard:hover .scimg { filter:saturate(.95) brightness(1.08); }
+.menu-globe .globebox { border-radius:2px; border-color:#77766a; box-shadow:inset 0 0 0 2px #161a18; }
+.menu-wide #cport { background:#333a32; border:1px solid #77766a; box-shadow:0 3px 10px #0008; }
+/* Візуальна мова головного меню та створення колонії. */
+#menubox.menu-main{border-radius:2px;border:1px solid #77786c;background:linear-gradient(155deg,rgba(48,51,45,.97),rgba(23,26,24,.97));box-shadow:0 14px 45px #000c,inset 0 0 0 2px #151815}
+#menubox.menu-main .logo1{color:#ddd6b9;text-shadow:0 2px #1b1d18;letter-spacing:7px}
+#menubox.menu-main .logo2{color:#b2b3a5}
+#menubox.menu-main .btn,#menubox.menu-wide .btn,#menubox.menu-globe .btn{border-radius:1px;background:linear-gradient(#474b42,#30342e);border-color:#777b6d;color:#e0e0d4;box-shadow:inset 0 1px #ffffff16}
+#menubox.menu-main .btn:hover,#menubox.menu-wide .btn:hover,#menubox.menu-globe .btn:hover{background:#5a5f51;border-color:#d3c8a3;color:#fff}
+#menubox.menu-main .btn.on,#menubox.menu-wide .btn.on,#menubox.menu-globe .btn.on{background:#696348;border-color:#d2c8a4}
+#menubox.menu-wide h2,#menubox.menu-wide h3,#menubox.menu-wide h4,#menubox.menu-globe h2,#menubox.menu-globe h3{color:#ddd6b9}
+.menu-wide .stcard h3,.menu-wide .diffrow .card h3{color:#e2dbc0}
+.menu-wide .stcard .chip{border-radius:1px;background:#353b34;border-color:#73766b;color:#cfcfc1}
+.menu-wide .stport{filter:none;image-rendering:auto;box-shadow:0 3px 8px #0008}
+.menu-wide .stcard:hover,.menu-wide .scard:hover{transform:none;border-color:#bdb69b}
+.menu-wide input,.menu-wide select,.menu-globe input,.menu-globe select{background:#252a25;border-color:#777a6d;color:#e0e0d4}
