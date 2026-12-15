@@ -246,7 +246,7 @@
     h += '<h4>🏛 Руїни й експедиції</h4>';
     if (!e.ruins.length) h += '<p class="sub">Руїн поки не знайдено. Розвідка помічає їх раз на кілька днів.</p>';
     for (const r of e.ruins) { const d = Math.round(Math.hypot(r.x - g.home.x, r.y - g.home.y)); const st = r.st === 'new' ? '<button class="btn xs" data-act="ntExp" data-id="' + r.id + '" data-n="2">🧭 Вислати 2</button> <button class="btn xs" data-act="ntExp" data-id="' + r.id + '" data-n="3">3</button>' : r.st === 'exploring' ? '<span class="pos">🧭 експедиція в дорозі…</span>' : '<span class="sub">✔ досліджено</span>'; h += '<div class="eco-card"><span class="eco-ico">' + (r.kind === 'camp' ? '⛺' : '🏛') + '</span><div class="eco-ci"><b>' + KIND[r.kind] + '</b><div class="sub">за ' + d + ' клітин · ' + ((r.x > g.home.x) ? 'схід' : 'захід') + '/' + ((r.y > g.home.y) ? 'південь' : 'північ') + '</div></div><div class="eco-rw">' + st + '</div></div>'; }
-    h += '<h4>🌪 Лиха</h4><div class="sub">Торнадо вже було: ' + e.torHist + '. Град, токсичний дощ, посуха, повінь і землетруси — в основній грі.</div></div>'; return h;
+    h += '<h4>🌪 Лиха</h4><div class="sub">Торнадо вже було: ' + e.torHist + '. Град, токсичний дощ, посуха й повінь — в основній грі.</div></div>'; return h;
   } });
   RW.UI.TABS.splice(RW.UI.TABS.length - 1, 0, { id: 'nature', label: 'Природа', key: 'G' }); RW.UI.keyWins.KeyG = 'nature';
 

@@ -15,31 +15,14 @@
   const letter = (t, s, k, pos) => RW.UI && RW.UI.letter(t, s, k, null, pos);
   const addDecal = (d, o) => { d.decals.push(o); if (d.decals.length > 90) d.decals.shift(); };
 
-  // ---------- Землетрус ----------
-  X.earthquake = function () {
-    const g = G(), map = g.map, d = st(g); if (d.quake) return false;
-    const cx = g.home.x + U.rr(-8, 8), cy = g.home.y + U.rr(-8, 8);
-    d.quake = { t: 0, dur: 300, cx, cy, hits: 0 }; RW.A && RW.A.sfx('rumble');
-    letter('Землетрус!', 'Земля здригається! Будівлі можуть зазнати пошкоджень, тримайтесь подалі від хиткого.', 'bad', { x: cx, y: cy });
-    for (const p of g.pawns) if (p.faction === 'colony') p.addThought('quake_fear'); return true;
-  };
-  function tickQuake(g, d) {
-    const q = d.quake; if (!q) return; q.t++; const map = g.map; const k = Math.sin(q.t / q.dur * Math.PI);
-    RW.R.shake = Math.max(RW.R.shake, 3 + 9 * k);
-    if (q.t % 30 === 0 && RW.A) RW.A.sfx('rumble');
-    if (q.t % 6 === 0 && RW.FX2) { for (let n = 0; n < 2; n++) RW.FX2.emit('dustpuff', q.cx + U.rr(-14, 14), q.cy + U.rr(-10, 10)); }
-    if (q.t % 14 === 0) { // тріщини
-      const a = U.rr(0, TAU); let x = q.cx + U.rr(-8, 8), y = q.cy + U.rr(-8, 8); const seg = []; for (let s = 0; s < 6; s++) { seg.push([x, y]); const aa = a + U.rr(-0.6, 0.6); x += Math.cos(aa) * U.rr(0.5, 1.1); y += Math.sin(aa) * U.rr(0.5, 1.1); } addDecal(d, { t: 'crack', seg, s: g.tick });
-    }
-    if (q.t % 30 === 0) {
-      const bs = map.buildings.filter(b => !b.dead && !b.def.floor && !b.def.wreck && Math.hypot(b.x - q.cx, b.y - q.cy) < 24);
-      for (let n = 0; n < 2 && bs.length; n++) { const b = bs.splice(U.ri(0, bs.length - 1), 1)[0]; RW.Combat.hitBuilding(b, b.def.hp * U.rr(0.12, 0.34), null); if (!b.dead && RW.FX2) RW.FX2.burst('dustpuff', b.x + b.w / 2, b.y + b.h / 2, 5); q.hits++; }
-      for (const p of g.pawns) if (!p.dead && Math.hypot(p.x - q.cx, p.y - q.cy) < 12 && Math.random() < 0.07) { p.takeDamage(U.rr(3, 6), 'blunt', null); if (RW.FX2) RW.FX2.emit('star', p.x, p.y - 0.5, { c: '#ffffff' }); }
-      if (q.t === 150 && Math.random() < 0.7) { // оголення руди
-        for (let n = 0; n < 30; n++) { const x = Math.floor(q.cx + U.rr(-14, 14)), y = Math.floor(q.cy + U.rr(-14, 14)); if (!map.inb(x, y)) continue; const i = y * map.w + x; if (map.blk[i] === 0 && map.cost[i] > 0 && !map.bld[i] && !map.plant[i] && Math.random() < 0.3) { map.addItem(Math.random() < 0.7 ? 'stone_chunk' : 'steel', Math.random() < 0.7 ? 1 : 12, x, y); } }
-      }
-    }
-    if (q.t >= q.dur) { d.quake = null; map.allDirty = true; letter('Землетрус стих', 'Пошкоджено будівель: ' + q.hits + '.', 'warn'); }
+  // Прибираємо стан землетрусу зі старих збережень, включно з тріщинами та настроєм.
+  const cleaned = new WeakSet();
+  function removeOldQuake(g, d) {
+    if (cleaned.has(d)) return;
+    d.quake = null;
+    if (Array.isArray(d.decals)) d.decals = d.decals.filter(x => x.t !== 'crack');
+    for (const p of (g.pawns || [])) if (Array.isArray(p.thoughts)) p.thoughts = p.thoughts.filter(t => t.id !== 'quake_fear');
+    cleaned.add(d);
   }
   // ---------- Метеорити ----------
   X.meteors = function (n) {
@@ -63,7 +46,7 @@
     }
   }
   X.drawMeteors = function (c, TS, t) {
-    const g = G(); const d = g.ext && g.ext.dis; if (!d) return;
+    const g = G(); const d = g.ext && g.ext.dis; if (!d) return; removeOldQuake(g, d);
     for (const dc of d.decals) {
       const age = g.tick - dc.s; const a = Math.max(0.25, 1 - age / (20 * DY));
       if (dc.t === 'crater') { const x = dc.x * TS, y = dc.y * TS, r = dc.r * TS; const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(20,12,8,' + (0.7 * a).toFixed(2) + ')'); gr.addColorStop(0.6, 'rgba(50,30,18,' + (0.55 * a).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(50,30,18,0)'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,170,90,' + (0.35 * Math.max(0, 1 - age / 1500)).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r * 0.55, 0, TAU); c.stroke(); }
@@ -118,7 +101,7 @@
       for (const q of drops) { q.y += q.v; q.x -= q.v * 0.22; if (q.y > H) { q.y = -10; q.x = Math.random() * W + 60; if (Math.random() < 0.5) { c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(q.x - 40, H - Math.random() * H * 0.4, 5, 0, TAU); c.fill(); } } c.fillStyle = 'rgba(235,245,255,.92)'; c.beginPath(); c.arc(q.x, q.y, q.s, 0, TAU); c.fill(); c.strokeStyle = 'rgba(160,190,220,.5)'; c.lineWidth = 1; c.stroke(); }
     }
   };
-  X.random = function () { const g = G(); const f = [[X.earthquake, 3], [X.meteors, 2.5], [X.hail, 2.5], [X.toxic, 1]]; const p = U.weighted(f, o => o[1]); return p[0](); };
-  X.tick = function (g) { const d = st(g); tickQuake(g, d); tickMeteors(g, d); tickWeatherDis(g, d); };
+  X.random = function () { const g = G(); const f = [[X.meteors, 2.5], [X.hail, 2.5], [X.toxic, 1]]; const p = U.weighted(f, o => o[1]); return p[0](); };
+  X.tick = function (g) { const d = st(g); removeOldQuake(g, d); tickMeteors(g, d); tickWeatherDis(g, d); };
   const lt = RW.Life.tick; RW.Life.tick = function (g) { lt(g); X.tick(g); };
 })();
