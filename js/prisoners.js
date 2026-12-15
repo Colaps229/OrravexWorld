@@ -88,10 +88,10 @@
   // ---------- Робота наглядача ----------
   const reach = (p, e) => G().map.reachable(p.tx, p.ty, e.tx, e.ty, true);
   AI.GIVERS.warden = function (p) {
-    const g = G(); const auto = g.ext.prison ? g.ext.prison.auto !== false : true;
+    const g = G();
     // захоплення
     const bed = P.freeBed();
-    if (bed) for (const e of g.pawns) { if (e.faction !== 'enemy' || !e.downed || e.dead || e.carriedBy || (e.res && e.res !== p.id) || !(e.capture || (auto && !e.escaped))) continue; if (!reach(p, e)) continue; if (e.blood < 0.2 && !e.capture) continue; AI.reserve(p, e); return { type: 'capture', who: e, bed, stage: 0 }; }
+    if (bed) for (const e of g.pawns) { if (e.faction !== 'enemy' || !e.downed || e.dead || e.carriedBy || (e.res && e.res !== p.id) || !e.capture) continue; if (!reach(p, e)) continue; AI.reserve(p, e); return { type: 'capture', who: e, bed, stage: 0 }; }
     for (const pr of prisoners()) {
       const s = st(pr); if (!s || s.leaving || (pr.res && pr.res !== p.id) || !reach(p, pr)) continue;
       if (pr.injuries.some(i => i.type !== 'missing' && !i.tended && i.amt > 1) && pr.downed) { AI.reserve(p, pr); return { type: 'tend', who: pr, stage: 0 }; }
@@ -134,7 +134,7 @@
   // ---------- Тік: ініціалізація зі збереження ----------
   P.pack = function (g) {
     const e = g.ext = g.ext || {}; const old = e.prison || {};
-    e.prison = { auto: old.auto !== false, beds: g.map.buildings.filter(b => b.prison).map(b => b.x + ',' + b.y), p: {} };
+    e.prison = { auto: old.auto === true, beds: g.map.buildings.filter(b => b.prison).map(b => b.x + ',' + b.y), p: {} };
     for (const p of g.pawns) if (p.faction === 'prisoner' && st(p)) { const s = st(p); e.prison.p[p.id] = { mode: s.mode, res: s.res, unrest: s.unrest, cd: s.cd, since: s.since, bed: s.bed ? s.bed.x + ',' + s.bed.y : null, leaving: !!s.leaving, sold: !!s.sold }; }
   };
   P.tick = function (g) {
@@ -161,7 +161,7 @@
   };
   // ---------- UI ----------
   P.pawnBtns = function (p) {
-    if (p.faction === 'enemy' && p.downed && !p.dead) return `<button class="btn ${p.capture ? 'on' : ''}" data-act="prCapture" data-id="${p.id}">⛓ ${p.capture ? 'Скасувати полон' : 'Взяти в полон'}</button>`;
+    if (p.faction === 'enemy' && p.downed && !p.dead) return `<button class="btn ${p.capture ? 'on' : ''}" data-act="prCapture" data-id="${p.id}">⛓ ${p.capture ? 'Скасувати полон' : 'Взяти в полон'}</button><button class="btn" data-act="prFinish" data-id="${p.id}">⚔ Добити</button>`;
     if (p.faction === 'prisoner' && st(p)) { const s = st(p); return `<div class="sub">В'язень · опір ${Math.round(Math.max(0, s.res) * 100)}% · неспокій ${Math.round(Math.min(1, s.unrest) * 100)}%</div>`; }
     return '';
   };
@@ -169,9 +169,8 @@
   P.html = function () {
     const g = G(); const e = g.ext.prison || {}; const list = prisoners(); const beds = P.prisonBeds();
     let h = '<div class="sub">Ліжок для в\'язнів: <b>' + beds.length + '</b> · в\'язнів: <b>' + list.length + '</b></div>';
-    h += '<label class="sub"><input type="checkbox" data-chg="prAuto" ' + (e.auto !== false ? 'checked' : '') + '> Автоматично брати в полон усіх збитих ворогів (потрібне вільне ліжко та дозвіл «Нагляд»)</label>';
     if (!beds.length) h += '<p class="sub">Виберіть ліжко (клік) і натисніть «Зробити ліжком для в\'язнів». Огородіть кімнату стінами та дверима — в\'язні втікають, якщо їх погано тримати.</p>';
-    if (!list.length) return h + '<p class="sub">В\'язнів немає. Збийте ворога (не вбивайте) — наглядач віднесе його в камеру.</p>';
+    if (!list.length) return h + '<p class="sub">В\'язнів немає. Виберіть поваленого ворога й натисніть «Взяти в полон» — наглядач віднесе його в камеру.</p>';
     h += '<div class="prlist">';
     for (const p of list) { const s = st(p); if (!s) continue; h += '<div class="prrow"><img src="' + RW.UI.portrait(p) + '" class="ip"><div class="prinfo"><b>' + RW.UI.esc(U.fullName(p)) + '</b><div class="sub">' + (p.downed ? 'поранений · ' : '') + 'їжа ' + Math.round(p.needs.food * 100) + '% · опір ' + Math.round(Math.max(0, s.res) * 100) + '%</div>';
       h += '<div class="zfill" title="Неспокій"><div class="zf" style="width:' + Math.round(Math.min(1, s.unrest) * 100) + '%;background:' + (s.unrest > 0.7 ? '#e04a3a' : s.unrest > 0.4 ? '#e0a030' : '#5ab060') + '"></div></div></div><div class="prmodes">';
@@ -184,7 +183,8 @@
     UI.TABS.splice(UI.TABS.length - 1, 0, { id: 'prison', label: 'В\'язні', key: 'K' }); UI.keyWins.KeyK = 'prison';
     const byId = el => G().pawns.find(x => x.id === +el.dataset.id);
     Object.assign(A, {
-      prCapture: el => { const p = byId(el); if (p) p.capture = !p.capture; },
+      prCapture: el => { const p = byId(el); if (p && p.faction === 'enemy' && p.downed && !p.dead) { p.capture = !p.capture; UI.toast(p.capture ? (P.freeBed() ? 'Позначено для полону' : 'Позначено для полону: потрібне вільне ліжко для в’язнів') : 'Полон скасовано', 'info'); } },
+      prFinish: el => { const p = byId(el); if (p && p.faction === 'enemy' && p.downed && !p.dead) P.execute(p); },
       prBed: () => { const b = UI.selBld(); if (b) { b.prison = !b.prison; if (!b.prison) for (const p of prisoners()) if (st(p) && st(p).bed === b) st(p).bed = null; } },
       prMode: el => { const p = byId(el); if (p && st(p)) st(p).mode = el.dataset.m; },
       prSell: el => { const p = byId(el); if (p && st(p)) P.sell(p); },

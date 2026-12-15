@@ -405,7 +405,7 @@
   function bar(label, v, color, extra) { return `<div class="nrow"><span>${label}</span><div class="nbar"><i style="width:${Math.round(U.clamp(v, 0, 1) * 100)}%;background:${color}"></i>${extra || ''}</div><b>${Math.round(v * 100)}%</b></div>`; }
   function inspectHtml() {
     const g = G(); const s = g.sel; if (!s) return '';
-    if (s.p && g.pawns.includes(s.p)) return pawnPanel(s.p);
+    if (s.p && g.pawns.includes(s.p)) return s.p.faction === 'colony' && s.p.drafted ? '' : pawnPanel(s.p);
     if (s.a && !s.a.dead) return animalPanel(s.a);
     if (s.b && !s.b.dead) return bldPanel(s.b);
     if (s.bp && !s.bp.dead) return bpPanel(s.bp);
@@ -749,6 +749,8 @@
         hideBox(); m.boxSel = { tx: Math.floor(m.fx), ty: Math.floor(m.fy), sx: e.clientX, sy: e.clientY, moved: false };
         const o = pickAt(m.fx, m.fy);
         if (o && o.p && o.p.faction !== 'colony' && g.sel && g.sel.p && g.sel.p.drafted) { /* ліва кнопка лише вибір */ }
+        const selected = UI.selPawn();
+        if (selected && selected.faction === 'colony' && o && o.item && D.items[o.item.def].cat === 'weapon') { weaponMenu(selected, o.item, e.clientX, e.clientY); m.boxSel = null; return; }
         UI.select(o); if (o && o.p && o.p.isTrader) { /* відкриваємо через панель */ }
       } else if (e.button === 2) {
         if (UI.tool) { UI.tool = null; UI.dirty = true; return; }
@@ -772,6 +774,13 @@
     window.addEventListener('blur', () => { UI.keys = {}; });
   };
   UI.pickAt = (fx, fy) => pickAt(fx, fy);
+  function weaponMenu(p, it, x, y) {
+    const map = G().map, z = map.zoneAt[it.i];
+    const run = action => { const err = RW.AI.orderWeapon(p, it, action); UI.toast(err || (action === 'equip' ? 'Наказ: взяти зброю' : 'Наказ: занести на склад'), err ? 'bad' : 'info'); };
+    const options = [{ label: 'Взяти', fn: () => run('equip') }];
+    if (!z || z.type !== 'stock') options.push({ label: 'Занести на склад', fn: () => run('haul') });
+    showCtx(x, y, options);
+  }
   function rightClick(m) {
     if (RW.Group && RW.Group.order(m)) return;
     const g = G(), map = g.map; const p = UI.selPawn(); if (!p || p.faction !== 'colony') return;

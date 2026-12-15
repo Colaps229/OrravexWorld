@@ -84,7 +84,7 @@
         for (const p of g.pawns) if (Math.abs(p.x - b.x) < 0.5 && Math.abs(p.y - b.y) < 0.5) ents.push(p);
         for (const a of g.animals) if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) ents.push(a);
         for (const e of ents) {
-          if (e === b.src || e.dead || (b.missed && b.missed.includes(e))) continue;
+          if (e === b.src || e.dead || (b.fac === 'colony' && e.kind === 'pawn' && e.downed) || (b.missed && b.missed.includes(e))) continue;
           if (!hostileTo(b.fac, e) && e !== b.target) continue;
           if (e.kind === 'pawn' && e.downed && e !== b.target && Math.random() < 0.7) continue;
           // ухилення

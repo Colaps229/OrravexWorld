@@ -432,6 +432,25 @@
     return best;
   }
 
+  AI.orderWeapon = function (p, it, action) {
+    const g = G(), map = g && g.map;
+    if (!map || !p || p.dead || p.downed || p.drafted || !it || it.dead || !D.items[it.def] || D.items[it.def].cat !== 'weapon') return 'Оберіть здорового колоніста поза бойовим режимом';
+    if (it.res && it.res !== p.id) return 'Предмет зайнятий';
+    if (!reachTile(p, it.i)) return 'До зброї немає шляху';
+    if (action === 'equip' && p.noViolence) return 'Цей колоніст не може воювати';
+    let dest = null;
+    if (action === 'haul') {
+      const zone = map.zoneAt[it.i];
+      if (zone && zone.type === 'stock') return 'Зброя вже на складі';
+      dest = findStockCell(p, it, map.zones.filter(z => z.type === 'stock' && z.cells.size));
+      if (dest == null) return 'Немає доступного місця на складі для цієї зброї';
+    } else if (action !== 'equip') return 'Невідомий наказ';
+    endJob(p); it.forbid = false; reserve(p, it);
+    if (action === 'haul') { reserveTile(p, dest); setJob(p, { type: 'haul', item: it, dest }); }
+    else setJob(p, { type: 'equip', item: it, manual: true });
+    return null;
+  };
+
   AI.GIVERS = GIVERS;
 
   function findWork(p) {
@@ -486,13 +505,7 @@
     const g = G(), map = g.map;
     const want = (it) => {
       const d = D.items[it.def];
-      if (d.cat === 'weapon') {
-        if (p.noViolence) return false;
-        const cur = p.equip.weapon && D.items[p.equip.weapon].w; const w = d.w;
-        if (RW.Quality) { const cd = p.equip.weapon ? D.items[p.equip.weapon] : null; const cs = cd ? RW.Quality.score({ data: { q: p.equip.wq } }, cd) : 0; return RW.Quality.score(it, d) > cs + 8; }
-        const score = x => x ? (x.kind === 'ranged' ? 100 + x.dmg * 2 + x.range : x.dmg * 3) : 0;
-        return score(w) > score(cur) + 5;
-      }
+      if (d.cat === 'weapon') return false;
       if (d.cat === 'apparel') {
         const cur = p.equip.apparel && D.items[p.equip.apparel].ap; const a = d.ap;
         if (RW.Quality) { const cd = p.equip.apparel ? D.items[p.equip.apparel] : null; const cs = cd ? RW.Quality.score({ data: { q: p.equip.aq } }, cd) : 0; return RW.Quality.score(it, d) > cs + 3; }

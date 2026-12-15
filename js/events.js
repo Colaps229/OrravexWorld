@@ -444,11 +444,6 @@
         if (!r.members.some(id => g.pawns.find(p => p.id === id))) { g.raids.splice(k, 1); if (!r.ended) { RW.UI && RW.UI.log('Рейд відбито.'); } }
       }
     }
-    // downed raiders: помирають від ран через час або повзуть геть
-    if (g.tick % 300 === 0) {
-      for (const p of g.pawns.slice()) {
-        if (p.faction === 'enemy' && p.downed && !p.mpRaid) { p.downT = (p.downT || 0) + 1; if (p.downT > 8) { p.die('Рани, отримані в бою', null); } }
-      }
-    }
+    // Повалених рейдерів не добиваємо автоматично; поранення залишаються небезпечними.
   };
 })();

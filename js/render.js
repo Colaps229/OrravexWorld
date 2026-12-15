@@ -14,6 +14,20 @@
   // Кеш землі для віддаленого масштабу: усі чанки зводяться в один кадр-полотно і далі копіюються 1:1
   let gc = null;
   const parts = [], texts = [], pods = [], rings = [];
+  const corpseCache = new WeakMap();
+  function corpseSprite(it) {
+    const data = it.data || {}; if (corpseCache.has(it)) return corpseCache.get(it);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
+    c.fillStyle = 'rgba(35,13,11,.28)'; c.beginPath(); c.ellipse(32, 38, 23, 9, 0, 0, Math.PI * 2); c.fill();
+    if (it.def === 'corpse' && data.look && data.look.skin && data.look.shirt && data.look.pants && data.look.hair) {
+      const p = { id: data.who || 1, look: data.look, gender: data.gender, faction: data.faction, face: 0, dead: true, equip: {} };
+      GFX.drawPawn(c, p, 32, 33, 1.8, { hideWeapon: true });
+    } else if (it.def === 'corpse_animal' && D.animals[data.species]) {
+      const a = { species: data.species, def: D.animals[data.species], face: 1, phase: 0, moving: false, state: 'idle', id: 3, faction: 'wild', dead: true, wool: 1 };
+      GFX.drawAnimal(c, a, 32, 32, 1.35);
+    } else return null;
+    corpseCache.set(it, cv); return cv;
+  }
   let canvas, ctx, lc, lctx, W = 0, H = 0, dpr = 1;
   R.stats = { fps: 0, frames: 0, last: 0 };
 
@@ -367,10 +381,12 @@
     if (!OFF.items) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const arr = map.items.get(y * map.w + x); if (!arr) continue;
       for (const it of arr) {
-        const ic = GFX.itemIcon(it.def); const n = it.n; const st = D.items[it.def].stack;
+        const corpse = (it.def === 'corpse' || it.def === 'corpse_animal') ? corpseSprite(it) : null;
+        const ic = corpse || GFX.itemIcon(it.def); const n = it.n; const st = D.items[it.def].stack;
         const layers = st > 1 ? Math.min(3, 1 + (n > st * 0.33 ? 1 : 0) + (n > st * 0.7 ? 1 : 0)) : 1;
         const hh = U.hash2(x, y, 41), hh2 = U.hash2(y, x, 42);
-        if (GFX.hasDetailedItem(it.def)) { const size = 21; ctx.drawImage(ic, x * TS + 5.5 + (hh - 0.5) * 2, y * TS + 5.5 + (hh2 - 0.5) * 2, size, size); }
+        if (corpse) { ctx.drawImage(corpse, x * TS + 1, y * TS + 1, 30, 30); }
+        else if (GFX.hasDetailedItem(it.def)) { const size = 21; ctx.drawImage(ic, x * TS + 5.5 + (hh - 0.5) * 2, y * TS + 5.5 + (hh2 - 0.5) * 2, size, size); }
         else { const IS = 21; for (let l = 0; l < layers; l++) ctx.drawImage(ic, x * TS + 5.5 + (hh - 0.5) * 5 - l * 1.2, y * TS + 5 + (hh2 - 0.5) * 4 - l * 2.2, IS, IS); }
         if (it.forbid) { const bx = x * TS + 7, by = y * TS + 7; ctx.fillStyle = 'rgba(20,10,10,.75)'; ctx.beginPath(); ctx.arc(bx, by, 5.2, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#ff5a4a'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - 2.4, by - 2.4); ctx.lineTo(bx + 2.4, by + 2.4); ctx.moveTo(bx + 2.4, by - 2.4); ctx.lineTo(bx - 2.4, by + 2.4); ctx.stroke(); }
       }
