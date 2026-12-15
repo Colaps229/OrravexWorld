@@ -335,11 +335,11 @@ select,input[type=text],input[type=number]{background:#10141a;border:1px solid #
 .fsbtn:hover{border-color:var(--gold);color:#fff}
 #menu .fsbtn{}
 
-/* компактний склад під іконками шарів (зліва) */
-#reshud{left:12px!important;top:356px!important;min-width:0!important;width:84px;max-height:calc(100vh - 560px)!important;padding:3px 4px!important;font-size:11px!important;border-radius:10px!important}
+/* Компактний склад поряд із панеллю шарів. */
+#reshud{left:68px!important;top:150px!important;min-width:0!important;width:84px;max-height:calc(100vh - 220px)!important;padding:3px 4px!important;font-size:11px!important;border-radius:10px!important}
 #reshud .rh-head{padding:1px 0 3px;gap:2px;flex-wrap:wrap}#reshud .rh-head b{font-size:11px}.rh-days{font-size:10px!important}.rh-arr{display:none}
 #reshud .rh-row{gap:3px;padding:0}#reshud .rh-row img{width:16px;height:16px}#reshud .rh-n{min-width:0;flex:1;text-align:right;font-size:11px}
-#reshud.open{width:176px}#reshud.open .rh-n{flex:0 0 36px}#reshud .rh-nm{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reshud.open{width:176px!important}#reshud.open .rh-n{flex:0 0 36px}#reshud .rh-nm{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh-allow{background:rgba(224,96,74,.18);border:1px solid rgba(224,96,74,.5);border-radius:6px;font-size:10px;padding:1px 3px;margin:2px 0;cursor:pointer;color:#ffb5a5;line-height:1.25}.rh-allow:hover{background:rgba(127,196,106,.25);border-color:#7fc46a;color:#cfeec4}.rh-allow b{color:#7fc46a;display:block;font-weight:600}
 .lt-ico{float:left;font-size:34px;line-height:1;margin:0 12px 6px 0;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 /* ---- великий глобус ---- */

@@ -50,6 +50,11 @@
       const g = G(); const p = RW.Pawn.generate({}); p.faction = 'colony'; p.x = g.home.x + 0.5 + U.ri(-2, 2); p.y = g.home.y + 0.5 + U.ri(-2, 2); p.recomputeBio(); p.equip.weapon = null;
       g.pawns.push(p); try { const E = RW.Events || RW.E; E && E.initRelations && E.initRelations(p); } catch (e) { } say(U.shortName(p) + ' приєднався до колонії', 'good');
     },
+    raid() {
+      const g = G();
+      if (!Dev.on || !g || !g.map || !RW.Game.running || !RW.Events || !RW.Events.raid) { say('Спершу відкрийте колонію', 'bad'); return; }
+      RW.Events.raid(Math.max(75, RW.Events.threatPoints()));
+    },
     wealth() { give('silver', 5000); give('steel', 500); give('wood', 500); give('components', 50); },
   };
   function give(def, n) {
@@ -78,7 +83,7 @@
     pan.innerHTML = '<div class="dv-head"><b>🛠 Творчий режим</b><button data-x="1">✕</button></div>' +
       '<div class="dv-sec">Режими</div><div id="dv-tg"></div>' +
       '<div class="dv-sec">Дії</div><div class="dv-acts">' +
-      [['research', '🔬 Усі дослідження'], ['allow', '✔ Дозволити все'], ['heal', '❤ Вилікувати всіх'], ['skills', '⭐ Навички на 20'], ['morning', '🌅 До ранку'], ['colonist', '➕ Колоніст'], ['wealth', '💰 Стартовий набір']].map(a => '<button class="dv-b" data-a="' + a[0] + '">' + a[1] + '</button>').join('') + '</div>' +
+      [['research', '🔬 Усі дослідження'], ['allow', '✔ Дозволити все'], ['heal', '❤ Вилікувати всіх'], ['skills', '⭐ Навички на 20'], ['morning', '🌅 До ранку'], ['colonist', '➕ Колоніст'], ['raid', '⚔ Викликати рейд'], ['wealth', '💰 Стартовий набір']].map(a => '<button class="dv-b" data-a="' + a[0] + '">' + a[1] + '</button>').join('') + '</div>' +
       '<div class="dv-sec">Предмети</div><div class="dv-row"><input id="dv-q" placeholder="Пошук…" autocomplete="off"><select id="dv-c"></select></div>' +
       '<div class="dv-row"><span>Кількість</span><input id="dv-n" type="number" min="1" value="' + Dev.amt + '"><button class="dv-chip" data-n="1">1</button><button class="dv-chip" data-n="10">10</button><button class="dv-chip" data-n="100">100</button><button class="dv-chip" data-n="1000">1000</button></div>' +
       '<div id="dv-list" class="dv-list"></div><div class="dv-hint">Клік по предмету — видати біля стартового майданчика. Закрити: ✕ або /cheat off</div>';
