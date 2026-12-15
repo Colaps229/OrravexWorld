@@ -791,7 +791,7 @@
     const rate = p.workSpeed('construction') * (RW.D.BUILD_MUL || 1);
     bp.work += rate; p.gainXp('construction', 0.09);
     if ((G().tick & 15) === 0 && RW.R) RW.R.fx.spark(bp.x + bp.w / 2, bp.y + bp.h / 2);
-    if ((G().tick & 31) === 0 && RW.A) RW.A.sfx('hammer');
+    if ((G().tick & 31) === 0 && RW.A) RW.A.buildSound(d);
     if (bp.work >= bp.total) {
       map.removeBlueprint(bp);
       const b = map.addBuilding(bp.def, bp.x, bp.y, bp.rot); if (b) b.own = 1;
@@ -808,7 +808,7 @@
     if (j.stage === 0) { const r = moveTo(p, spot[0], spot[1]); if (r === 'fail') return FAIL; if (r === 'arrived') { j.stage = 1; p.moving = false; } return; }
     p.moving = false; faceTo(p, b.x + b.w / 2, b.y + b.h / 2);
     b.dprog = (b.dprog || 0) + p.workSpeed('construction') * (RW.D.BUILD_MUL || 1); p.gainXp('construction', 0.05);
-    if ((g.tick & 31) === 0 && RW.A) RW.A.sfx('hammer');
+    if ((g.tick & 31) === 0 && RW.A) RW.A.buildSound(b.def);
     if (b.dprog >= Math.max(40, b.def.work * 0.5)) {
       const refund = b.def.refund || b.def.cost;
       for (const k in refund) { const n = Math.floor(refund[k] * 0.5); if (n > 0) map.addItem(k, n, b.x, b.y); }

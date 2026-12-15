@@ -61,7 +61,10 @@
   const SFX = {
     click: () => { noise(.035,.075,1700,'bandpass'); tone(340,.055,'sine',.035,null,0,220); },
     ui: () => { noise(.04,.065,2100,'bandpass'); bell(590,.045,0,.22); },
-    hammer: () => { impact(175,1450,.25); bell(710,.035,.012,.17); },
+    hammer: () => { noise(.10,.07,1050,'lowpass'); tone(150,.13,'sine',.045,null,0,100); },
+    build_wood: () => { noise(.12,.095,850,'lowpass'); tone(125 + Math.random() * 18,.16,'sine',.055,null,0,80); noise(.075,.025,1400,'bandpass',null,.025,.6); },
+    build_stone: () => { noise(.16,.075,1200,'bandpass',null,0,.65); noise(.11,.04,550,'lowpass',null,.02); tone(205 + Math.random() * 18,.12,'sine',.025,null,0,155); },
+    build_metal: () => { noise(.09,.055,1600,'bandpass',null,0,.7); tone(510 + Math.random() * 30,.16,'sine',.028,null,.006); tone(820,.11,'sine',.012,null,.008); },
     pick: () => { impact(260,2600,.20); bell(1250,.035,.01,.20); },
     chop: () => { impact(115,720,.30); noise(.13,.10,1300,'lowpass',null,.025); },
     craft: () => { noise(.07,.10,1800,'bandpass'); bell(800,.025,.025,.13); },
@@ -89,6 +92,16 @@
     if (!ac || !started || vol().sfx <= 0) return;
     const now = performance.now(); if (last[name] && now - last[name] < (MIN[name] || 50)) return; last[name] = now;
     try { if (SFX[name]) SFX[name](); } catch (e) { }
+  };
+
+  // Обираємо матеріал за витратами креслення; один загальний ліміт не дає накладатися ударам різних будівельників.
+  A.buildSound = function (def) {
+    const cost = def && (def.cost || def.need) || {};
+    const wood = cost.wood || 0, stone = (cost.stone_block || 0) + (cost.stone || 0), metal = (cost.steel || 0) + (cost.gold || 0);
+    const name = stone > 0 && stone >= wood && stone >= metal ? 'build_stone' : metal > wood && metal >= stone ? 'build_metal' : 'build_wood';
+    const now = performance.now(); if (last.construction != null && now - last.construction < 420) return;
+    if (!ac || !started || vol().sfx <= 0) return;
+    last.construction = now; A.sfx(name);
   };
 
   // ---- Музика ----
