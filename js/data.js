@@ -74,11 +74,12 @@
   item('tribal_wear', { name: 'Племінний одяг', cat: 'apparel', stack: 1, value: 30, color: '#8a6a3a', ap: { insul: 8, sharp: 0.05, blunt: 0.02 } });
   // трупи
   item('corpse', { name: 'Труп', cat: 'corpse', stack: 1, value: 0, color: '#6a3a3a' });
+  item('spoiled_food', { name: 'Зіпсована їжа', cat: 'waste', stack: 75, value: 0, color: '#657044' });
   item('corpse_animal', { name: 'Туша', cat: 'corpse', stack: 1, value: 0, color: '#7a4a3a' });
 
   D.itemCats = {
     resource: 'Ресурси', chunk: 'Брили', currency: 'Валюта', rawfood: 'Сира їжа', meal: 'Страви', herb: 'Трави',
-    medicine: 'Медицина', weapon: 'Зброя', apparel: 'Одяг', corpse: 'Трупи'
+    medicine: 'Медицина', waste: 'Відходи', weapon: 'Зброя', apparel: 'Одяг', corpse: 'Трупи'
   };
 
   // ---- Рослини ----

@@ -17,7 +17,7 @@
   }
   RW.Zone = DZ;
 
-  const isSpoiled = it => { const d = D.items[it.def]; return !!(d && d.rot && d.cat !== 'corpse' && it.age > d.rot * 0.65); };
+  const isSpoiled = it => it.def === 'spoiled_food';
   const wants = (z, it) => { const d = D.items[it.def]; if (!d) return false; if (d.cat === 'corpse') return z.corpse !== false; if (z.spoiled !== false && isSpoiled(it)) return true; return z.filter[it.def] === true; };
 
   // дорожчий шлях по смітнику — колоністи його оминають

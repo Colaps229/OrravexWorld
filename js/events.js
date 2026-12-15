@@ -153,7 +153,9 @@
           continue;
         }
         if (d.rot && it.age > d.rot * (map.isRoofed(i) ? 1.15 : 1)) {
-          map.removeItem(it);
+          const food = d.cat === 'rawfood' || d.cat === 'meal' || d.cat === 'drink';
+          const n = it.n, forbidden = it.forbid; map.removeItem(it);
+          if (food) map.addItem('spoiled_food', n, i % map.w, (i / map.w) | 0, { forbid: forbidden });
           g.stats.spoiled = (g.stats.spoiled || 0) + 1;
         }
       }

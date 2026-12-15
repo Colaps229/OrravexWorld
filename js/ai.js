@@ -378,7 +378,7 @@
         for (const it of arr) {
           if (it.forbid || it.res || it.dead) continue;
           const d0 = D.items[it.def];
-          if (d0.cat === 'corpse') continue;
+          if (d0.cat === 'corpse' || d0.cat === 'waste') continue;
           const z0 = map.zoneAt[i]; if (z0 && z0.type === 'dump') continue; if ((it.bad || 0) > g.tick) continue;
           let pz = zones; if (z0 && z0.type === 'stock' && z0.accepts(it.def)) { pz = zones.filter(z => (z.priority || 0) > (z0.priority || 0)); if (!pz.length) continue; }
           if (map.bp[i] && false) continue;
@@ -643,7 +643,7 @@
   RUN.eat = function (p, j) {
     const g = G(), map = g.map; const it = j.item;
     if (j.stage === 0) {
-      if (!it || it.dead || it.n <= 0) return FAIL;
+      if (!it || it.dead || it.n <= 0 || !D.items[it.def] || D.items[it.def].cat === 'waste') return FAIL;
       const x = it.i % map.w, y = (it.i / map.w) | 0;
       const r = moveTo(p, x, y); if (r === 'fail') return FAIL;
       if (r === 'arrived') {
@@ -877,7 +877,7 @@
     if (j.t >= 80) { map.addPlant(j.crop, x, y, 0); return DONE; }
   };
   RUN.butcher = function (p, j) {
-    const g = G(), map = g.map; const it = j.item; if (!it || it.dead) return FAIL;
+    const g = G(), map = g.map; const it = j.item; if (!it || it.dead || it.forbid) return FAIL;
     const x = it.i % map.w, y = (it.i / map.w) | 0;
     if (j.stage === 0) { const r = moveTo(p, x, y); if (r === 'fail') return FAIL; if (r === 'arrived') { j.stage = 1; j.t = 0; p.moving = false; } return; }
     p.moving = false; j.t += p.workSpeed('cooking'); p.gainXp('cooking', 0.08);

@@ -217,7 +217,7 @@
         }
         if (i.amt <= 0.05) { this.injuries.splice(k, 1); changed = true; }
       }
-      if (bleed > 0) { this.blood -= bleed; changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
+      if (bleed > 0) { this.blood -= bleed * (this.faction === 'enemy' && this.downed ? 0.1 : 1); changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
       else if (this.blood < 1) { this.blood = Math.min(1, this.blood + 0.00006); changed = true; }
       // хвороби
       for (let k = this.ill.length - 1; k >= 0; k--) {
@@ -398,6 +398,7 @@
     takeDamage(dmg, dtype, src) {
       if (this.dead) return 0;
       this.hp -= dmg; this.bleed += dmg * 0.002;
+      this.lastDamageByColony = !!(src && src.faction === 'colony');
       if (RW.R) { RW.R.fx.blood(this.x, this.y, dmg); RW.R.fx.text(this.x, this.y - 0.5, '-' + Math.round(dmg), '#ffb08a'); }
       if (RW.A) RW.A.sfx('hit');
       if (this.hp <= 0) { this.die(src); return dmg; }
@@ -408,12 +409,14 @@
       if (this.dead) return; this.dead = true;
       const g = G(); if (!g) return;
       const k = g.animals.indexOf(this); if (k >= 0) g.animals.splice(k, 1);
-      g.map.addItem('corpse_animal', 1, this.tx, this.ty, { data: { species: this.species, born: g.tick } });
+      const killedByColony = src ? src.faction === 'colony' : this.lastDamageByColony === true;
+      const forbid = this.faction !== 'colony' && !killedByColony;
+      g.map.addItem('corpse_animal', 1, this.tx, this.ty, { forbid, data: { species: this.species, born: g.tick } });
       if (src && src.kind === 'pawn') { src.kills++; }
       RW.R && RW.R.fx.blood(this.x, this.y, 20);
       if (this.faction === 'colony') RW.UI && RW.UI.log(this.name + ' (' + this.def.name + ') загинув(ла)');
     }
-    serialize() { return { id: this.id, species: this.species, x: this.x, y: this.y, hp: this.hp, faction: this.faction, name: this.name, hostile: this.hostile, manhunt: this.manhunt }; }
+    serialize() { return { id: this.id, species: this.species, x: this.x, y: this.y, hp: this.hp, faction: this.faction, name: this.name, hostile: this.hostile, manhunt: this.manhunt, lastDamageByColony: this.lastDamageByColony }; }
   }
   Animal.deserialize = function (o) { const a = new Animal(o.species, o.x, o.y); Object.assign(a, o); return a; };
 
