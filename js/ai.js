@@ -48,7 +48,7 @@
   // 'arrived' | 'moving' | 'fail'
   function moveTo(p, tx, ty, opt) {
     const map = G().map; opt = opt || {};
-    const key = tx + ',' + ty + (opt.adj ? 'a' : '') + (opt.range ? 'r' + opt.range : '');
+    const key = tx + ',' + ty + (opt.adj ? 'a' : '') + (opt.range ? 'r' + opt.range : '') + (opt.los ? 'l' : '') + (opt.breach ? 'b' : '');
     if (p.destKey !== key) {
       p.destKey = key; p.arrived = false;
       const path = map.path(p.x, p.y, tx, ty, opt);

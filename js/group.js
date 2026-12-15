@@ -44,14 +44,14 @@
     const g = G(), map = g.map; const l = Gp.all().filter(p => p.drafted && !p.downed); if (l.length < 2) return false;
     const tx = Math.floor(m.fx), ty = Math.floor(m.fy); if (!map.inb(tx, ty)) return true;
     const o = UI.pickAt ? UI.pickAt(m.fx, m.fy) : null;
-    if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { for (const p of l) { p.target = o.p || o.a; p.orderPos = null; } UI.toast('Група атакує', 'info'); return true; }
+    if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { for (const p of l) { RW.Combat.orderAttack(p, o.p || o.a); } UI.toast('Група атакує', 'info'); return true; }
     const used = new Set(); let n = 0;
     const offs = []; for (let r = 0; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r) offs.push([dx, dy]);
     for (const p of l) {
       for (const [dx, dy] of offs) {
         const x = tx + dx, y = ty + dy; if (!map.inb(x, y)) continue; const k = y * map.w + x; if (used.has(k) || map.cost[k] <= 0) continue;
         if (!map.reachable(p.tx, p.ty, x, y, false)) continue;
-        used.add(k); p.orderPos = { x, y }; p.target = null; RW.AI.resetMove(p); RW.R.fx.ring(x + 0.5, y + 0.5, 0.7, '#7fe08a'); n++; break;
+        used.add(k); RW.Combat.orderMove(p, x, y); RW.R.fx.ring(x + 0.5, y + 0.5, 0.7, '#7fe08a'); n++; break;
       }
     }
     if (!n) UI.toast('Туди не пройти', 'bad'); return true;

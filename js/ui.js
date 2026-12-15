@@ -173,7 +173,7 @@
   UI.toggleDraft = function (p) {
     if (p.faction !== 'colony' || p.downed) return;
     if (p.noViolence) { UI.toast(U.shortName(p) + ' не може воювати', 'bad'); return; }
-    p.drafted = !p.drafted; if (p.drafted) { RW.AI.endJob(p); p.orderPos = null; RW.A.sfx('ui'); } else { p.orderPos = null; p.target = null; }
+    p.drafted = !p.drafted; if (p.drafted) { RW.AI.endJob(p); p.orderPos = null; RW.A.sfx('ui'); } else { p.orderPos = null; RW.Combat.clearOrder(p); }
   };
 
   UI.toast = function (text, kind) {
@@ -778,8 +778,8 @@
     const tx = Math.floor(m.fx), ty = Math.floor(m.fy); if (!map.inb(tx, ty)) return;
     const o = pickAt(m.fx, m.fy);
     if (p.drafted) {
-      if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { p.target = o.p || o.a; p.orderPos = null; UI.toast('Ціль призначено', 'info'); return; }
-      if (map.cost[ty * map.w + tx] > 0 && map.reachable(p.tx, p.ty, tx, ty, false)) { p.orderPos = { x: tx, y: ty }; RW.AI.resetMove(p); RW.R.fx.ring(tx + 0.5, ty + 0.5, 0.8, '#7fe08a'); } return;
+      if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { if (RW.Combat.orderAttack(p, o.p || o.a)) UI.toast('Ціль призначено', 'info'); return; }
+      if (map.cost[ty * map.w + tx] > 0 && map.reachable(p.tx, p.ty, tx, ty, false)) { RW.Combat.orderMove(p, tx, ty); RW.R.fx.ring(tx + 0.5, ty + 0.5, 0.8, '#7fe08a'); } return;
     }
     const items = [];
     if (map.cost[ty * map.w + tx] > 0 && map.reachable(p.tx, p.ty, tx, ty, false)) items.push({ label: 'Піти сюди', fn: () => { RW.AI.endJob(p); RW.AI.setJob(p, { type: 'wander', x: tx, y: ty, wait: 90 }); } });
@@ -787,7 +787,7 @@
     if (o && o.b && o.b.def.bed) items.push({ label: 'Призначити це ліжко ' + U.shortName(p), fn: () => { const b = o.b; if (b.owner != null) { const ow = g.pawns.find(x => x.id === b.owner); if (ow) ow.bed = null; } if (p.bed) p.bed.owner = null; b.owner = p.id; p.bed = b; UI.toast('Ліжко призначено', 'good'); } });
     if (o && o.a && o.a.faction !== 'colony') items.push({ label: o.a.hunt ? 'Скасувати полювання' : 'Полювати на ' + o.a.def.name.toLowerCase(), fn: () => { o.a.hunt = !o.a.hunt; } });
     if (o && o.b && o.b.def.research_bench) items.push({ label: 'Досліджувати тут', fn: () => { RW.AI.endJob(p); RW.AI.setJob(p, { type: 'research', b: o.b }); } });
-    if (o && o.p && o.p.faction === 'enemy') items.push({ label: 'Атакувати ворога', fn: () => { UI.toggleDraft(p); p.target = o.p; } });
+    if (o && o.p && o.p.faction === 'enemy') items.push({ label: 'Атакувати ворога', fn: () => { UI.toggleDraft(p); if (p.drafted) RW.Combat.orderAttack(p, o.p); } });
     if (items.length) showCtx(m.x, m.y, items);
   }
   function onKey(e) {

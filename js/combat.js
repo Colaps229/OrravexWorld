@@ -22,9 +22,9 @@
     for (const p of g.pawns) {
       if (p.faction !== 'colony' || p.drafted || p.mental) { if (p.faction === 'colony') p.combatTarget = null; continue; }
       if (!th.length) { p.combatTarget = null; continue; }
-      const w = weaponOf(p); const reach = p.noViolence ? 16 : (w.kind === 'ranged' ? w.range + 2 : 10);
+      const w = weaponOf(p); const reach = p.noViolence ? 16 : (w.kind === 'ranged' ? w.range : 4);
       let best = null, bd = reach;
-      for (const t of th) { const d = dist(p, t); if (d < bd && (d < 9 || g.map.los(p.x, p.y, t.x, t.y))) { bd = d; best = t; } }
+      for (const t of th) { const d = dist(p, t); if (d < bd && (p.noViolence || g.map.los(p.x, p.y, t.x, t.y))) { bd = d; best = t; } }
       if (best !== p.combatTarget && best) { if (p.job && !p.noViolence) { AI.endJob(p); } }
       p.combatTarget = best;
     }
@@ -61,18 +61,19 @@
     const g = G(), map = g.map; const list = g.projectiles;
     for (let k = list.length - 1; k >= 0; k--) {
       const b = list[k];
-      b.life--; const steps = 2; let dead = b.life <= 0;
+      b.life--; const steps = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) / 0.35)); let dead = b.life <= 0;
       for (let s = 0; s < steps && !dead; s++) {
         b.x += b.vx / steps; b.y += b.vy / steps;
         const xi = Math.floor(b.x), yi = Math.floor(b.y);
         if (!map.inb(xi, yi)) { dead = true; break; }
         const i = yi * map.w + xi;
-        if (!(xi === b.sx && yi === b.sy)) {
+        const newTile = b.lastTile !== i; b.lastTile = i;
+        if (newTile && !(xi === b.sx && yi === b.sy)) {
           if (map.blk[i] > 0) { dead = true; RW.R && RW.R.fx.spark(b.x, b.y); break; }
           const bl = map.bld[i];
           if (bl && (bl.def.wall || bl.def.door || bl.def.cover || bl.def.pass === 0)) {
             const isCover = !!bl.def.cover;
-            if (!isCover || (Math.random() < bl.def.cover && !(xi === b.tx && yi === b.ty && b.target && b.target.kind === 'pawn' && false))) {
+            if (!isCover || Math.random() < bl.def.cover) {
               if (b.fac !== 'colony' || b.bld) C.hitBuilding(bl, b.dmg * 0.6, b.src); else if (!isCover) { C.hitBuilding(bl, b.dmg * 0.15, b.src); }
               dead = true; RW.R && RW.R.fx.spark(b.x, b.y); break;
             }
@@ -83,12 +84,12 @@
         for (const p of g.pawns) if (Math.abs(p.x - b.x) < 0.5 && Math.abs(p.y - b.y) < 0.5) ents.push(p);
         for (const a of g.animals) if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5) ents.push(a);
         for (const e of ents) {
-          if (e === b.src || e.dead) continue;
+          if (e === b.src || e.dead || (b.missed && b.missed.includes(e))) continue;
           if (!hostileTo(b.fac, e) && e !== b.target) continue;
           if (e.kind === 'pawn' && e.downed && e !== b.target && Math.random() < 0.7) continue;
           // ухилення
           const dodge = e.kind === 'pawn' ? e.tadd('dodge') * 0.5 : 0;
-          if (Math.random() < 0.08 + dodge) { RW.R && RW.R.fx.text(e.x, e.y - 0.7, 'промах', '#aab'); continue; }
+          if (Math.random() < 0.08 + dodge) { (b.missed || (b.missed = [])).push(e); RW.R && RW.R.fx.text(e.x, e.y - 0.7, 'промах', '#aab'); continue; }
           e.takeDamage(b.dmg * (0.85 + Math.random() * 0.3), b.dtype, b.src);
           if (e.kind === 'pawn' && b.src && b.src.kind === 'pawn' && b.src.isColonist) b.src.gainXp('shooting', 6);
           dead = true; break;
@@ -115,18 +116,20 @@
   C.attack = function (p, t, opts) {
     opts = opts || {}; const g = G(), map = g.map;
     const w = opts.unarmed ? UNARMED : weaponOf(p);
+    if (!t || t.dead || t.gone || (t.kind === 'pawn' && t.downed)) { p.aim = 0; p.burstLeft = 0; return 'fail'; }
+    if (p.aimTarget !== t) { p.aimTarget = t; p.aim = 0; p.burstLeft = 0; }
     const d = dist(p, t);
     if (p.cool > 0) p.cool--;
     if (p.burstLeft > 0) {
-      if (--p.burstT <= 0 && !t.dead) { spawnProjectile(p, t, w); p.burstLeft--; p.burstT = 5; }
-      p.moving = false; return 'busy';
+      if (w.kind !== 'ranged' || d > w.range || !map.los(p.x, p.y, t.x, t.y)) { p.burstLeft = 0; p.burstT = 0; }
+      else { if (--p.burstT <= 0) { spawnProjectile(p, t, w); p.burstLeft--; p.burstT = 5; } p.moving = false; return 'busy'; }
     }
     if (w.kind === 'ranged') {
       const los = map.los(p.x, p.y, t.x, t.y);
       if (d > w.range || !los) {
         p.aim = 0;
         if (opts.hold) return 'far';
-        const r = AI.moveTo(p, Math.floor(t.x), Math.floor(t.y), { range: Math.max(3, w.range * 0.8), los: true, maxIter: 5000 });
+        const r = AI.moveTo(p, Math.floor(t.x), Math.floor(t.y), { range: Math.max(3, w.range * 0.8), los: true, maxIter: 5000, breach: !!p.breach });
         if (r === 'fail') return 'fail';
         if (r === 'arrived') { AI.resetMove(p); }
         return 'moving';
@@ -142,7 +145,7 @@
       return 'aim';
     }
     // ближній бій
-    if (d > 1.45) {
+    if (d > 1.45 || !map.los(p.x, p.y, t.x, t.y)) {
       if (opts.hold) return 'far';
       const r = AI.moveTo(p, Math.floor(t.x), Math.floor(t.y), { adj: true, maxIter: 5000, breach: p.breach });
       if (r === 'fail') return 'fail';
@@ -170,26 +173,42 @@
   // ------------------------------------------------------------
   function nearestThreat(p, maxD, needLos) {
     const g = G(); let best = null, bd = maxD;
-    for (const t of g.threats) { if (t.dead || t.downed) continue; const d = dist(p, t); if (d < bd && (!needLos || g.map.los(p.x, p.y, t.x, t.y))) { bd = d; best = t; } }
+    for (const t of g.threats) { if (t.dead || t.downed || t.gone || t.hidden) continue; const d = dist(p, t); if (d < bd && (!needLos || g.map.los(p.x, p.y, t.x, t.y))) { bd = d; best = t; } }
     return best;
   }
+  function clearOrder(p) {
+    p.forcedTarget = null; p.target = null; p.aimTarget = null;
+    p.aim = 0; p.burstLeft = 0; AI.resetMove(p);
+  }
+  C.clearOrder = clearOrder;
+  C.orderAttack = function (p, t) {
+    if (!p.drafted || !t || t.dead || t.downed || t.gone || !hostileTo('colony', t)) return false;
+    clearOrder(p); p.orderPos = null; p.forcedTarget = t; p.target = t; return true;
+  };
+  C.orderMove = function (p, x, y) {
+    clearOrder(p); p.orderPos = { x, y };
+  };
   C.draftThink = function (p) {
-    const g = G(); const w = weaponOf(p);
+    const w = weaponOf(p);
     p.sleeping = false;
     if (p.orderPos) {
       const r = AI.moveTo(p, p.orderPos.x, p.orderPos.y);
       if (r === 'arrived' || r === 'fail') { p.orderPos = null; AI.resetMove(p); }
       else return;
     }
-    const t = nearestThreat(p, w.kind === 'ranged' ? w.range : 14, false);
+    let t = p.forcedTarget;
+    if (t && (t.dead || t.downed || t.gone || t.hidden || !hostileTo('colony', t))) { clearOrder(p); t = null; }
+    if (!t) t = nearestThreat(p, w.kind === 'ranged' ? w.range : 1.45, true);
     p.target = t;
-    if (t) { C.attack(p, t, { hold: w.kind === 'ranged' && dist(p, t) > w.range * 1.0 }); }
-    else { p.aim = 0; p.moving = false; if (p.cool > 0) p.cool--; }
+    if (t) {
+      const r = C.attack(p, t, { hold: !p.forcedTarget });
+      if (r === 'fail' && p.forcedTarget) clearOrder(p);
+    } else { p.aim = 0; p.aimTarget = null; p.burstLeft = 0; p.moving = false; if (p.cool > 0) p.cool--; }
   };
   C.autoFight = function (p) {
-    const t = p.combatTarget; if (!t || t.dead) { p.combatTarget = null; return; }
-    const r = C.attack(p, t, {});
-    if (r === 'fail') p.combatTarget = null;
+    const t = p.combatTarget; if (!t || t.dead || t.downed || t.gone) { p.combatTarget = null; return; }
+    const r = C.attack(p, t, { hold: weaponOf(p).kind === 'ranged' });
+    if (r === 'fail' || r === 'far') p.combatTarget = null;
   };
 
   RW.AI.RUN = RW.AI.RUN || {};
@@ -247,9 +266,8 @@
       const w = weaponOf(p); const d = Math.hypot(p.x - (t.x + t.w / 2), p.y - (t.y + t.h / 2));
       if (w.kind === 'ranged' && d < w.range * 0.8 && map.los(p.x, p.y, t.x + t.w / 2, t.y + t.h / 2)) {
         p.moving = false; AI.faceTo(p, t.x + 0.5, t.y + 0.5);
-        if (--p.aim < -w.cd) { p.aim = 0; spawnProjectile(p, { x: t.x + t.w / 2, y: t.y + t.h / 2 }, w, { bld: true }); }
-        p.aim = (p.aim || 0) + 2;
-        if (p.aim > w.warmup) { spawnProjectile(p, { x: t.x + t.w / 2, y: t.y + t.h / 2, kind: 'b' }, w, { bld: true, dmgMul: 0.8 }); p.aim = -w.cd; }
+        if (p.cool > 0) p.cool--;
+        else if (++p.aim >= w.warmup * p.tmul('warmup')) { spawnProjectile(p, { x: t.x + t.w / 2, y: t.y + t.h / 2, kind: 'b' }, w, { bld: true, dmgMul: 0.8 }); p.aim = 0; p.cool = w.cd * p.tmul('cd'); }
       } else if (d < 1.9) C.bashBuilding(p, t);
       else { const r = AI.moveTo(p, t.x, t.y, { adj: true, breach: true, maxIter: 6000 }); if (r === 'fail') p.target = null; }
     }
