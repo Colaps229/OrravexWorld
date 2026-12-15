@@ -8,8 +8,16 @@
   const KEY = ['steel', 'wood', 'silver', 'components', 'cloth', 'leather', 'gold'];
   const fmt = n => n >= 10000 ? (n / 1000).toFixed(0) + 'k' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.floor(n));
   const LOW = { steel: 60, wood: 60, components: 2, silver: 100, cloth: 20, leather: 10 };
+  H.stock = function () {
+    const g = G(), map = g.map, out = {};
+    for (const [i, items] of map.items) {
+      const zone = map.zoneAt[i]; if (!zone || zone.type !== 'stock') continue;
+      for (const it of items) { const d = D.items[it.def]; if (!d || d.cat === 'corpse' || it.dead) continue; out[it.def] = (out[it.def] || 0) + it.n; }
+    }
+    return out;
+  };
   H.html = function () {
-    const g = G(); const st = RW.Events.colonyStock(); const UI = RW.UI;
+    const g = G(); const st = H.stock(); const UI = RW.UI;
     let food = 0, med = 0, meals = 0; for (const k in st) { const d = D.items[k]; if (!d) continue; if (d.cat === 'meal' || d.cat === 'drink') { meals += st[k]; food += (d.nutr || 0.3) * st[k]; } else if (d.cat === 'rawfood') food += (d.nutr || 0.1) * st[k] * 0.9; if (d.cat === 'medicine') med += st[k]; }
     const cols = g.pawns.filter(p => p.faction === 'colony' && !p.dead).length || 1; const days = food / (cols * 1.6 * 1);
     H.el && H.el.classList.toggle('open', H.open); let h = '<div class="rh-head" data-act="rhToggle" title="Клік — повний склад"><b>📦</b><span class="rh-days ' + (days < 3 ? 'neg' : days < 7 ? 'warn' : 'pos') + '" title="Запас їжі на колонію">🍽 ' + days.toFixed(1) + ' дн.</span><span class="rh-arr">' + (H.open ? '▾' : '▸') + '</span></div>';

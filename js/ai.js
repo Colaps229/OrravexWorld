@@ -385,11 +385,12 @@
           const x = i % map.w, y = (i / map.w) | 0; const d0m = manh(p.tx, p.ty, x, y);
           // терміновість: їжа, що псується, переноситься першою; ще швидше — якщо лежить просто неба
           const urg = (d0.rot ? (map.isRoofed(i) ? 28 : 46) : 0);
-          if (d0m - urg - 24 >= bd || d0m > 400) continue;
+          if (d0m > 400 || map.cost[i] <= 0) continue;
           if (!reachTile(p, i)) continue;
           const dc = findStockCell(p, it, pz, z0 && z0.type === 'stock' && z0.accepts(it.def) ? (z0.priority || 0) : null); if (dc == null) continue;
           const zp = map.zoneAt[dc] ? (map.zoneAt[dc].priority == null ? 2 : map.zoneAt[dc].priority) : 2;
-          const d = d0m - urg - zp * 6; // склад із вищим пріоритетом притягує сильніше
+          const outside = !z0 || z0.type !== 'stock';
+          const d = d0m - urg - zp * 6 - (outside ? 1000 : 0); // спершу речі поза складом
           if (d >= bd) continue;
           bd = d; best = it; dest = dc;
         }
@@ -422,7 +423,7 @@
       if (!z.accepts(it.def)) continue;
       for (const c of z.cells) {
         const r = G().tileRes.get(c); if (r != null && r !== p.id) continue;
-        if (map.cost[c] === 0) continue;
+        if (map.cost[c] === 0 || map.terrain[c] <= 1 || c === it.i) continue;
         const arr = map.items.get(c);
         if (arr && arr.length) { if (!(arr[0].def === it.def && arr[0].n < stack && arr[0] !== it && !arr[0].forbid)) continue; }
         if (sourcePriority != null && (z.priority || 0) === sourcePriority) { if (!arr || !arr.length || arr[0].n < it.n || (arr[0].n === it.n && c > it.i)) continue; }
@@ -1042,7 +1043,7 @@
     if (r === DONE) { endJob(p); }
     else if (r === FAIL) {
       // Забороняємо повторення негайно
-      p.failT = G().tick; if (j.wt) (p.wcool || (p.wcool = {}))[j.wt] = G().tick + 120; endJob(p);
+      p.failT = G().tick; if (j.wt && j.wt !== 'haul') (p.wcool || (p.wcool = {}))[j.wt] = G().tick + 120; endJob(p);
     }
   };
 
@@ -1082,6 +1083,17 @@
       if (p.noViolence) { if (!p.job || p.job.type !== 'flee') { setJob(p, { type: 'flee' }); } }
       else return RW.Combat.autoFight(p);
     } else p.combatTarget = null;
+    // Перенесення з пріоритетом 1 перериває дозвілля або менш пріоритетну роботу.
+    if (p.job && p.work.haul === 1 && p.canDo('haul') && !p.carry && !p.carrying && !p.sleeping && !p.inBed && (g.tick + p.id) % 90 === 0 && !(p.wcool && p.wcool.haul > g.tick)) {
+      const j = p.job, leisure = ['wander', 'stargaze', 'chat', 'pet', 'joy'].includes(j.type);
+      const lower = j.wt && !['haul', 'doctor', 'firefight'].includes(j.wt) && (p.work[j.wt] || 0) > 1;
+      const hr = D.hour(g.tick);
+      if ((leisure || lower) && p.sched[hr] !== 'sleep' && p.sched[hr] !== 'joy' && map.zones.some(z => z.type === 'stock' && z.cells.size)) {
+        let pending = false;
+        for (const [i, items] of map.items) { const z = map.zoneAt[i]; if (z && (z.type === 'stock' || z.type === 'dump')) continue; if (items.some(it => !it.forbid && !it.res && !it.dead && (it.bad || 0) <= g.tick && D.items[it.def] && !['corpse','waste'].includes(D.items[it.def].cat))) { pending = true; break; } }
+        if (pending) { endJob(p); const haul = GIVERS.haul(p); if (haul) { haul.wt = 'haul'; p.lastHaul = g.tick; setJob(p, haul); } }
+      }
+    }
     // виконання завдання
     if (p.job) {
       if (p.job.type === 'rest' && p.needs.food < 0.12 && (g.tick + p.id) % 60 === 0) { const f = findFood(p, true); if (f) { endJob(p); reserve(p, f); setJob(p, { type: 'eat', item: f }); } }
