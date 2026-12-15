@@ -1,7 +1,7 @@
 {
- "version": "0.9.51",
- "build": "mxp1zyuo",
- "date": "2026-12-15T18:47:19.344Z",
+ "version": "0.9.52",
+ "build": "mxp2lh2c",
+ "date": "2026-12-15T19:04:02.724Z",
  "files": [
   "README.md",
   "assets/items-resources.png",
@@ -62,6 +62,7 @@
   "js/scenes.js",
   "js/seasons.js",
   "js/spectate.js",
+  "js/stacks.js",
   "js/start.js",
   "js/storage.js",
   "js/tools.js",

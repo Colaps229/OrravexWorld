@@ -380,14 +380,14 @@
           const d0 = D.items[it.def];
           if (d0.cat === 'corpse' || d0.cat === 'waste') continue;
           const z0 = map.zoneAt[i]; if (z0 && z0.type === 'dump') continue; if ((it.bad || 0) > g.tick) continue;
-          let pz = zones; if (z0 && z0.type === 'stock' && z0.accepts(it.def)) { pz = zones.filter(z => (z.priority || 0) > (z0.priority || 0)); if (!pz.length) continue; }
+          let pz = zones; if (z0 && z0.type === 'stock' && z0.accepts(it.def)) { pz = zones.filter(z => (z.priority || 0) >= (z0.priority || 0)); if (!pz.length) continue; }
           if (map.bp[i] && false) continue;
           const x = i % map.w, y = (i / map.w) | 0; const d0m = manh(p.tx, p.ty, x, y);
           // терміновість: їжа, що псується, переноситься першою; ще швидше — якщо лежить просто неба
           const urg = (d0.rot ? (map.isRoofed(i) ? 28 : 46) : 0);
           if (d0m - urg - 24 >= bd || d0m > 400) continue;
           if (!reachTile(p, i)) continue;
-          const dc = findStockCell(p, it, pz); if (dc == null) continue;
+          const dc = findStockCell(p, it, pz, z0 && z0.type === 'stock' && z0.accepts(it.def) ? (z0.priority || 0) : null); if (dc == null) continue;
           const zp = map.zoneAt[dc] ? (map.zoneAt[dc].priority == null ? 2 : map.zoneAt[dc].priority) : 2;
           const d = d0m - urg - zp * 6; // склад із вищим пріоритетом притягує сильніше
           if (d >= bd) continue;
@@ -416,7 +416,7 @@
     }
     return null;
   }
-  function findStockCell(p, it, zones) {
+  function findStockCell(p, it, zones, sourcePriority) {
     const map = G().map; const stack = D.items[it.def].stack; let best = null, bd = 1e9;
     for (const z of zones) {
       if (!z.accepts(it.def)) continue;
@@ -424,7 +424,8 @@
         const r = G().tileRes.get(c); if (r != null && r !== p.id) continue;
         if (map.cost[c] === 0) continue;
         const arr = map.items.get(c);
-        if (arr && arr.length) { if (!(arr[0].def === it.def && arr[0].n < stack && arr[0] !== it)) continue; }
+        if (arr && arr.length) { if (!(arr[0].def === it.def && arr[0].n < stack && arr[0] !== it && !arr[0].forbid)) continue; }
+        if (sourcePriority != null && (z.priority || 0) === sourcePriority) { if (!arr || !arr.length || arr[0].n < it.n || (arr[0].n === it.n && c > it.i)) continue; }
         const x = c % map.w, y = (c / map.w) | 0; const d = manh(p.tx, p.ty, x, y) - (arr && arr.length ? 6 : 0) - (z.priority == null ? 2 : z.priority) * 9;
         if (d < bd && reachTile(p, c)) { bd = d; best = c; }
       }
@@ -709,7 +710,10 @@
       if (!it || it.dead) return FAIL;
       const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
       if (r === 'arrived') {
-        const cap = D.items[it.def].stack >= 50 ? 60 : D.items[it.def].stack; const def = it.def; const got = map.takeItem(it, Math.min(it.n, cap));
+        const target = map.items.get(j.dest), dst = target && target[0];
+        if (dst && (dst.def !== it.def || dst.forbid || dst.n >= D.items[it.def].stack)) return FAIL;
+        const room = dst ? D.items[it.def].stack - dst.n : D.items[it.def].stack;
+        const cap = D.items[it.def].stack >= 50 ? 60 : D.items[it.def].stack; const def = it.def; j.age = it.age || 0; j.data = it.data; const got = map.takeItem(it, Math.min(it.n, cap, room));
         giveCarry(p, def, got); j.stage = 1; resetMove(p);
       }
       return;
@@ -718,7 +722,7 @@
     const r = moveTo(p, dx, dy); if (r === 'fail') return FAIL;
     if (r === 'arrived') {
       const def = p.carry.def, n = p.carry.n; p.carry = null;
-      const left = map.addItem(def, n, dx, dy);
+      const left = map.addItem(def, n, dx, dy, { age: j.age || 0, data: j.data || null });
       g.stats.hauled = (g.stats.hauled || 0) + n;
       if (RW.R) { const zz = map.zoneAt[j.dest]; if (zz && zz.priority >= 3) RW.R.fx.text(dx + 0.5, dy, '▲ +' + n, '#ffb35a'); else if (n >= 10) RW.R.fx.text(dx + 0.5, dy, '+' + n, '#cfe8ff'); RW.R.fx.dust(dx + 0.5, dy + 0.5, 2); }
       return DONE;

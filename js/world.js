@@ -352,7 +352,7 @@
         if (!this.tileAcceptsItem(i, def)) return;
         const arr = this.items.get(i);
         if (arr && arr.length) {
-          for (const it of arr) { const room = d.stack - it.n; if (room > 0 && !!it.forbid === !!opts.forbid) { const add = Math.min(room, left); it.n += add; left -= add; last = it; if (left <= 0) return; } }
+          for (const it of arr) { const room = d.stack - it.n; if (room > 0 && !!it.forbid === !!opts.forbid) { const add = Math.min(room, left); it.n += add; it.age = Math.max(it.age || 0, opts.age || 0); left -= add; last = it; if (left <= 0) return; } }
         }
         while (left > 0 && (!this.items.get(i) || this.items.get(i).length === 0 || (this.items.get(i)[0].def === def && this.items.get(i)[0].n >= d.stack && false))) {
           const add = Math.min(d.stack, left);
