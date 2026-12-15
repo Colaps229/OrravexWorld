@@ -516,9 +516,26 @@
     if (!map.inb(x, y)) return true; const i = y * map.w + x; if (map.blk[i] > 0) return true;
     const b = map.bld[i]; return !!(b && (b.def.wall || b.def.door));
   }
+  // Тонка стіна займає середину клітини: підводимо сусідню підлогу до її краю.
+  function floorUnderWall(map, b) {
+    const x = b.x, y = b.y, px = x * TS, py = y * TS;
+    const sides = [[0,-1,0,0,TS,8],[1,0,24,0,8,TS],[0,1,0,24,TS,8],[-1,0,0,0,8,TS]];
+    for (const [dx,dy,rx,ry,rw,rh] of sides) {
+      const nx = x + dx, ny = y + dy; if (!map.inb(nx, ny)) continue;
+      const i = ny * map.w + nx, bp = map.bp[i];
+      const f = map.floor[i], planned = !f && bp && D.bld[bp.def] && D.bld[bp.def].floor ? D.FLOORS.indexOf(bp.def) : 0;
+      const type = f || planned; if (!type || !GFX.floorTex[type]) continue;
+      const v = map.groundVar[i] & 3;
+      ctx.save(); ctx.beginPath(); ctx.rect(px + rx, py + ry, rw, rh); ctx.clip();
+      ctx.globalAlpha = planned ? 0.5 : 1; ctx.drawImage(GFX.floorTex[type][v], px, py, TS, TS);
+      if (planned) { ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(70,150,255,0.22)'; ctx.fillRect(px + rx, py + ry, rw, rh); }
+      ctx.restore();
+    }
+  }
   function drawWall(map, b) {
     const x = b.x, y = b.y; let m = 0;
     if (wallLike(map, x, y - 1)) m |= 1; if (wallLike(map, x + 1, y)) m |= 2; if (wallLike(map, x, y + 1)) m |= 4; if (wallLike(map, x - 1, y)) m |= 8;
+    floorUnderWall(map, b);
     // Стіни не відкидають окремі тіні для кожної клітинки.
     ctx.drawImage(GFX.wallSprite(b.key, m), x * TS, y * TS, TS, TS);
     if (b.hp < b.maxhp * 0.6) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x * TS + 12, y * TS + 9); ctx.lineTo(x * TS + 16, y * TS + 15); ctx.lineTo(x * TS + 14, y * TS + 22); ctx.stroke(); }
@@ -527,6 +544,7 @@
     const x = b.x, y = b.y; const horiz = wallLike(map, x - 1, y) && wallLike(map, x + 1, y) || !(wallLike(map, x, y - 1) && wallLike(map, x, y + 1));
     const dr = b.door || (b.door = { open: 0 }); const tgt = dr.open > 0 ? 1 : 0; dr.f = (dr.f || 0) + (tgt - (dr.f || 0)) * (tgt ? 0.3 : 0.14); if (Math.abs(dr.f - tgt) < 0.01) dr.f = tgt; const op = dr.f;
     const wk = b.key === 'door_steel' ? 'wall_steel' : 'wall_wood', m = horiz ? 10 : 5;
+    floorUnderWall(map, b);
     // Стіни не відкидають окремі тіні для кожної клітинки.
     ctx.drawImage(GFX.wallSprite(wk, m), x * TS, y * TS, TS, TS);
     // отвір: підлога в тіні

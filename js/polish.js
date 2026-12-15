@@ -104,7 +104,7 @@
     if (g.tick % 3) return;
     const mv = []; for (const p of g.pawns) if (!p.dead && !p.hidden && !p.carriedBy) mv.push(p); if (g.animals) for (const a of g.animals) if (!a.dead) mv.push(a);
     for (const b of map.buildings) {
-      if (!b.door) continue; const cx = b.x + 0.5, cy = b.y + 0.5; let near = false;
+      if (!b.door) continue; b.door.open = Math.max(0, (b.door.open || 0) - 3); const cx = b.x + 0.5, cy = b.y + 0.5; let near = false;
       for (const p of mv) { const dx = p.x - cx, dy = p.y - cy; if (dx * dx + dy * dy < 1.9 && (p.moving || Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6)) { near = true; break; } }
       if (near) b.door.open = Math.max(b.door.open || 0, 24);
     }

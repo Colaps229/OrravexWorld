@@ -428,8 +428,6 @@
       E.tickPlants(60); E.tickItems(60);
       // паливо
       for (const b of map.buildings) { if (b.def.fuel && b.fuel > 0) { b.fuel = Math.max(0, b.fuel - b.def.fuel.burn * 60); if (b.fuel <= 0) b.fuel = 0; } }
-      // двері
-      for (const b of map.buildings) if (b.door && b.door.open > 0) b.door.open = Math.max(0, b.door.open - 1);
       // відновлення HP будівель
       for (const b of map.buildings) { if (b.hp < b.maxhp && !map.fires.has(b.y * map.w + b.x)) b.hp = Math.min(b.maxhp, b.hp + 0.2); }
     }
