@@ -775,10 +775,10 @@
   };
   UI.pickAt = (fx, fy) => pickAt(fx, fy);
   function weaponMenu(p, it, x, y) {
-    const map = G().map, z = map.zoneAt[it.i];
-    const run = action => { const err = RW.AI.orderWeapon(p, it, action); UI.toast(err || (action === 'equip' ? 'Наказ: взяти зброю' : 'Наказ: занести на склад'), err ? 'bad' : 'info'); };
-    const options = [{ label: 'Взяти', fn: () => run('equip') }];
-    if (!z || z.type !== 'stock') options.push({ label: 'Занести на склад', fn: () => run('haul') });
+    const map = G().map, z = map.zoneAt[it.i], name = D.items[it.def].name;
+    const run = action => { const err = RW.AI.orderWeapon(p, it, action); UI.toast(err || (action === 'equip' ? 'Взяти «' + name + '»' : 'Занести «' + name + '» на склад'), err ? 'bad' : 'info'); };
+    const options = [{ label: 'Взяти «' + name + '»', fn: () => run('equip') }];
+    if (!z || z.type !== 'stock') options.push({ label: 'Занести «' + name + '» на склад', fn: () => run('haul') });
     showCtx(x, y, options);
   }
   function rightClick(m) {
@@ -786,6 +786,7 @@
     const g = G(), map = g.map; const p = UI.selPawn(); if (!p || p.faction !== 'colony') return;
     const tx = Math.floor(m.fx), ty = Math.floor(m.fy); if (!map.inb(tx, ty)) return;
     const o = pickAt(m.fx, m.fy);
+    if (o && o.item && D.items[o.item.def].cat === 'weapon') { weaponMenu(p, o.item, m.x, m.y); return; }
     if (p.drafted) {
       if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { if (RW.Combat.orderAttack(p, o.p || o.a)) UI.toast('Ціль призначено', 'info'); return; }
       if (map.cost[ty * map.w + tx] > 0 && map.reachable(p.tx, p.ty, tx, ty, false)) { RW.Combat.orderMove(p, tx, ty); RW.R.fx.ring(tx + 0.5, ty + 0.5, 0.8, '#7fe08a'); } return;
