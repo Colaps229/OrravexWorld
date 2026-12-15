@@ -622,3 +622,15 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 #toasts{bottom:calc(var(--bottom-bar-height, 46px) + 24px)}
 @media(max-width:1000px){#bottombar .tabbtn{font-size:11px;padding:6px 6px;min-height:32px;gap:3px}#bottombar .tabbtn::before{font-size:11px}}
 @media(max-width:600px){#bottombar .tabbtn{font-size:10px;padding:5px;min-height:30px}#archbar{width:calc(100vw - 16px)!important}#inspect{width:min(320px,100vw)!important}}
+
+/* Компактна панель колоніста залишає вільною смугу сповіщень праворуч. */
+#inspect.pawn-compact{right:58px!important;width:min(292px,calc(100vw - 74px))!important;max-height:min(44vh,calc(100vh - var(--bottom-bar-height,46px) - 160px))!important;border-right:1px solid var(--bd2);border-radius:10px}
+#inspect.pawn-compact .ihead{padding:6px 8px;gap:6px}
+#inspect.pawn-compact .ihead .ip{width:36px;height:36px}
+#inspect.pawn-compact .ihead b{font-size:13px}
+#inspect.pawn-compact .ihead .sub{font-size:11px}
+#inspect.pawn-compact .ihead .btn{padding:4px 7px;font-size:11px}
+#inspect.pawn-compact .tabs{padding:3px 5px 0;gap:2px;margin:0;flex-shrink:0}
+#inspect.pawn-compact .tab{padding:3px 5px;font-size:11px}
+#inspect.pawn-compact .ibody{padding:6px 8px;min-height:0;overflow-y:auto}
+#letters{max-height:max(50px,calc(100vh - 270px - var(--bottom-bar-height,46px)));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}

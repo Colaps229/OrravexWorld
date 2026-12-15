@@ -572,6 +572,7 @@
       document.querySelectorAll('#bottombar .tabbtn').forEach(b => { const id = b.dataset.id; b.classList.toggle('on', id === 'arch' ? !!UI.cat : !!UI.win[id]); });
       setHtml('archbar', archHtml()); $('archbar').classList.toggle('hidden', !UI.cat);
       const ih = inspectHtml(); const ip = $('inspect'); ip.classList.toggle('hidden', !ih);
+      ip.classList.toggle('pawn-compact', !!(ih && g.sel && g.sel.p && g.sel.p.faction === 'colony'));
       if (cache.inspect !== ih) { const keepSel = document.activeElement && ip.contains(document.activeElement) && document.activeElement.tagName === 'SELECT'; if (!keepSel) { const sc = ip.querySelector('.ibody') ? ip.querySelector('.ibody').scrollTop : 0; ip.innerHTML = ih; const b = ip.querySelector('.ibody'); if (b) b.scrollTop = sc; cache.inspect = ih; } }
       // вікна
       for (const id of Object.keys(UI.win)) if (UI.win[id] && WINS[id]) { const ae = document.activeElement; if (!(ae && ae.tagName === 'SELECT' && $('win-' + id) && $('win-' + id).contains(ae))) UI.renderWin(id); }
