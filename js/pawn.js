@@ -123,6 +123,8 @@
       if (armor > 0.25 && Math.random() < armor * 0.35) { if (RW.R) RW.R.fx.text(this.x, this.y - 0.7, 'захист', '#9ab'); return 0; }
       dmg *= (1 - armor) * this.tmul('dmg');
       if (this.isColonist && g && g.diff) dmg *= g.diff.harm;
+      // Захист колоністів від надто летальної шкоди рейдерів; складність і броня діють окремо.
+      if (this.faction === 'colony' && src && src.kind === 'pawn' && src.faction === 'enemy') dmg *= 0.6;
       if (dmg < 0.5) return 0;
       // вибір частини
       let part = partId ? this.part(partId) : null;

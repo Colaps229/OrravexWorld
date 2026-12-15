@@ -459,8 +459,8 @@
     order.sort((a, b) => a.pr - b.pr || a.idx - b.idx);
     const tk = G().tick;
     // захист від «голодування» перенесення: якщо давно не носили, а є що — носимо навіть при низькому пріоритеті
-    if (p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 900 && !(p.wcool && p.wcool.haul > tk)) {
-      const hj = GIVERS.haul(p); p.lastHaul = hj ? tk : tk - 600;
+    if (p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {
+      const hj = GIVERS.haul(p); p.lastHaul = hj ? tk : tk - 300;
       if (hj) { hj.wt = 'haul'; return hj; }
     }
     for (const o of order) {
@@ -713,7 +713,7 @@
         const target = map.items.get(j.dest), dst = target && target[0];
         if (dst && (dst.def !== it.def || dst.forbid || dst.n >= D.items[it.def].stack)) return FAIL;
         const room = dst ? D.items[it.def].stack - dst.n : D.items[it.def].stack;
-        const cap = D.items[it.def].stack >= 50 ? 60 : D.items[it.def].stack; const def = it.def; j.age = it.age || 0; j.data = it.data; const got = map.takeItem(it, Math.min(it.n, cap, room));
+        const cap = D.items[it.def].stack >= 50 ? 150 : D.items[it.def].stack; const def = it.def; j.age = it.age || 0; j.data = it.data; const got = map.takeItem(it, Math.min(it.n, cap, room));
         giveCarry(p, def, got); j.stage = 1; resetMove(p);
       }
       return;
@@ -775,7 +775,7 @@
     if (j.stage === 1) {
       const it = j.item; if (!it || it.dead) { j.stage = 0; return; }
       const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') return FAIL;
-      if (r === 'arrived') { const def = it.def; let tot = j.miss.n; for (const o of map.blueprints) { if (o === bp || o.dead || (o.res && o.res !== p.id)) continue; const mm = (o.need[j.miss.def] || 0) - (o.have[j.miss.def] || 0); if (mm > 0 && Math.abs(o.x - bp.x) + Math.abs(o.y - bp.y) < 14) tot += mm; } const cap = Math.min(tot, 75, it.n); const got = map.takeItem(it, cap); giveCarry(p, def, got); j.stage = 2; resetMove(p); }
+      if (r === 'arrived') { const def = it.def; let tot = j.miss.n; for (const o of map.blueprints) { if (o === bp || o.dead || (o.res && o.res !== p.id)) continue; const mm = (o.need[j.miss.def] || 0) - (o.have[j.miss.def] || 0); if (mm > 0 && Math.abs(o.x - bp.x) + Math.abs(o.y - bp.y) < 14) tot += mm; } const cap = Math.min(tot, 150, it.n); const got = map.takeItem(it, cap); giveCarry(p, def, got); j.stage = 2; resetMove(p); }
       return;
     }
     if (j.stage === 2) {

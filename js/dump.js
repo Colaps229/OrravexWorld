@@ -67,7 +67,7 @@
     if (j.stage === 0) {
       if (!it || it.dead) return 'fail';
       const r = AI.moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { it.bad = g.tick + 900; return 'fail'; }
-      if (r === 'arrived') { j.def = it.def; j.data = it.data; j.age = it.age; const got = map.takeItem(it, Math.min(it.n, 60)); p.carry = { def: j.def, n: got }; j.stage = 1; AI.resetMove && AI.resetMove(p); }
+      if (r === 'arrived') { j.def = it.def; j.data = it.data; j.age = it.age; const got = map.takeItem(it, Math.min(it.n, 150)); p.carry = { def: j.def, n: got }; j.stage = 1; AI.resetMove && AI.resetMove(p); }
       return;
     }
     const dx = j.dest % map.w, dy = (j.dest / map.w) | 0; const r = AI.moveTo(p, dx, dy); if (r === 'fail') return 'fail';
