@@ -109,17 +109,40 @@
     o.connect(g); g.connect(musicG); g.connect(delay); o.start(t); o.stop(t + 1.3);
   }
   function drum(when) { const t = ac.currentTime + when; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.2); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(musicG); o.start(t); o.stop(t + 0.35); }
+  // Три самостійні теми, що змінюються після завершення музичної фрази.
+  const THEMES = [
+    { chords: PROG, notes: [[69,72,76,79,76], [72,76,79,76,72], [67,71,74,79,74], [64,67,71,74,71]], span: 8, kind: 0 },
+    { chords: [[50,57,62], [46,53,58], [53,60,65], [48,55,60]], notes: [[74,77,81,77,74,69], [70,74,77,74,70,65], [69,72,77,81,77,72], [67,72,76,79,76,72]], span: 8, kind: 1 },
+    { chords: [[48,55,60], [43,50,55], [45,52,57], [41,48,53]], notes: [[72,76,79,83,79,76], [71,74,79,74,71,67], [69,72,76,81,76,72], [69,72,77,76,72,69]], span: 8, kind: 2 }
+  ];
+  function musicNote(n, when, kind, accent) {
+    const t = ac.currentTime + when, f = mf(n), g = ac.createGain(), filter = ac.createBiquadFilter();
+    const fundamental = ac.createOscillator(), overtone = ac.createOscillator(), overtoneGain = ac.createGain();
+    fundamental.type = kind === 1 ? 'triangle' : 'sine'; overtone.type = 'sine';
+    fundamental.frequency.value = f; overtone.frequency.value = f * (kind === 1 ? 2.002 : 3.001);
+    overtoneGain.gain.value = kind === 1 ? 0.12 : 0.07; filter.type = 'lowpass'; filter.frequency.value = kind === 1 ? 2300 : 1500;
+    const duration = kind === 1 ? 2.3 : 3.3, level = (kind === 1 ? 0.040 : 0.033) * (accent ? 1 : 0.78);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(level, t + (kind === 1 ? 0.055 : 0.16)); g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    fundamental.connect(filter); overtone.connect(overtoneGain); overtoneGain.connect(filter); filter.connect(g); g.connect(musicG); g.connect(delay);
+    fundamental.start(t); overtone.start(t); fundamental.stop(t + duration + 0.05); overtone.stop(t + duration + 0.05);
+  }
   A.startMusic = function () {
     if (musicTimer) return;
     const bar = () => {
-      if (!ac || vol().music <= 0) return;
-      const tense = A.intensity > 0.5;
-      const chord = PROG[Math.floor(step / (tense ? 1 : 2)) % 4]; const dur = tense ? 3.2 : 5.2;
+      if (!ac || ac.state === 'suspended' || vol().music <= 0) return;
+      const themeIndex = Math.floor(step / 8) % THEMES.length, theme = THEMES[themeIndex], phrase = step % theme.span;
+      const chord = theme.chords[Math.floor(phrase / 2) % theme.chords.length], dur = 5.2;
       pad(chord, dur + 1.2);
-      const root = chord[0];
-      const nn = tense ? 8 : 5;
-      for (let k = 0; k < nn; k++) { if (Math.random() < (tense ? 0.85 : 0.55)) pluck(root + 12 + SCALE[Math.floor(Math.random() * 5)] + (Math.random() < 0.3 ? 12 : 0), k * dur / nn); }
-      if (tense) for (let k = 0; k < 4; k++) drum(k * dur / 4);
+      const melody = theme.notes[Math.floor(phrase / 2) % theme.notes.length];
+      if (theme.kind === 0) {
+        for (let k = 0; k < melody.length; k++) if ((k + phrase) % 4 !== 1) pluck(melody[k] + (phrase % 4 === 3 && k === 3 ? 12 : 0), k * dur / melody.length);
+      } else {
+        for (let k = 0; k < melody.length; k++) {
+          if (phrase % 2 === 1 && k === 1) continue;
+          musicNote(melody[k] + (phrase >= 4 && k === 3 ? 12 : 0), 0.25 + k * 0.78, theme.kind, k === 0 || k === 3);
+        }
+      }
+      if (A.intensity > 0.5) for (let k = 0; k < 4; k++) drum(k * dur / 4);
       step++;
     };
     bar(); musicTimer = setInterval(bar, 5200);

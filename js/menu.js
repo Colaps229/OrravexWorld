@@ -53,7 +53,7 @@
 
   // ------------------------- Пауза -------------------------
   M.showPause = function () {
-    M.fromGame = true; RW.G.speedBefore = RW.G.speed; RW.G.speed = 0; RW.Game.paused = true;
+    if (!M.fromGame) RW.G.speedBefore = RW.G.speed; M.fromGame = true; RW.G.speed = 0; RW.Game.paused = true;
     show(`<h2>⏸ Пауза</h2><div class="mlist"><button class="btn big" data-m="resume">▶ Продовжити</button><button class="btn big" data-m="saveMenu">💾 Зберегти гру</button><button class="btn big" data-m="loadMenu">📂 Завантажити</button><button class="btn big" data-m="settings">⚙ Налаштування</button><button class="btn big" data-m="exportSave">📤 Експорт у файл</button><button class="btn big" data-m="toMain">🏠 Головне меню</button><button class="btn big" data-m="quitGame">⏻ Вийти з гри</button></div>`);
   };
   // Вихід: закриває вікно (у лаунчері — повертає до нього); у звичайному браузері вкладку можна закрити лише вручну
@@ -65,7 +65,7 @@
     window.close();
     setTimeout(() => { show('<h2>До зустрічі!</h2><p style="text-align:center">Гру зупинено. Тепер можна закрити цю вкладку (Ctrl+W).</p><div class="btnrow"><button class="btn" data-m="showMain">Повернутися в меню</button></div>'); }, 250);
   };
-  A.resume = () => { M.hide(); M.fromGame = false; RW.Game.paused = false; RW.G.speed = RW.G.speedBefore || 1; };
+  A.resume = () => { M.hide(); M.fromGame = false; RW.Game.paused = false; RW.G.speed = RW.G.speedBefore == null ? 1 : RW.G.speedBefore; };
   A.exportSave = () => RW.Save.exportFile();
   A.saveMenu = () => {
     let h = '<h2>Зберегти гру</h2><div class="slots">'; const list = RW.Save.list();

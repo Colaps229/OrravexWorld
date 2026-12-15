@@ -24,7 +24,7 @@
   X.release = () => { want = false; pending = false; };
   const reenter = () => { const el = document.documentElement; try { (el.requestFullscreen({ navigationUI: 'hide' }) || Promise.resolve()).then(() => { pending = false; lockEsc(); }).catch(() => { pending = true; }); } catch (e) { pending = true; } };
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && want && !NAT) { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; try { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); } catch (e) { } reenter(); }
+    if (!document.fullscreenElement && want && !NAT) { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return; reenter(); }
   });
   const gesture = e => { if (e && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; if (e && e.type === 'keydown') return; if (pending && want && !document.fullscreenElement) { pending = false; reenter(); } };
   document.addEventListener('pointerdown', gesture, true);
@@ -33,6 +33,6 @@
   window.addEventListener('load', () => {
     const mk = () => { const b = document.createElement('button'); b.id = 'fsbtn'; b.className = 'fsbtn'; b.title = 'Повний екран [F11 / Alt+Enter]'; b.textContent = '⛶'; b.onclick = X.toggle; document.body.appendChild(b); };
     mk();
-    window.addEventListener('keydown', e => { if (e.key === 'F11' || (e.altKey && e.key === 'Enter')) { e.preventDefault(); X.toggle(); } }, true);
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && X.isFs()) e.preventDefault(); if (e.key === 'F11' || (e.altKey && e.key === 'Enter')) { e.preventDefault(); X.toggle(); } }, true);
   });
 })();

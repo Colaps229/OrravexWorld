@@ -806,7 +806,7 @@
     const k = e.code;
     if (k === 'Space') { g.speed = g.speed === 0 ? (g.lastSpeed || 1) : (g.lastSpeed = g.speed, 0); e.preventDefault(); }
     else if (k === 'Digit1') g.speed = 1; else if (k === 'Digit2') g.speed = 2; else if (k === 'Digit3') g.speed = 3; else if (k === 'Digit4') g.speed = 4;
-    else if (k === 'Escape') { if (UI.tool) UI.tool = null; else if (UI.cat) UI.cat = null; else if (Object.keys(UI.win).some(w => UI.win[w])) closeAllWin(); else if (g.sel) UI.select(null); else RW.Menu.showPause(); }
+    else if (k === 'Escape') { e.preventDefault(); if (e.repeat) return; const menu = document.getElementById('menu'); if (RW.Menu.fromGame && menu && !menu.classList.contains('hidden')) { RW.Menu.A.resume(); UI.dirty = true; return; } if (UI.tool) UI.tool = null; else if (UI.cat) UI.cat = null; else if (Object.keys(UI.win).some(w => UI.win[w])) closeAllWin(); else if (g.sel) UI.select(null); else RW.Menu.showPause(); }
     else if (k === 'KeyR') { const p = UI.selPawn(); if (p) UI.toggleDraft(p); }
     else if (k === 'KeyB') { UI.cat = UI.cat ? null : 'orders'; UI.tool = null; }
     else if (k === 'KeyO') { UI.cat = null; UI.toggleWin('work'); } else if (k === 'KeyT') { UI.cat = null; UI.toggleWin('research'); } else if (k === 'KeyH') { UI.cat = null; UI.toggleWin('sched'); }
