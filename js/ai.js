@@ -353,15 +353,6 @@
 
   GIVERS.haul = function (p) {
     const g = G(), map = g.map;
-    // дозаправка
-    for (const b of map.buildings) {
-      if (!b.def.fuel || (b.res && b.res !== p.id)) continue;
-      if (b.fuel > b.def.fuel.cap * 0.45) continue;
-      if (b.def.power > 0 && !g.map.networks.length) { /* генератор все одно заправляємо */ }
-      if (!canReachRect(p, b.x, b.y, b.w, b.h)) continue;
-      const wd = pickItem(p, [b.def.fuel.item], null); if (!wd) continue;
-      reserve(p, b); return { type: 'refuel', b };
-    }
     // годування лежачих
     for (const pt of g.pawns) {
       if (pt === p || pt.faction !== 'colony' || !(pt.downed || pt.inBed) || pt.needs.food > 0.33 || (pt.feedRes && pt.feedRes !== p.id)) continue;
@@ -397,6 +388,15 @@
       }
     }
     if (best) { reserve(p, best); reserveTile(p, dest); return { type: 'haul', item: best, dest }; }
+    // дозаправка
+    for (const b of map.buildings) {
+      if (!b.def.fuel || (b.res && b.res !== p.id)) continue;
+      if (b.fuel > b.def.fuel.cap * 0.45) continue;
+      if (b.def.power > 0 && !g.map.networks.length) { /* генератор все одно заправляємо */ }
+      if (!canReachRect(p, b.x, b.y, b.w, b.h)) continue;
+      const wd = pickItem(p, [b.def.fuel.item], null); if (!wd) continue;
+      reserve(p, b); return { type: 'refuel', b };
+    }
     // трупи → могили
     for (const [i, arr] of map.items) {
       for (const it of arr) {
@@ -453,11 +453,36 @@
     return null;
   };
 
+  // Пояснюємо, чому доступні припаси неможливо перенести.
+  AI.haulStatus = function (p) {
+    const g = G(), map = g.map;
+    if (!p || p.faction !== 'colony' || !p.work || p.work.haul !== 1) return '';
+    if (p._haulStatusUntil && g.tick < p._haulStatusUntil) return p._haulStatus || '';
+    const zones = map.zones.filter(z => z.type === 'stock' && z.cells.size);
+    let loose = false, allowed = false, reachable = false, destination = false;
+    for (const [i, items] of map.items) {
+      const z = map.zoneAt[i]; if (z && (z.type === 'stock' || z.type === 'dump')) continue;
+      for (const it of items) {
+        const d = D.items[it.def]; if (!d || d.cat === 'corpse' || d.cat === 'waste' || it.dead) continue;
+        loose = true; if (it.forbid) continue; allowed = true;
+        if (map.cost[i] <= 0 || !reachTile(p, i)) continue; reachable = true;
+        if (findStockCell(p, it, zones) != null) { destination = true; break; }
+      }
+      if (destination) break;
+    }
+    let result = '';
+    if (loose && !allowed) result = 'Речі заборонені — дозвольте їх';
+    else if (allowed && !zones.length) result = 'Немає зони складу';
+    else if (allowed && !reachable) result = 'Немає шляху до речей';
+    else if (reachable && !destination) result = 'Склад заповнений, недоступний або не приймає ці речі';
+    p._haulStatus = result; p._haulStatusUntil = g.tick + 120; return result;
+  };
+
   AI.GIVERS = GIVERS;
 
   function findWork(p) {
     const order = D.workTypes.map((w, idx) => ({ w, idx, pr: p.work[w.id] || 0 })).filter(o => o.pr > 0 && p.canDo(o.w.id));
-    order.sort((a, b) => a.pr - b.pr || a.idx - b.idx);
+    order.sort((a, b) => a.pr - b.pr || ((a.w.id === 'haul' ? 1 : a.w.id === 'firefight' || a.w.id === 'doctor' ? 0 : 2) - (b.w.id === 'haul' ? 1 : b.w.id === 'firefight' || b.w.id === 'doctor' ? 0 : 2)) || a.idx - b.idx);
     const tk = G().tick;
     // захист від «голодування» перенесення: якщо давно не носили, а є що — носимо навіть при низькому пріоритеті
     if (p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {
@@ -1053,7 +1078,7 @@
     if (p.downed) return p.inBed ? 'Лежить у ліжку' : 'Без свідомості';
     if (p.drafted) return 'Призваний до бою';
     if (p.combatTarget) return 'Б\'ється';
-    const j = p.job; if (!j) return 'Нічого не робить';
+    const j = p.job; if (!j) return AI.haulStatus(p) || 'Нічого не робить';
     const L = {
       wander: 'Прогулюється', stargaze: 'Дивиться на зірки', chat: 'Спілкується', pet: 'Гладить тварину', joy: 'Розважається', rest: 'Лікується в ліжку', sleep: 'Спить',
       eat: 'Їсть', feed: 'Годує пацієнта', equip: 'Екіпірується', haul: 'Переносить ' + (p.carry ? D.items[p.carry.def].name : ''), bury: 'Ховає тіло', refuel: 'Заправляє',

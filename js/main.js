@@ -76,7 +76,7 @@
 
   // ---------- Головний цикл ----------
   let last = 0, acc = 0, raf = 0, autosaveT = 0;
-  const SPEEDS = [0, 1, 2, 4, 8]; // тіків за кадр при 60fps ~ швидкості
+  const SPEEDS = [0, 1, 2, 4, 12]; // тіків за кадр при 60fps ~ швидкості
   let lagEma = 16, lagT = 0;
   Game.run = function () { RW.World && RW.World.prewarm && RW.World.prewarm(); Game.running = true; Game.paused = false; RW.UI.show(true); RW.Menu.hide(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   Game.stop = function () { Game.running = false; };
@@ -128,7 +128,7 @@
       } else if (mult > 0 && !PFoffSim) {
         const budget = 22; const t0 = performance.now();
         while (acc >= step && n < 32) { acc -= step; tickOnce(g); n++; if (performance.now() - t0 > budget) break; }
-        if (acc > 200) acc = 0;
+        if (acc > 500) acc = 500;
       } else acc = 0;
       if (RW.S.game.autosave && g.speed > 0) { autosaveT += dt; if (autosaveT > 120000) { autosaveT = 0; RW.Save.auto(); } }
     }
