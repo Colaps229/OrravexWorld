@@ -122,7 +122,7 @@
     const PFoffSim = PF.off.sim;
     if (!Game.paused) {
       const step = 1000 / 60; const mult = SPEEDS[g.speed] || 0; let n = 0;
-      acc += dt * ((RW.S && RW.S.game && RW.S.game.timeScale) || 0.4) * 0.75 * mult;
+      acc += dt * (D.DAY / (18 * 60 * 60)) * mult;
       if (g.landing) { // лише ефекти
         acc = 0; RW.Cutscene.update();
       } else if (mult > 0 && !PFoffSim) {

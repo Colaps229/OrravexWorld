@@ -22,7 +22,18 @@
     // амбієнт: вітер/дощ
     A.wind = ac.createBufferSource(); A.wind.buffer = noiseBuf; A.wind.loop = true; A.windF = ac.createBiquadFilter(); A.windF.type = 'lowpass'; A.windF.frequency.value = 500; A.windG = ac.createGain(); A.windG.gain.value = 0;
     A.wind.connect(A.windF); A.windF.connect(A.windG); A.windG.connect(ambG); A.wind.start();
-    A.rain = ac.createBufferSource(); A.rain.buffer = noiseBuf; A.rain.loop = true; A.rainF = ac.createBiquadFilter(); A.rainF.type = 'highpass'; A.rainF.frequency.value = 2500; A.rainG = ac.createGain(); A.rainG.gain.value = 0;
+    // Довший стереозапис синтезованих крапель і м'якого шарудіння без короткої повторюваної петлі.
+    const rainBuf = ac.createBuffer(2, ac.sampleRate * 12, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const out = rainBuf.getChannelData(ch); let soft = 0, wash = 0, drop = 0;
+      for (let i = 0; i < out.length; i++) {
+        const n = Math.random() * 2 - 1; soft += (n - soft) * 0.18; wash += (soft - wash) * 0.025;
+        if (Math.random() < 110 / ac.sampleRate) drop += 0.25 + Math.random() * 0.3;
+        drop *= 0.986; const fade = Math.min(1, i / (ac.sampleRate * 0.12), (out.length - i - 1) / (ac.sampleRate * 0.12));
+        out[i] = (soft * 0.65 + wash * 0.6 + n * drop * 0.16) * Math.max(0, fade);
+      }
+    }
+    A.rain = ac.createBufferSource(); A.rain.buffer = rainBuf; A.rain.loop = true; A.rainF = ac.createBiquadFilter(); A.rainF.type = 'lowpass'; A.rainF.frequency.value = 5000; A.rainG = ac.createGain(); A.rainG.gain.value = 0;
     A.rain.connect(A.rainF); A.rainF.connect(A.rainG); A.rainG.connect(ambG); A.rain.start();
     started = true;
     A.startMusic();

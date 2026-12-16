@@ -276,10 +276,12 @@
           const nx = cx + DX[d], ny = cy + DY[d];
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const ni = ny * w + nx; if (cl[ni] === st) continue;
+          if (opt.noDoors && this.bld[ni] && this.bld[ni].def.door) continue;
           let cst = cost[ni];
           if (cst === 0) { if (brk(ni)) cst = bw; else continue; }
           if (d >= 4) {
             const a = cy * w + nx, b2 = ny * w + cx;
+            if (opt.noDoors && ((this.bld[a] && this.bld[a].def.door) || (this.bld[b2] && this.bld[b2].def.door))) continue;
             if ((cost[a] === 0 && !brk(a)) || (cost[b2] === 0 && !brk(b2))) continue;
             cst *= 1.414;
           }
@@ -582,6 +584,8 @@
       let v = this.isRoofed(i) ? 0.15 * daylight : daylight;
       const px = x + 0.5, py = y + 0.5;
       for (const L of this.activeLights()) {
+        const li = Math.floor(L.y) * this.w + Math.floor(L.x);
+        if (this.room[li] >= 0 && this.room[li] !== this.room[i]) continue;
         const dx = L.x - px, dy = L.y - py;
         if (dx >= L.r || dx <= -L.r || dy >= L.r || dy <= -L.r) continue;
         const d = Math.hypot(dx, dy);

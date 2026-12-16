@@ -67,7 +67,7 @@
   }
   const tcol = tt => { const k = U.clamp((tt + 15) / 55, 0, 1); const r = k < 0.45 ? 60 + k * 100 : 90 + (k - 0.45) * 400, b = k < 0.45 ? 255 - k * 300 : 120 - (k - 0.45) * 220; const gg = k < 0.5 ? 120 + k * 200 : 220 - (k - 0.5) * 340; return 'rgb(' + U.clamp(r | 0, 0, 255) + ',' + U.clamp(gg | 0, 0, 255) + ',' + U.clamp(b | 0, 0, 255) + ')'; };
   Ly.draw = function (c, TS, map, x0, y0, x1, y1, t) {
-    const g = G(); const roof = Ly.arr(map); const mode = Ly.mode; const tool = RW.UI && RW.UI.tool; const showRoof = mode === 'roof' || (tool && tool.type === 'roof');
+    const g = G(); const roof = Ly.arr(map); const mode = Ly.mode; const tool = RW.UI && RW.UI.tool; const showRoof = mode === 'roof' || (RW.UI && RW.UI.cat === 'roof');
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(map.w - 1, x1); y1 = Math.min(map.h - 1, y1);
     // заплановані дахи (креслення): пунктир + прогрес
     const bps = Ly.bps(map); if (bps.size && showRoof) { c.save(); c.lineWidth = 1.4; c.setLineDash([5, 4]); c.lineDashOffset = -(t * 0.25) % 9; for (const [i, b] of bps) { const x = i % map.w, y = (i / map.w) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue; const R = ROOF[b.kind]; c.fillStyle = R.col; c.globalAlpha = 0.14 + b.prog * 0.3; c.fillRect(x * TS, y * TS, TS, TS); c.globalAlpha = 0.85; c.strokeStyle = b.res ? '#ffd070' : '#7ab8ff'; c.strokeRect(x * TS + 2, y * TS + 2, TS - 4, TS - 4); if (b.prog > 0) { c.setLineDash([]); c.fillStyle = '#ffd070'; c.fillRect(x * TS + 3, y * TS + TS - 6, (TS - 6) * b.prog, 3); c.setLineDash([5, 4]); } } c.restore(); }
@@ -79,7 +79,7 @@
       if (map.room[i] >= 0 && !showRoof) continue;
       if (!showRoof) continue; roofTile(c, x, y, r, 0.6, t);
     }
-    if (!mode || mode === 'roof') { if (mode === 'roof') { c.fillStyle = 'rgba(80,140,255,.12)'; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (!roof[i] && map.isRoofed(i) && !map.mroof[i]) c.fillRect(x * TS, y * TS, TS, TS); else if (!roof[i] && map.mroof[i] && !map.blk[i]) { c.fillStyle = 'rgba(150,120,90,.18)'; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = 'rgba(80,140,255,.12)'; } } } return; }
+    if (!mode || mode === 'roof') { if (showRoof) { c.fillStyle = 'rgba(80,140,255,.22)'; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (!roof[i] && map.isRoofed(i) && !map.mroof[i]) c.fillRect(x * TS, y * TS, TS, TS); else if (!roof[i] && map.mroof[i] && !map.blk[i]) { c.fillStyle = 'rgba(150,120,90,.22)'; c.fillRect(x * TS, y * TS, TS, TS); c.fillStyle = 'rgba(80,140,255,.22)'; } } } return; }
     if (mode === 'power') {
       c.fillStyle = 'rgba(8,12,24,.45)'; c.fillRect(x0 * TS, y0 * TS, (x1 - x0 + 1) * TS, (y1 - y0 + 1) * TS);
       for (const net of map.networks) {
@@ -110,7 +110,7 @@
   Ly.sync = function () { const el = document.getElementById('layerbar'); if (!el) return; el.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.m || null) === (Ly.mode || null))); };
   Ly.install = function () {
     const UI = RW.UI; Ly.bar();
-    UI.actions.pickRoof = el => { UI.tool = { type: 'roof', kind: el.dataset.kind }; Ly.mode = 'roof'; Ly.sync(); };
+    UI.actions.pickRoof = el => { UI.tool = { type: 'roof', kind: el.dataset.kind }; };
     window.addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.ctrlKey && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { const o = [null, 'roof', 'power', 'temp', 'beauty', 'rooms']; Ly.mode = o[(o.indexOf(Ly.mode) + 1) % o.length]; Ly.sync(); } });
   };
   Ly.cards = function (tt) {

@@ -531,6 +531,12 @@
       if (planned) { ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(70,150,255,0.22)'; ctx.fillRect(px + rx, py + ry, rw, rh); }
       ctx.restore();
     }
+    for (const [dx,dy,rx,ry] of [[-1,-1,0,0],[1,-1,24,0],[-1,1,0,24],[1,1,24,24]]) {
+      const nx = x + dx, ny = y + dy; if (!map.inb(nx, ny) || !wallLike(map, x + dx, y) || !wallLike(map, x, y + dy)) continue;
+      const i = ny * map.w + nx, bp = map.bp[i], f = map.floor[i], planned = !f && bp && D.bld[bp.def] && D.bld[bp.def].floor ? D.FLOORS.indexOf(bp.def) : 0, type = f || planned;
+      if (!type || !GFX.floorTex[type]) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(px + rx, py + ry, 8, 8); ctx.clip(); ctx.globalAlpha = planned ? 0.5 : 1; ctx.drawImage(GFX.floorTex[type][map.groundVar[i] & 3], px, py, TS, TS); ctx.restore();
+    }
   }
   function drawWall(map, b) {
     const x = b.x, y = b.y; let m = 0;
@@ -698,18 +704,24 @@
     // приміщення темніші вдень
     const tsz = z * sc;
     lctx.fillStyle = 'rgba(8,10,22,' + (0.26 * dl + 0.0).toFixed(3) + ')';
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.mroof[i] && map.blk[i] === 0) { const rx = (x * z + ox) * sc, ry = (y * z + oy) * sc; lctx.fillRect(rx, ry, tsz + 0.6, tsz + 0.6); grow(rx, ry, rx + tsz + 0.6, ry + tsz + 0.6); } else if (map.blk[i] > 0) { /* скеля — не освітлюємо */ } }
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.isRoofed(i) && map.blk[i] === 0 && !(map.bld[i] && map.bld[i].def.wall)) { const rx = (x * z + ox) * sc, ry = (y * z + oy) * sc; lctx.fillRect(rx, ry, tsz + 0.6, tsz + 0.6); grow(rx, ry, rx + tsz + 0.6, ry + tsz + 0.6); } }
     // джерела світла
     lctx.globalCompositeOperation = 'destination-out';
-    const light = (cx, cy, rr, a) => {
+    const clipRoom = (c, room, cx, cy, rr, scale) => {
+      if (room < 0) return;
+      c.beginPath();
+      for (let y = Math.max(0, Math.floor(cy - rr)); y <= Math.min(map.h - 1, Math.ceil(cy + rr)); y++) for (let x = Math.max(0, Math.floor(cx - rr)); x <= Math.min(map.w - 1, Math.ceil(cx + rr)); x++) if (map.room[y * map.w + x] === room) c.rect((x * z + ox) * scale, (y * z + oy) * scale, z * scale + 0.1, z * scale + 0.1);
+      c.clip();
+    };
+    const light = (cx, cy, rr, a, room = -1) => {
       const sx = (cx * z + ox) * sc, sy = (cy * z + oy) * sc, rad = rr * z * sc;
       if (sx + rad < 0 || sy + rad < 0 || sx - rad > lw || sy - rad > lh) return;
       grow(sx - rad, sy - rad, sx + rad, sy + rad);
       const gr = lctx.createRadialGradient(sx, sy, rad * 0.08, sx, sy, rad); gr.addColorStop(0, 'rgba(0,0,0,' + a.toFixed(2) + ')'); gr.addColorStop(0.55, 'rgba(0,0,0,' + (a * 0.55).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-      lctx.fillStyle = gr; lctx.beginPath(); lctx.arc(sx, sy, rad, 0, 6.3); lctx.fill();
+      lctx.save(); clipRoom(lctx, room, cx, cy, rr, sc); lctx.fillStyle = gr; lctx.beginPath(); lctx.arc(sx, sy, rad, 0, 6.3); lctx.fill(); lctx.restore();
     };
     const glow = [];
-    for (const L of map.lights) { if (!map.isActive(L.b)) continue; const fl = L.b.def.fuel ? 1 + Math.sin(R.time * 0.3 + L.x) * 0.06 : 1; light(L.x, L.y, L.r * fl, L.a); glow.push([L.x, L.y, L.r, L.c, L.a]); }
+    for (const L of map.lights) { if (!map.isActive(L.b)) continue; const fl = L.b.def.fuel ? 1 + Math.sin(R.time * 0.3 + L.x) * 0.06 : 1; const room = map.room[Math.floor(L.y) * map.w + Math.floor(L.x)]; light(L.x, L.y, L.r * fl, L.a, room); glow.push([L.x, L.y, L.r, L.c, L.a, room]); }
     for (const f of map.fires.values()) { light(f.x + 0.5, f.y + 0.5, 3 + f.int * 3, 0.8); glow.push([f.x + 0.5, f.y + 0.5, 4, '#ff8030', 0.6]); }
     if (g.flashLights) { for (let k = g.flashLights.length - 1; k >= 0; k--) { const fl = g.flashLights[k]; light(fl.x, fl.y, 5, 0.6); fl.t--; if (fl.t <= 0) g.flashLights.splice(k, 1); } }
     for (const p of pods) if (p.t >= 0 && p.t < p.dur + 25) { const h = (1 - Math.pow(U.clamp(p.t / p.dur, 0, 1), 2)) * 520 / TS; light(p.x, p.y - h, 8, 0.9); glow.push([p.x, p.y - h, 9, '#ff9a40', 0.8]); }
@@ -736,10 +748,10 @@
     // теплий відтінок біля вогнів
     if (nightA > 0.12) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (const [cx, cy, rr, c, a] of glow) {
+      for (const [cx, cy, rr, c, a, room = -1] of glow) {
         const sx = cx * z + ox, sy = cy * z + oy, rad = rr * z; if (sx + rad < 0 || sy + rad < 0 || sx - rad > W || sy - rad > H) continue;
         const gr = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad); gr.addColorStop(0, U.rgba(c, 0.26 * a * nightA * 1.4)); gr.addColorStop(1, U.rgba(c, 0));
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.3); ctx.fill();
+        ctx.save(); clipRoom(ctx, room, cx, cy, rr, 1); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(sx, sy, rad, 0, 6.3); ctx.fill(); ctx.restore();
       }
       ctx.restore();
     }

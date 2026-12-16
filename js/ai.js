@@ -33,6 +33,7 @@
     const map = G().map, w = map.w;
     if (!p.path || p.pi >= p.path.length) return true;
     const ni = p.path[p.pi];
+    if (RW.Animal && p instanceof RW.Animal && p.faction !== 'colony' && map.bld[ni] && map.bld[ni].def.door) { p.path = null; p.destKey = null; return false; }
     if (map.cost[ni] === 0) { if (p.breach && map.bld[ni]) { p.blockedBy = map.bld[ni]; return false; } p.path = null; p.destKey = null; return false; }
     const tx = (ni % w) + 0.5, ty = ((ni / w) | 0) + 0.5;
     const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
@@ -48,6 +49,7 @@
   // 'arrived' | 'moving' | 'fail'
   function moveTo(p, tx, ty, opt) {
     const map = G().map; opt = opt || {};
+    if (RW.Animal && p instanceof RW.Animal && p.faction !== 'colony') opt = Object.assign({}, opt, { noDoors: true });
     const key = tx + ',' + ty + (opt.adj ? 'a' : '') + (opt.range ? 'r' + opt.range : '') + (opt.los ? 'l' : '') + (opt.breach ? 'b' : '');
     if (p.destKey !== key) {
       p.destKey = key; p.arrived = false;

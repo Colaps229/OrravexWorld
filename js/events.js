@@ -41,7 +41,7 @@
     const season = D.seasonOf(g.tick);
     let w = [['clear', 5], ['cloudy', 2.5]];
     if (cold && (bio.snowy || season === 3)) w.push(['snow', 2.4], ['fog', 0.7]);
-    else if (g.outTemp < 36) { w.push(['rain', bio.rainy * 5], ['storm', bio.rainy * 1.3], ['fog', 0.6]); }
+    else if (g.outTemp < 36) { w.push(['rain', bio.rainy * 2.5], ['storm', bio.rainy * 0.65], ['fog', 0.6]); }
     const pick = U.weighted(w, x => x[1]);
     g.weather = { type: pick[0], left: U.ri(1.5, 6) * D.HOUR, t: 0 };
     if (g.map) g.map.weatherMul = WMUL[pick[0]] || 1;
@@ -221,7 +221,7 @@
     if (g.tick < s.next) return;
     const st = D.storytellers.find(x => x.id === g.storyteller) || D.storytellers[0];
     const evs = [
-      { id: 'raid', w: (g.diff.threat > 0 && day >= g.diff.grace) ? 4.5 * st.raid * (day - s.lastRaid > 2 ? 1.4 : 0.25) : 0, fn: () => E.raid() },
+      { id: 'raid', w: (g.diff.threat > 0 && day >= g.diff.grace && day - s.lastRaid >= 4) ? 2.4 * st.raid : 0, fn: () => E.raid() },
       { id: 'trader', w: (day > 2 && !g.trader && day - s.lastTrader > 5) ? 3 : 0, fn: () => E.trader() },
       { id: 'wanderer', w: (day > 2 && alive < 10 && day - s.lastWander > 7) ? 2 : 0, fn: () => E.wanderer() },
       { id: 'herd', w: 2.2, fn: () => E.herd() },
