@@ -77,6 +77,17 @@
   function canReachRect(p, x, y, w, h) { return !!workSpot(p, x, y, w, h); }
   function reachTile(p, i) { const map = G().map; return map.regionOf(p.ty * map.w + p.tx) && map.regionOf(i) === map.regionOf(p.ty * map.w + p.tx); }
 
+  // Речі на землі не перешкоджають руху; до предмета під спорудою можна підійти збоку.
+  function itemReachable(p, i) {
+    const map = G().map;
+    if (map.cost[i] > 0) return !!reachTile(p, i);
+    return map.reachable(p.tx, p.ty, i % map.w, (i / map.w) | 0, true);
+  }
+  function moveToItem(p, it) {
+    const map = G().map, x = it.i % map.w, y = (it.i / map.w) | 0;
+    return moveTo(p, x, y, map.cost[it.i] > 0 ? undefined : { adj: true });
+  }
+
   // Предмет, який можна підібрати і донести
   function pickItem(p, defs, pred, maxD) {
     const map = G().map; const w = map.w;
@@ -376,8 +387,7 @@
           const x = i % map.w, y = (i / map.w) | 0; const d0m = manh(p.tx, p.ty, x, y);
           // терміновість: їжа, що псується, переноситься першою; ще швидше — якщо лежить просто неба
           const urg = (d0.rot ? (map.isRoofed(i) ? 28 : 46) : 0);
-          if (d0m > 400 || map.cost[i] <= 0) continue;
-          if (!reachTile(p, i)) continue;
+          if (d0m > 400 || !itemReachable(p, i)) continue;
           const dc = findStockCell(p, it, pz, z0 && z0.type === 'stock' && z0.accepts(it.def) ? (z0.priority || 0) : null); if (dc == null) continue;
           const zp = map.zoneAt[dc] ? (map.zoneAt[dc].priority == null ? 2 : map.zoneAt[dc].priority) : 2;
           const outside = !z0 || z0.type !== 'stock';
@@ -465,7 +475,7 @@
       for (const it of items) {
         const d = D.items[it.def]; if (!d || d.cat === 'corpse' || d.cat === 'waste' || it.dead) continue;
         loose = true; if (it.forbid) continue; allowed = true;
-        if (map.cost[i] <= 0 || !reachTile(p, i)) continue; reachable = true;
+        if (!itemReachable(p, i)) continue; reachable = true;
         if (findStockCell(p, it, zones) != null) { destination = true; break; }
       }
       if (destination) break;
@@ -473,7 +483,7 @@
     let result = '';
     if (loose && !allowed) result = 'Речі заборонені — дозвольте їх';
     else if (allowed && !zones.length) result = 'Немає зони складу';
-    else if (allowed && !reachable) result = 'Немає шляху до речей';
+    else if (allowed && !reachable) result = 'Речі поза складом недоступні';
     else if (reachable && !destination) result = 'Склад заповнений, недоступний або не приймає ці речі';
     p._haulStatus = result; p._haulStatusUntil = g.tick + 120; return result;
   };
@@ -734,7 +744,7 @@
     const g = G(), map = g.map;
     if (j.stage === 0) {
       const it = j.item; if (!it || it.dead || it.forbid) return FAIL;
-      const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
+      const r = moveToItem(p, it); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
       if (r === 'arrived') {
         const target = map.items.get(j.dest), dst = target && target[0];
         if (dst && (dst.def !== it.def || dst.forbid || dst.n >= D.items[it.def].stack)) return FAIL;
@@ -749,7 +759,7 @@
     if (j.stage === 2) {
       const it = j.extra;
       if (!it || it.dead || it.forbid || it.def !== p.carry.def || it.res !== p.id) { j.extra = null; j.stage = 1; resetMove(p); return; }
-      const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0);
+      const r = moveToItem(p, it);
       if (r === 'fail') { it.bad = g.tick + 300; it.res = null; j.extra = null; j.stage = 1; resetMove(p); return; }
       if (r === 'arrived') { j.age = Math.max(j.age || 0, it.age || 0); p.carry.n += map.takeItem(it, Math.min(it.n, j.limit - p.carry.n)); if (!it.dead && it.res === p.id) it.res = null; j.extra = null; j.stage = 1; resetMove(p); }
       return;
@@ -758,8 +768,8 @@
       let best = null, bd = 7;
       const stacks = map.byDef.get(p.carry.def);
       if (stacks) for (const it of stacks) {
-        const z = map.zoneAt[it.i]; if (it.dead || it.forbid || it.res || j.data || it.data || (it.bad || 0) > g.tick || (z && (z.type === 'stock' || z.type === 'dump')) || map.cost[it.i] <= 0) continue;
-        const d = manh(p.tx, p.ty, it.i % map.w, (it.i / map.w) | 0); if (d < bd && reachTile(p, it.i)) { bd = d; best = it; }
+        const z = map.zoneAt[it.i]; if (it.dead || it.forbid || it.res || j.data || it.data || (it.bad || 0) > g.tick || (z && (z.type === 'stock' || z.type === 'dump'))) continue;
+        const d = manh(p.tx, p.ty, it.i % map.w, (it.i / map.w) | 0); if (d < bd && itemReachable(p, it.i)) { bd = d; best = it; }
       }
       if (best) { reserve(p, best); j.extra = best; j.stage = 2; resetMove(p); return; }
     }

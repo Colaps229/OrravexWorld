@@ -17,7 +17,7 @@
     o.w = m.w; o.h = m.h; o.mseed = m.seed;
     o.terrain = U.u8ToB64(m.terrain); o.blk = U.u8ToB64(m.blk); o.floor = U.u8ToB64(m.floor); o.mroof = U.u8ToB64(m.mroof); o.gv = U.u8ToB64(m.groundVar);
     o.plants = []; for (let i = 0; i < m.n; i++) { const p = m.plant[i]; if (p) o.plants.push([p.def, p.x, p.y, +p.growth.toFixed(3), Math.round(p.hp), p.age | 0, p.blight ? 1 : 0, p.v]); }
-    o.items = []; for (const arr of m.items.values()) for (const it of arr) o.items.push({ def: it.def, n: it.n, i: it.i, forbid: it.forbid, age: it.age, data: it.data });
+    o.items = []; for (const arr of m.items.values()) for (const it of arr) o.items.push({ def: it.def, n: it.n, i: it.i, forbid: it.forbid, age: it.age, dumpAge: it.dumpAge || 0, data: it.data });
     o.blds = m.buildings.map(b => ({ id: b.id, key: b.key, x: b.x, y: b.y, rot: b.rot, hp: b.hp, fuel: b.fuel, owner: b.owner, on: b.on, bills: b.bills, buf: b.buf, charge: b.charge, occupant: b.occupant || null, decon: !!b.decon, age: b.age, own: b.own ? 1 : 0 }));
     o.bps = m.blueprints.map(b => ({ def: b.def, x: b.x, y: b.y, rot: b.rot, have: b.have, work: b.work }));
     o.zones = m.zones.map(z => ({ type: z.type, cells: Array.from(z.cells), filter: z.filter, crop: z.crop, sow: z.sow, priority: z.priority, pv: 2, name: z.name, fert: z.fert, cull: z.cull, corpse: z.corpse, spoiled: z.spoiled }));
@@ -61,7 +61,7 @@
     g.stats = o.stats; g.story = o.story; g.weather = o.weather; g.tempOffset = o.tempOffset; g.flareUntil = o.flareUntil; g.snow = o.snow || 0; g.raids = o.raids || []; g.herds = o.herds || {}; g.history = o.history || [];
     for (const p of o.plants) { const pl = { id: U.nextId(), def: p[0], x: p[1], y: p[2], growth: p[3], hp: p[4], age: p[5], v: p[7] }; if (p[6]) pl.blight = true; m.plant[p[2] * m.w + p[1]] = pl; }
     for (let i = 0; i < m.n; i++) m.updateCost(i);
-    for (const it of o.items) { const x = { id: U.nextId(), def: it.def, n: it.n, i: it.i, forbid: it.forbid, age: it.age, res: null, data: it.data }; m._putStack(x, it.i); }
+    for (const it of o.items) { const x = { id: U.nextId(), def: it.def, n: it.n, i: it.i, forbid: it.forbid, age: it.age, dumpAge: it.dumpAge || 0, res: null, data: it.data }; m._putStack(x, it.i); }
     const byId = {};
     for (const bd of o.blds) { const b = m.addBuilding(bd.key, bd.x, bd.y, bd.rot); if (!b) continue; b.id = bd.id; b.hp = bd.hp; b.fuel = bd.fuel; b.owner = bd.owner; b.on = bd.on; b.bills = bd.bills || []; b.buf = bd.buf || {}; b.charge = bd.charge; b.occupant = bd.occupant; b.decon = bd.decon; b.age = bd.age || 0; if (bd.own) b.own = 1; byId[b.id] = b; }
     for (const bp of o.bps) { const b = m.addBlueprint(bp.def, bp.x, bp.y, bp.rot); b.have = bp.have; b.work = bp.work; }

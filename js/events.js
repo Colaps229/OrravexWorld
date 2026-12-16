@@ -147,6 +147,11 @@
       const t = map.tempAt(i, g.outTemp);
       for (const it of arr.slice()) {
         const d = D.items[it.def];
+        const zone = map.zoneAt[i];
+        if (zone && zone.type === 'dump') {
+          it.dumpAge = (it.dumpAge || 0) + dt;
+          if (it.dumpAge >= 5 * D.DAY) { map.removeItem(it); continue; }
+        } else if (it.dumpAge) it.dumpAge = 0;
         if (t > 0) it.age += dt * (t > 28 ? 1.4 : t < 10 ? 0.4 : 1) * (d.cat === 'medicine' || it.def === 'healroot' ? 0.25 : 1);
         if (d.cat === 'corpse') {
           if (it.age > 5 * D.DAY) { map.removeItem(it); }
