@@ -17,7 +17,7 @@
     if (p.job && p.job.type === 'feed' && p.job.who && p.job.who.feedRes === p.id) p.job.who.feedRes = null;
     if (p.resList) { for (const t of p.resList) if (t.res === p.id) t.res = null; p.resList.length = 0; }
     if (p.resTiles) { const g = G(); for (const i of p.resTiles) if (g.tileRes.get(i) === p.id) g.tileRes.delete(i); p.resTiles.length = 0; }
-    if (p.carry) { const g = G(); if (g && g.map) g.map.addItem(p.carry.def, p.carry.n, p.tx, p.ty); p.carry = null; }
+    if (p.carry) { const g = G(); if (g && g.map) g.map.addItem(p.carry.def, p.carry.n, p.tx, p.ty, { age: p.job && p.job.age || 0, data: p.job && p.job.data || null }); p.carry = null; }
     if (p.carrying) { const o = p.carrying; o.carriedBy = null; o.x = p.x; o.y = p.y; p.carrying = null; }
     p.destKey = null; p.arrived = false; p.path = null;
     if (p.sleeping) { p.sleeping = false; p.updateCap && p.updateCap(); }
@@ -678,7 +678,7 @@
         if (d.cat === 'rawfood') n = Math.min(it.n, Math.max(1, Math.ceil((1 - p.needs.food) * 0.85 / d.nutr)));
         else n = (1 - p.needs.food > 0.9 && it.n > 1 && p.has('gourmand')) ? 2 : 1;
         const def = it.def; j.age = it.age || 0; const got = map.takeItem(it, n); giveCarry(p, def, got); j.def = def; j.n = got; j.stage = 1; resetMove(p);
-        j.spot = eatSpot(p);
+        j.spot = j.toxicShelter ? null : eatSpot(p);
       }
       return;
     }
@@ -731,24 +731,44 @@
   };
 
   RUN.haul = function (p, j) {
-    const g = G(), map = g.map; const it = j.item;
+    const g = G(), map = g.map;
     if (j.stage === 0) {
-      if (!it || it.dead) return FAIL;
+      const it = j.item; if (!it || it.dead || it.forbid) return FAIL;
       const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
       if (r === 'arrived') {
         const target = map.items.get(j.dest), dst = target && target[0];
         if (dst && (dst.def !== it.def || dst.forbid || dst.n >= D.items[it.def].stack)) return FAIL;
         const room = dst ? D.items[it.def].stack - dst.n : D.items[it.def].stack;
-        const cap = D.items[it.def].stack >= 50 ? 150 : D.items[it.def].stack; const def = it.def; j.age = it.age || 0; j.data = it.data; const got = map.takeItem(it, Math.min(it.n, cap, room));
+        j.limit = Math.min(150, D.items[it.def].stack, room); j.age = it.age || 0; j.data = it.data;
+        const def = it.def, got = map.takeItem(it, Math.min(it.n, j.limit));
         giveCarry(p, def, got); j.stage = 1; resetMove(p);
       }
       return;
     }
+    if (!p.carry || p.carry.n <= 0) return FAIL;
+    if (j.stage === 2) {
+      const it = j.extra;
+      if (!it || it.dead || it.forbid || it.def !== p.carry.def || it.res !== p.id) { j.extra = null; j.stage = 1; resetMove(p); return; }
+      const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0);
+      if (r === 'fail') { it.bad = g.tick + 300; it.res = null; j.extra = null; j.stage = 1; resetMove(p); return; }
+      if (r === 'arrived') { j.age = Math.max(j.age || 0, it.age || 0); p.carry.n += map.takeItem(it, Math.min(it.n, j.limit - p.carry.n)); if (!it.dead && it.res === p.id) it.res = null; j.extra = null; j.stage = 1; resetMove(p); }
+      return;
+    }
+    if (j.stage === 1 && p.carry.n < j.limit && D.items[p.carry.def].stack > 1) {
+      let best = null, bd = 7;
+      const stacks = map.byDef.get(p.carry.def);
+      if (stacks) for (const it of stacks) {
+        const z = map.zoneAt[it.i]; if (it.dead || it.forbid || it.res || j.data || it.data || (it.bad || 0) > g.tick || (z && (z.type === 'stock' || z.type === 'dump')) || map.cost[it.i] <= 0) continue;
+        const d = manh(p.tx, p.ty, it.i % map.w, (it.i / map.w) | 0); if (d < bd && reachTile(p, it.i)) { bd = d; best = it; }
+      }
+      if (best) { reserve(p, best); j.extra = best; j.stage = 2; resetMove(p); return; }
+    }
+    j.stage = 3;
     const dx = j.dest % map.w, dy = (j.dest / map.w) | 0;
     const r = moveTo(p, dx, dy); if (r === 'fail') return FAIL;
     if (r === 'arrived') {
       const def = p.carry.def, n = p.carry.n; p.carry = null;
-      const left = map.addItem(def, n, dx, dy, { age: j.age || 0, data: j.data || null });
+      map.addItem(def, n, dx, dy, { age: j.age || 0, data: j.data || null });
       g.stats.hauled = (g.stats.hauled || 0) + n;
       if (RW.R) { const zz = map.zoneAt[j.dest]; if (zz && zz.priority >= 3) RW.R.fx.text(dx + 0.5, dy, '▲ +' + n, '#ffb35a'); else if (n >= 10) RW.R.fx.text(dx + 0.5, dy, '+' + n, '#cfe8ff'); RW.R.fx.dust(dx + 0.5, dy + 0.5, 2); }
       return DONE;
@@ -1058,6 +1078,52 @@
     if (++j.t > 400 || g.threats.length === 0) return DONE;
   };
 
+  // Під час токсичного дощу колоністи залишаються під дахом і можуть їсти запаси всередині.
+  function toxicShelter(p) {
+    const g = G(), map = g.map, active = !!(g.ext && g.ext.dis && g.ext.dis.kind === 'toxic' && g.tick < g.ext.dis.until);
+    if (!active) { p._toxicSheltering = false; p._toxicDest = null; p._toxicRetry = 0; return false; }
+    if (!p._toxicSheltering) { endJob(p); p._toxicSheltering = true; p._toxicDest = null; p._toxicRetry = 0; }
+    const here = p.ty * map.w + p.tx;
+    if (map.isRoofed(here)) {
+      p._toxicDest = null;
+      if (p.job && p.job.toxicShelter) { AI.runJob(p); return true; }
+      if (p.job) endJob(p);
+      p.moving = false;
+      p.needs.rest = Math.min(1, p.needs.rest + 0.0003);
+      if (p.needs.food < 0.5 && (!p._toxicFoodRetry || g.tick >= p._toxicFoodRetry)) {
+        p._toxicFoodRetry = g.tick + 120;
+        let best = null, bd = Infinity;
+        for (const [i, items] of map.items) {
+          if (!map.isRoofed(i) || !reachTile(p, i)) continue;
+          const dist = manh(p.tx, p.ty, i % map.w, (i / map.w) | 0); if (dist >= bd) continue;
+          const it = items.find(o => { const d = D.items[o.def]; return !o.dead && !o.forbid && !o.res && d && d.nutr > 0 && (d.cat === 'meal' || d.cat === 'rawfood'); });
+          if (!it) continue;
+          const path = map.path(p.x, p.y, i % map.w, (i / map.w) | 0, { maxIter: 3000 });
+          if (path && path.every(cell => map.isRoofed(cell))) { best = it; bd = dist; }
+        }
+        if (best) { reserve(p, best); setJob(p, { type: 'eat', item: best, toxicShelter: true }); }
+      }
+      return true;
+    }
+    let dest = p._toxicDest;
+    if (dest != null && (!map.isRoofed(dest) || map.cost[dest] <= 0)) { dest = null; p._toxicDest = null; resetMove(p); }
+    if (dest == null && g.tick >= (p._toxicRetry || 0)) {
+      p._toxicRetry = g.tick + 180;
+      const region = map.regionOf(here), candidates = [];
+      for (let i = 0; i < map.n; i++) {
+        if (map.cost[i] <= 0 || !map.isRoofed(i) || map.regionOf(i) !== region) continue;
+        const score = manh(p.tx, p.ty, i % map.w, (i / map.w) | 0) + (map.room[i] >= 0 ? 0 : 30);
+        candidates.push({ i, score });
+      }
+      candidates.sort((a, b) => a.score - b.score);
+      for (const c of candidates.slice(0, 16)) { if (map.path(p.x, p.y, c.i % map.w, (c.i / map.w) | 0, { maxIter: 5000 })) { dest = c.i; break; } }
+      p._toxicDest = dest == null ? null : dest;
+    }
+    if (dest != null) { const r = moveTo(p, dest % map.w, (dest / map.w) | 0); if (r === 'fail') { p._toxicDest = null; resetMove(p); } }
+    else p.moving = false;
+    return true;
+  }
+
   // ------------------------------------------------------------
   //  Головна функція мислення колоніста
   // ------------------------------------------------------------
@@ -1077,6 +1143,7 @@
     if (p.mental) return ({ wander: 'Блукає в розпачі', binge: 'Обжирається', hide: 'Ховається', insult: 'Ображає всіх', fight: 'Б\'ється', berserk: 'Берсерк!', fire: 'Підпалює', duel: p.mental.friendly ? 'Дружня бійка' : 'Дуель' })[p.mental.type] || 'Зрив';
     if (p.downed) return p.inBed ? 'Лежить у ліжку' : 'Без свідомості';
     if (p.drafted) return 'Призваний до бою';
+    if (p._toxicSheltering) return G().map.isRoofed(p.ty * G().map.w + p.tx) ? 'Ховається від токсичного дощу' : (p._toxicDest == null ? 'Шукає укриття від токсичного дощу' : 'Іде в укриття');
     if (p.combatTarget) return 'Б\'ється';
     const j = p.job; if (!j) return AI.haulStatus(p) || 'Нічого не робить';
     const L = {
@@ -1103,6 +1170,7 @@
     // психічний зрив
     if (p.mental) return RW.Combat.mentalThink(p);
     if (p.drafted) return RW.Combat.draftThink(p);
+    if (toxicShelter(p)) return;
     // загроза
     if (p.combatTarget && !p.combatTarget.dead) {
       if (p.noViolence) { if (!p.job || p.job.type !== 'flee') { setJob(p, { type: 'flee' }); } }

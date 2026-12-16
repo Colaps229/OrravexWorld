@@ -7,7 +7,7 @@
   const Game = RW.Game = { running: false, paused: false };
 
   // ---------- Налаштування ----------
-  const DEF = { gfx: { res: 1, lighting: true, fps: false }, audio: { master: 0.8, music: 0.6, sfx: 0.8 }, game: { pauseOnLetter: true, edgeScroll: true, autosave: true } };
+  const DEF = { gfx: { res: 1, lighting: true, fps: false }, audio: { master: 0.8, music: 0.6, sfx: 0.8 }, game: { pauseOnLetter: false, edgeScroll: true, autosave: true } };
   RW.S = JSON.parse(JSON.stringify(DEF));
   try { const s = JSON.parse(localStorage.getItem('rw_settings') || 'null'); if (s) for (const k in DEF) Object.assign(RW.S[k], s[k] || {}); } catch (e) { }
   RW.saveSettings = function () { try { localStorage.setItem('rw_settings', JSON.stringify(RW.S)); } catch (e) { } };

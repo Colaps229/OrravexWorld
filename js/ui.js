@@ -192,7 +192,6 @@
     g.letters.push(L); if (g.letters.length > 12) g.letters.shift();
     g.history.unshift({ t: g.tick, s: title + ': ' + text, k: kind || 'info' }); if (g.history.length > 300) g.history.pop();
     RW.A && RW.A.sfx(kind === 'bad' ? 'bad' : (kind === 'good' ? 'good' : 'letter'));
-    if (RW.S.game.pauseOnLetter && (kind === 'bad' || actions)) { g.speed = 0; }
     if (kind === 'bad' && RW.A) RW.A.tension(true);
   };
   UI.showLetter = function (L, i) {

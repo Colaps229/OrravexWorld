@@ -122,7 +122,7 @@
     if (fromGame) { M.fromGame = true; $('menu').classList.remove('hidden'); }
     show(`<h2>⚙ Налаштування</h2><div class="grid2"><div><h4>🔊 Звук</h4>${sl('m', 'Загальна гучність', S.audio.master, 'vMaster')}${sl('mu', 'Музика', S.audio.music, 'vMusic')}${sl('s', 'Ефекти та амбієнт', S.audio.sfx, 'vSfx')}</div>
       <div><h4>🖼 Графіка</h4>${ck('Динамічне освітлення і тіні', S.gfx.lighting, 'gLight')}${ck('Показувати FPS', S.gfx.fps, 'gFps')}<label class="srow">Якість зображення<select data-mc="gRes"><option value="1" ${S.gfx.res === 1 ? 'selected' : ''}>Висока</option><option value="0.75" ${S.gfx.res === 0.75 ? 'selected' : ''}>Середня</option><option value="0.5" ${S.gfx.res === 0.5 ? 'selected' : ''}>Низька (швидше)</option></select></label>
-      <h4>🎮 Геймплей</h4>${ck('Пауза при поганих подіях', S.game.pauseOnLetter, 'gPause')}${ck('Прокрутка біля краю екрана', S.game.edgeScroll, 'gEdge')}${ck('Автозбереження кожні 2 хв', S.game.autosave, 'gAuto')}</div></div><div class="btnrow">${back('back')}</div>`, 'menu-wide');
+      <h4>🎮 Геймплей</h4>${ck('Прокрутка біля краю екрана', S.game.edgeScroll, 'gEdge')}${ck('Автозбереження кожні 2 хв', S.game.autosave, 'gAuto')}</div></div><div class="btnrow">${back('back')}</div>`, 'menu-wide');
   };
   const upd = () => { RW.saveSettings(); RW.A.apply(); };
   A.vMaster = el => { RW.S.audio.master = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'; upd(); };
@@ -130,7 +130,7 @@
   A.vSfx = el => { RW.S.audio.sfx = +el.value; el.nextElementSibling.textContent = Math.round(el.value * 100) + '%'; upd(); RW.A.sfx('ui'); };
   A.gLight = el => { RW.S.gfx.lighting = el.checked; upd(); }; A.gFps = el => { RW.S.gfx.fps = el.checked; upd(); };
   A.gRes = el => { RW.S.gfx.res = +el.value; upd(); RW.R.resize(); };
-  A.gPause = el => { RW.S.game.pauseOnLetter = el.checked; upd(); }; A.gEdge = el => { RW.S.game.edgeScroll = el.checked; upd(); }; A.gAuto = el => { RW.S.game.autosave = el.checked; upd(); };
+  A.gEdge = el => { RW.S.game.edgeScroll = el.checked; upd(); }; A.gAuto = el => { RW.S.game.autosave = el.checked; upd(); };
 
   // ------------------------- Новий світ -------------------------
   A.newGame = () => { M.cfg = newCfg(); M.step1(); };

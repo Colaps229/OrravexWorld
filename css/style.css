@@ -634,3 +634,7 @@ input,textarea,select,[contenteditable]{user-select:text;-webkit-user-select:tex
 #inspect.pawn-compact .tab{padding:3px 5px;font-size:11px}
 #inspect.pawn-compact .ibody{padding:6px 8px;min-height:0;overflow-y:auto}
 #letters{max-height:max(50px,calc(100vh - 270px - var(--bottom-bar-height,46px)));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+
+/* Прокручування доступне колесом, але системні смуги не перекривають іконки. */
+#reshud,#letters{scrollbar-width:none;-ms-overflow-style:none}
+#reshud::-webkit-scrollbar,#letters::-webkit-scrollbar{width:0;height:0;display:none}
