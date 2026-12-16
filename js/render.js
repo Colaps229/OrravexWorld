@@ -184,21 +184,22 @@
   }
   function drawRock(x, map, mx, my, i, px, py, v, blk) {
     const w = map.w;
-    x.drawImage(GFX.rockTex[v], px, py, TS, TS);
+    // Кам'яний масив зливається в єдину скелю; рельєф помітніший біля відкритих країв.
+    x.drawImage(GFX.rockTex[0], px, py, TS, TS);
     if (blk > 1 && (!RW.Fog || RW.Fog.seen(map, i))) {
       const col = D.blocks[blk].color; const rnd = U.rng(i * 7 + 3);
       for (let k = 0; k < 4; k++) {
-        const ox = px + 5 + rnd() * 22, oy = py + 5 + rnd() * 22, r = 2.5 + rnd() * 3.5;
+        const ox = px + 5 + rnd() * 22, oy = py + 5 + rnd() * 22, r = 3 + rnd() * 3.5;
         x.fillStyle = col; x.beginPath(); x.moveTo(ox - r, oy); x.lineTo(ox - r * 0.2, oy - r); x.lineTo(ox + r, oy - r * 0.3); x.lineTo(ox + r * 0.6, oy + r); x.lineTo(ox - r * 0.5, oy + r * 0.8); x.closePath(); x.fill();
         x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(ox - r * 0.3, oy - r * 0.7, 2, 2);
         x.strokeStyle = 'rgba(0,0,0,0.3)'; x.lineWidth = 0.8; x.stroke();
       }
     }
     const open = (a, b) => { if (a < 0 || b < 0 || a >= map.w || b >= map.h) return false; return map.blk[b * w + a] === 0; };
-    if (open(mx, my - 1)) { x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(px, py, TS, 3); }
-    if (open(mx - 1, my)) { x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(px, py, 2, TS); }
-    if (open(mx + 1, my)) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(px + TS - 3, py, 3, TS); }
-    if (open(mx, my + 1)) { x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(px, py + TS - 7, TS, 7); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(px, py + TS - 11, TS, 4); }
+    if (open(mx, my - 1)) { x.fillStyle = 'rgba(224,211,185,0.20)'; x.fillRect(px, py, TS, 2); }
+    if (open(mx - 1, my)) { x.fillStyle = 'rgba(232,220,197,0.12)'; x.fillRect(px, py, 2, TS); }
+    if (open(mx + 1, my)) { x.fillStyle = 'rgba(0,0,0,0.23)'; x.fillRect(px + TS - 3, py, 3, TS); }
+    if (open(mx, my + 1)) { x.fillStyle = 'rgba(0,0,0,0.42)'; x.fillRect(px, py + TS - 5, TS, 5); x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(px, py + TS - 8, TS, 3); }
   }
   // Повна інвалідація (зміна сезону, дахи): видимі чанки лишаються на екрані й оновлюються порціями за кадр, решта видаляється
   R.invalidateAll = function () {

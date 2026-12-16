@@ -57,6 +57,7 @@
     for (let i = 0; i < m.n; i++) if (m.terrain[i] <= 1) { /* берег перераховується нижче */ }
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const i = y * m.w + x; if (m.terrain[i] > 1) continue; let near = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (m.inb(xx, yy) && m.terrain[yy * m.w + xx] > 1 && m.blk[yy * m.w + xx] === 0) near = 1; } m.shore[i] = near; }
     g.startDay = o.startDay || 0; g.ext = o.ext || {}; g.tick = o.tick; g.speed = 0; g.lastSpeed = 1; g.home = o.home; g.tradeSpot = o.tradeSpot; g.storyteller = o.storyteller; g.biome = o.biome;
+    if (!g.ext.saltVeins) { m.seedSaltVeins(); g.ext.saltVeins = 1; }
     g.research = { done: new Set(o.research.done), queue: o.research.queue, current: o.research.current, progress: o.research.progress };
     g.stats = o.stats; g.story = o.story; g.weather = o.weather; g.tempOffset = o.tempOffset; g.flareUntil = o.flareUntil; g.snow = o.snow || 0; g.raids = o.raids || []; g.herds = o.herds || {}; g.history = o.history || [];
     for (const p of o.plants) { const pl = { id: U.nextId(), def: p[0], x: p[1], y: p[2], growth: p[3], hp: p[4], age: p[5], v: p[7] }; if (p[6]) pl.blight = true; m.plant[p[2] * m.w + p[1]] = pl; }

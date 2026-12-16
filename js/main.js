@@ -33,6 +33,7 @@
     const g = Game.blankState(cfg); RW.G = g; U.setIdCounter(1);
     const map = g.map;
     map.generate({ seed: cfg.seed, biome: g.biome, mountain: cfg.mountain, water: cfg.water, trees: cfg.trees });
+    (g.ext || (g.ext = {})).saltVeins = 1;
     RW.GFX.initTerrain(g.biome); RW.UI.clearIcons && RW.UI.clearIcons();
     for (const r of g.scenario.research || []) g.research.done.add(r);
     g.startDay = 7; g.tick = 7 * D.DAY + 7 * D.HOUR; g.story.next = g.tick + 1.3 * D.DAY; g.outTemp = RW.Events.computeOutTemp(); RW.Events.pickWeather(); g.outTemp = RW.Events.computeOutTemp(); g.daylight = RW.Events.daylight(g.tick);

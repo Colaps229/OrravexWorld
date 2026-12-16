@@ -496,6 +496,13 @@
         x.fillStyle='#665039';x.fillRect(W*.18,H*.33,W*.22,2);x.fillStyle='#b3b9ad';x.fillRect(W*.18,H*.33,W*.09,2);
         x.fillStyle='#6d5940';x.fillRect(W*.67,H*.27,3,H*.31);x.fillStyle='#999e91';x.fillRect(W*.63,H*.27,8,2);break;
       }
+      case 'salting_table': {
+        shadow(3, 5, W - 6, H - 10); x.fillStyle = '#4b3424'; rr(2, 4, W - 4, H - 8, 2); x.fill();
+        x.fillStyle = '#a3754f'; rr(4, 5, W - 8, H - 12, 1); x.fill(); x.strokeStyle = 'rgba(65,35,20,.45)'; x.lineWidth = 1;
+        for (let py = 10; py < H - 7; py += 5) { x.beginPath(); x.moveTo(5, py); x.lineTo(W - 5, py); x.stroke(); }
+        x.fillStyle = '#604329'; x.beginPath(); x.ellipse(W * .3, H * .46, 8, 7, 0, 0, 6.3); x.fill(); x.fillStyle = '#e3d9bf'; x.beginPath(); x.ellipse(W * .3, H * .43, 6, 4.5, 0, 0, 6.3); x.fill();
+        x.fillStyle = '#7c3d35'; rr(W * .61, H * .25, 14, 12, 3); x.fill(); x.strokeStyle = '#e8d8b0'; x.lineWidth = 1; x.beginPath(); x.moveTo(W * .62, H * .39); x.lineTo(W * .8, H * .39); x.stroke(); break;
+      }
       case 'stove': {
         shadow(2, 4, W - 4, H - 6); x.fillStyle = '#4a4a4e'; rr(2, 3, W - 4, H - 6, 3); x.fill(); x.fillStyle = '#2e2e32'; rr(4, 5, W - 8, H - 12, 2); x.fill();
         for (const bx of [W * 0.27, W * 0.73]) { x.strokeStyle = '#777'; x.lineWidth = 2; x.beginPath(); x.arc(bx, H * 0.42, 6, 0, 6.3); x.stroke(); x.beginPath(); x.arc(bx, H * 0.42, 3, 0, 6.3); x.stroke(); }
@@ -701,6 +708,8 @@
         case 'nightshade': for(let k=0;k<7;k++){x.fillStyle=k%2?'#503e69':'#322640';x.beginPath();x.arc(9+rnd()*14,11+rnd()*10,2.8,0,6.3);x.fill();}x.strokeStyle='#70885d';x.lineWidth=1;x.beginPath();x.moveTo(16,14);x.lineTo(14,7);x.lineTo(19,5);x.stroke();break;
         case 'relic': case 'trophy': x.fillStyle='#6d562b';x.fillRect(10,23,12,3);x.fillStyle='#d0ad59';x.beginPath();x.moveTo(9,7);x.lineTo(23,7);x.lineTo(21,16);x.lineTo(17,19);x.lineTo(18,23);x.lineTo(14,23);x.lineTo(15,19);x.lineTo(11,16);x.closePath();x.fill();x.strokeStyle='#e6cf8d';x.lineWidth=1;x.stroke();x.beginPath();x.arc(16,12,2,0,6.3);x.stroke();break;
         case 'old_tech': x.fillStyle='#41575c';rr(7,9,18,14,2);x.fill();x.fillStyle='#9eb8b5';x.fillRect(9,11,14,9);x.fillStyle='#344c50';x.fillRect(11,12,10,6);x.strokeStyle='#85d5ce';x.lineWidth=.7;x.beginPath();x.moveTo(12,16);x.lineTo(14,14);x.lineTo(16,16);x.lineTo(20,13);x.stroke();break;
+        case 'salt': x.fillStyle='#ac9271';x.beginPath();x.moveTo(10,8);x.lineTo(22,8);x.lineTo(25,24);x.lineTo(7,24);x.closePath();x.fill();x.fillStyle='#ebe2cf';x.beginPath();x.ellipse(16,10,6,3,0,0,6.3);x.fill();x.fillStyle='#faf5e8';for(let q=0;q<8;q++)x.fillRect(10+rnd()*12,13+rnd()*8,1.2,1.2);break;
+        case 'meal_rice': case 'meal_potato': case 'salted_meat': case 'salted_veg': x.fillStyle='#51483c';x.beginPath();x.ellipse(16,19,10,6,0,0,6.3);x.fill();x.fillStyle=col;x.beginPath();x.ellipse(16,17,8,4,0,0,6.3);x.fill();x.fillStyle='rgba(255,245,210,.6)';for(let q=0;q<7;q++)x.fillRect(10+rnd()*12,15+rnd()*5,1.3,1.3);break;
         case 'fertilizer': x.fillStyle='#6e5840';x.beginPath();x.moveTo(10,9);x.lineTo(22,9);x.lineTo(25,23);x.lineTo(7,23);x.closePath();x.fill();x.fillStyle='#a4895d';x.fillRect(10,8,12,3);x.strokeStyle='#c3b184';x.lineWidth=.8;x.beginPath();x.moveTo(12,17);x.quadraticCurveTo(16,11,20,17);x.moveTo(16,14);x.lineTo(16,21);x.stroke();break;
         default:
           // Резервний малюнок відповідає категорії, включно з предметами модулів.

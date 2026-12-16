@@ -29,6 +29,7 @@
   // Природні блоки (map.blk)
   D.blocks = {
     5: { name: 'Кристалічна жила', hp: 900, drop: 'crystal', n: 3, color: '#9a7aff' },
+    6: { name: 'Поклад кам’яної солі', hp: 500, drop: 'salt', n: 35, color: '#e2d7c6' },
     1: { name: 'Скеля', hp: 500 },
     2: { name: 'Сталева руда', hp: 600, drop: 'steel', n: 35, color: '#8fb6d8' },
     3: { name: 'Срібна руда', hp: 600, drop: 'silver', n: 40, color: '#e3e3ea' },
@@ -42,6 +43,7 @@
   item('stone_chunk', { name: 'Кам\'яна брила', cat: 'chunk', stack: 25, value: 0.4, color: '#8d8d8d' });
   item('stone_block', { name: 'Кам\'яні блоки', cat: 'resource', stack: 75, value: 1.0, color: '#a6a6a6' });
   item('steel', { name: 'Сталь', cat: 'resource', stack: 75, value: 2.5, color: '#9eb4c8' });
+  item('salt', { name: 'Сіль', cat: 'resource', stack: 500, value: 1.4, color: '#e2d7c6' });
   item('silver', { name: 'Срібло', cat: 'currency', stack: 1000, value: 1, color: '#e6e6ee' });
   item('gold', { name: 'Золото', cat: 'resource', stack: 50, value: 12, color: '#f0c43a' });
   item('components', { name: 'Компоненти', cat: 'resource', stack: 50, value: 30, color: '#c07a3a' });
@@ -56,6 +58,10 @@
   item('meat', { name: 'Сире м\'ясо', cat: 'rawfood', kind: 'meat', nutr: 0.06, stack: 75, value: 1.8, color: '#b33a3a', rot: 3.5 * 7200, flam: 0.1 });
   item('meal_simple', { name: 'Простий обід', cat: 'meal', nutr: 0.55, stack: 10, value: 7, color: '#c99a5a', rot: 5 * 7200 });
   item('meal_fine', { name: 'Вишуканий обід', cat: 'meal', nutr: 0.70, stack: 10, value: 12, color: '#d9733a', rot: 5 * 7200 });
+  item('meal_rice', { name: 'Рисова каша', cat: 'meal', nutr: 0.58, stack: 50, value: 7, color: '#e4d3a0', rot: 5 * 7200 });
+  item('meal_potato', { name: 'Печена картопля', cat: 'meal', nutr: 0.6, stack: 50, value: 7, color: '#bd864b', rot: 5 * 7200 });
+  item('salted_meat', { name: 'Солонина', cat: 'meal', nutr: 0.5, stack: 75, value: 9, color: '#ad6957', rot: 40 * 7200 });
+  item('salted_veg', { name: 'Солоні овочі', cat: 'meal', nutr: 0.48, stack: 75, value: 8, color: '#9aaa65', rot: 35 * 7200 });
   item('healroot', { name: 'Цілющий корінь', cat: 'herb', stack: 75, value: 8, color: '#5aa84a', rot: 25 * 7200, flam: 0.7 });
   item('herbal', { name: 'Трав\'яні ліки', cat: 'medicine', potency: 0.6, stack: 25, value: 12, color: '#6fc060', rot: 40 * 7200 });
   item('medicine', { name: 'Ліки', cat: 'medicine', potency: 1.0, stack: 25, value: 32, color: '#4aa8d8' });
@@ -90,8 +96,8 @@
     tree_birch: { name: 'Береза', tree: true, wood: 20, work: 160, hp: 60, flam: 0.8, size: 1.0 },
     bush_berry: { name: 'Ягідний кущ', wild: true, item: 'berries', n: 6, work: 90, regrow: 2.5 * 7200, hp: 15, flam: 0.7 },
     wild_healroot: { name: 'Цілющий корінь (дикий)', wild: true, item: 'healroot', n: 2, work: 110, regrow: 8 * 7200, hp: 10, flam: 0.7 },
-    rice: { name: 'Рис', crop: true, item: 'rice', n: 8, grow: 3.0 * 7200, work: 110, hp: 12, minT: 6, flam: 0.9, research: null },
-    potato: { name: 'Картопля', crop: true, item: 'potato', n: 8, grow: 3.8 * 7200, work: 120, hp: 12, minT: 5, flam: 0.7, research: null },
+    rice: { name: 'Рис', crop: true, item: 'rice', n: 10, grow: 3.0 * 7200, work: 110, hp: 12, minT: 6, flam: 0.9, research: null },
+    potato: { name: 'Картопля', crop: true, item: 'potato', n: 12, grow: 3.8 * 7200, work: 120, hp: 12, minT: 5, flam: 0.7, research: null },
     corn: { name: 'Кукурудза', crop: true, item: 'corn', n: 12, grow: 5 * 7200, work: 130, hp: 14, minT: 8, flam: 0.7, research: 'agriculture' },
     healroot: { name: 'Цілющий корінь', crop: true, item: 'healroot', n: 3, grow: 5 * 7200, work: 130, hp: 10, minT: 6, flam: 0.7, research: 'medicine' },
     cotton: { name: 'Бавовна', crop: true, item: 'cotton', n: 7, grow: 4 * 7200, work: 130, hp: 12, minT: 7, flam: 0.9, research: 'textiles' }
@@ -285,6 +291,7 @@
   bld('crafting_spot', { cat: 'production', name: 'Місце ремесла', desc: 'Примітивне: кийок, спис, кам\'яний ніж, лук. Без досліджень.', w: 2, h: 1, cost: { wood: 12 }, work: 90, hp: 50, pass: 2, bench: true, color: '#8a6a44' });
   bld('crystal_array', { cat: 'production', name: 'Кристалічний масив', desc: '+15% до швидкості досліджень (до 2 масивів).', w: 1, h: 1, cost: { crystal: 4, steel: 40 }, work: 360, hp: 90, pass: 0, crystal: true, color: '#9a7aff' });
   bld('stove', { cat: 'production', name: 'Кухонна плита', desc: 'Готує обіди.', w: 2, h: 1, cost: { steel: 30, wood: 20 }, work: 260, hp: 90, pass: 2, bench: true, heat: 0.4, color: '#6a6a6a' });
+  bld('salting_table', { cat: 'production', name: 'Стіл для засолювання', desc: 'Консервує м’ясо й овочі за допомогою солі. Запаси довше не псуються.', w: 2, h: 1, cost: { wood: 45, steel: 10 }, work: 200, hp: 90, pass: 2, bench: true, flam: 0.5, color: '#9a704c' });
   bld('stonecutter', { cat: 'production', name: 'Каменерізний стіл', desc: 'Перетворює брили на блоки.', w: 2, h: 1, cost: { wood: 35, steel: 15 }, work: 250, hp: 90, pass: 2, bench: true, research: 'stonecutting', color: '#8a8a8a' });
   bld('tailor_bench', { cat: 'production', name: 'Швацький стіл', desc: 'Тканина й одяг.', w: 2, h: 1, cost: { wood: 40, steel: 15 }, work: 260, hp: 80, pass: 2, bench: true, research: 'textiles', color: '#9a6a7a' });
   bld('machining', { cat: 'production', name: 'Механічний верстат', desc: 'Компоненти, зброя, ліки, броня.', w: 2, h: 1, cost: { steel: 100 }, work: 420, hp: 120, pass: 2, bench: true, research: 'machining', power: -120, color: '#5a6a7a' });
@@ -317,6 +324,10 @@
   D.recipes = {
     simple_meal: { name: 'Простий обід', bench: ['stove'], skill: 'cooking', work: 320, ing: [{ group: 'rawfood', n: 4 }], out: 'meal_simple', n: 1 },
     fine_meal: { name: 'Вишуканий обід', bench: ['stove'], skill: 'cooking', work: 460, ing: [{ group: 'meat', n: 2 }, { group: 'veg', n: 2 }], out: 'meal_fine', n: 1 },
+    rice_porridge: { name: 'Рисова каша', bench: ['stove'], skill: 'cooking', work: 220, ing: [{ item: 'rice', n: 3 }], out: 'meal_rice', n: 1 },
+    baked_potato: { name: 'Печена картопля', bench: ['stove'], skill: 'cooking', work: 220, ing: [{ item: 'potato', n: 3 }], out: 'meal_potato', n: 1 },
+    salt_meat: { name: 'Засолити м’ясо', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ item: 'meat', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_meat', n: 3 },
+    salt_vegetables: { name: 'Засолити овочі', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ group: 'veg', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_veg', n: 3 },
     bow: { name: 'Лук', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 560, ing: [{ item: 'wood', n: 28 }], out: 'bow', n: 1 },
     club: { name: 'Кийок', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 260, ing: [{ item: 'wood', n: 12 }], out: 'club', n: 1 },
     spear: { name: 'Спис', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 340, ing: [{ item: 'wood', n: 14 }, { item: 'stone_chunk', n: 1 }], out: 'spear', n: 1 },
