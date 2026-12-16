@@ -404,7 +404,7 @@
       if (b.fuel > b.def.fuel.cap * 0.45) continue;
       if (b.def.power > 0 && !g.map.networks.length) { /* генератор все одно заправляємо */ }
       if (!canReachRect(p, b.x, b.y, b.w, b.h)) continue;
-      const wd = pickItem(p, [b.def.fuel.item], null); if (!wd) continue;
+      const wd = pickItem(p, [b.def.fuel.item], it => (it.bad || 0) <= g.tick && itemReachable(p, it.i)); if (!wd) continue;
       reserve(p, b); return { type: 'refuel', b };
     }
     // трупи → могили
@@ -804,8 +804,10 @@
   RUN.refuel = function (p, j) {
     const g = G(), map = g.map; const b = j.b; if (!b || b.dead) return FAIL;
     if (j.stage === 0) {
-      const it = pickItem(p, [b.def.fuel.item], null); if (!it) return FAIL; reserve(p, it);
-      const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') return FAIL;
+      let it = j.item;
+      if (!it) { it = pickItem(p, [b.def.fuel.item], item => (item.bad || 0) <= g.tick && itemReachable(p, item.i)); if (!it) return FAIL; reserve(p, it); j.item = it; }
+      if (it.dead || it.forbid) return FAIL;
+      const r = moveToItem(p, it); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
       if (r === 'arrived') { const need = Math.ceil(b.def.fuel.cap - b.fuel); const def = it.def; const got = map.takeItem(it, Math.min(need, it.n)); giveCarry(p, def, got); j.stage = 1; resetMove(p); }
       return;
     }
@@ -1193,7 +1195,8 @@
       const hr = D.hour(g.tick);
       if ((leisure || lower) && p.sched[hr] !== 'sleep' && p.sched[hr] !== 'joy' && map.zones.some(z => z.type === 'stock' && z.cells.size)) {
         let pending = false;
-        for (const [i, items] of map.items) { const z = map.zoneAt[i]; if (z && (z.type === 'stock' || z.type === 'dump')) continue; if (items.some(it => !it.forbid && !it.res && !it.dead && (it.bad || 0) <= g.tick && D.items[it.def] && !['corpse','waste'].includes(D.items[it.def].cat))) { pending = true; break; } }
+        const zones = map.zones.filter(z => z.type === 'stock' && z.cells.size);
+        for (const [i, items] of map.items) { const z = map.zoneAt[i]; if (z && (z.type === 'stock' || z.type === 'dump')) continue; if (!itemReachable(p, i)) continue; if (items.some(it => !it.forbid && !it.res && !it.dead && (it.bad || 0) <= g.tick && D.items[it.def] && !['corpse','waste'].includes(D.items[it.def].cat) && findStockCell(p, it, zones) != null)) { pending = true; break; } }
         if (pending) { endJob(p); const haul = GIVERS.haul(p); if (haul) { haul.wt = 'haul'; p.lastHaul = g.tick; setJob(p, haul); } }
       }
     }
