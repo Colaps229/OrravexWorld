@@ -118,6 +118,7 @@
   A.researchNow = el => { if (RW.Events.setResearchNow(el.dataset.id)) { RW.A.sfx('ui'); } else UI.toast('Спершу потрібні попередні дослідження', 'bad'); };
   A.researchQueue = el => { RW.Events.queueResearch(el.dataset.id); };
   A.researchCancel = el => { const rs = G().research; rs.queue = rs.queue.filter(x => x !== el.dataset.id); rs.current = rs.queue[0] || null; };
+  A.researchSelect = el => { UI.researchSelected = el.dataset.id; };
   A.addBill = el => { const b = UI.selBld(); if (!b || !el.value) return; b.bills.push({ recipe: el.value, mode: 'count', left: 1, n: 5, paused: false, done: 0 }); el.value = ''; };
   A.billMode = el => { const b = UI.selBld(); const bill = b && b.bills[+el.dataset.i]; if (!bill) return; bill.mode = bill.mode === 'count' ? 'forever' : bill.mode === 'forever' ? 'until' : 'count'; if (bill.mode === 'count') bill.left = Math.max(1, bill.left || 1); };
   A.billAdj = el => { const b = UI.selBld(); const bill = b && b.bills[+el.dataset.i]; if (!bill) return; const d = +el.dataset.d; if (bill.mode === 'count') bill.left = Math.max(0, bill.left + d); else if (bill.mode === 'until') bill.n = Math.max(0, bill.n + d); };
@@ -203,7 +204,7 @@
 
   // ============================ Вікна ============================
   const WINS = {
-    work: { title: 'Робота', fn: workHtml, cls: 'win-wide' }, research: { title: 'Дослідження', fn: researchHtml, cls: 'win-wide' }, sched: { title: 'Розклад дня', fn: schedHtml, cls: 'win-wide' },
+    work: { title: 'Робота', fn: workHtml, cls: 'win-wide' }, research: { title: 'Дослідження', fn: researchHtml, cls: 'win-wide win-research' }, sched: { title: 'Розклад дня', fn: schedHtml, cls: 'win-wide' },
     colony: { title: 'Колонія', fn: colonyHtml, cls: 'win-wide' }, history: { title: 'Журнал подій', fn: historyHtml, cls: '' }, help: { title: 'Довідка', fn: helpHtml, cls: 'win-wide' }, trade: { title: 'Торгівля', fn: tradeHtml, cls: 'win-wide' }
   };
   UI.addWin = (id, o) => { WINS[id] = o; }; UI.TABS = TABS; UI.keyWins = {}; UI.esc = esc;
@@ -221,7 +222,7 @@
     let html; try { html = w.fn(); } catch (err) { html = '<p>Помилка: ' + esc(err.message) + '</p>'; console.error(err); }
     if (!e) { e = document.createElement('div'); e.id = 'win-' + id; e.className = 'win panel ' + w.cls; e.innerHTML = `<div class="wintitle">${(RW.ICO.win[id] || '') + ' '}${esc(w.title)}<button class="x" data-act="closeWin" data-id="${id}">✕</button></div><div class="winbody" id="wb-${id}"></div>`; $('windows').appendChild(e); }
     const body = $('wb-' + id); if (!body) return;
-    if (cache['win-' + id] !== html) { const sc = body.scrollTop; body.innerHTML = html; body.scrollTop = sc; cache['win-' + id] = html; }
+    if (cache['win-' + id] !== html) { const sc = body.scrollTop; const tree = body.querySelector('.research-scroll'); const tx = tree ? tree.scrollLeft : 0, ty = tree ? tree.scrollTop : 0; body.innerHTML = html; body.scrollTop = sc; const nextTree = body.querySelector('.research-scroll'); if (nextTree) { nextTree.scrollLeft = tx; nextTree.scrollTop = ty; } cache['win-' + id] = html; }
   };
 
   function pawnsC() { return G().pawns.filter(p => p.faction === 'colony'); }
@@ -239,22 +240,23 @@
     return h + '</table>';
   }
   function researchHtml() {
-    const g = G(), rs = g.research; let h = '';
-    const hasBench = g.map.buildings.some(b => b.def.research_bench);
-    h += `<p class="hint">${hasBench ? '' : '⚠ Збудуйте дослідницький стіл (Архітектор → Виробництво). '}Дослідники працюють, коли дослідження обрано, а пріоритет «Дослідження» ввімкнено.</p>`;
-    h += '<div class="rgrid">';
-    for (const id of Object.keys(D.research)) {
-      const r = D.research[id]; const done = rs.done.has(id), can = RW.Events.canResearch(id), cur = rs.current === id; const pr = (rs.progress[id] || 0);
-      const q = rs.queue.indexOf(id);
-      h += `<div class="rcard ${done ? 'done' : ''} ${cur ? 'cur' : ''} ${!can && !done ? 'locked' : ''}"><div class="rt">${esc(r.name)}${done ? ' ✔' : ''}</div><div class="rd">${esc(r.desc)}</div>`;
-      if (r.req.length) h += `<div class="rr">Потрібно: ${r.req.map(x => (rs.done.has(x) ? '✔ ' : '✖ ') + esc(D.research[x].name)).join(', ')}</div>`;
-      if (!done) {
-        h += `<div class="bar"><i style="width:${Math.min(100, pr / r.cost * 100).toFixed(1)}%"></i><span>${Math.floor(pr)} / ${r.cost}</span></div>`;
-        h += `<div class="btnrow">` + (cur ? `<button class="btn sm" data-act="researchCancel" data-id="${id}">Скасувати</button>` : `<button class="btn sm" data-act="researchNow" data-id="${id}" ${can ? '' : 'disabled'}>Досліджувати</button><button class="btn sm" data-act="researchQueue" data-id="${id}">${q >= 0 ? 'У черзі №' + (q + 1) : 'У чергу'}</button>`) + '</div>';
-      }
-      h += '</div>';
-    }
-    return h + '</div>';
+    const g = G(), rs = g.research, ids = Object.keys(D.research), selected = D.research[UI.researchSelected] ? UI.researchSelected : (rs.current || ids[0]);
+    if (!selected) return '<p>Немає доступних досліджень.</p>';
+    const depth = {}, visiting = new Set();
+    function level(id) { if (depth[id] != null) return depth[id]; if (visiting.has(id)) return 0; visiting.add(id); const req = (D.research[id].req || []).filter(k => D.research[k]); const n = req.length ? 1 + Math.max(...req.map(level)) : 0; visiting.delete(id); return depth[id] = n; }
+    const columns = []; for (const id of ids) { const d = level(id); (columns[d] || (columns[d] = [])).push(id); }
+    const pos = {}, cardW = 180, cardH = 58, sx = 228, sy = 76;
+    columns.forEach((col, d) => col && col.forEach((id, row) => { pos[id] = { x: 24 + d * sx, y: 28 + row * sy }; }));
+    const width = 48 + columns.length * sx, height = 48 + Math.max(...columns.map(c => c ? c.length : 0)) * sy;
+    const r = D.research[selected], done = rs.done.has(selected), can = RW.Events.canResearch(selected), cur = rs.current === selected, pr = rs.progress[selected] || 0, q = rs.queue.indexOf(selected);
+    let h = `<div class="research-layout"><aside class="research-info"><div class="research-kicker">ОБРАНА ТЕХНОЛОГІЯ</div><h3>${esc(r.name)}</h3><p>${esc(r.desc || '')}</p><div class="research-meta">${done ? '✓ Досліджено' : cur ? '● Досліджується' : can ? 'Доступно' : '🔒 Потрібні попередні дослідження'}</div>`;
+    if (r.req && r.req.length) h += `<p class="research-req">Потрібно: ${r.req.map(k => `${rs.done.has(k) ? '✓' : '○'} ${esc(D.research[k] ? D.research[k].name : k)}`).join(', ')}</p>`;
+    if (!done) { h += `<div class="bar"><i style="width:${Math.min(100, pr / r.cost * 100).toFixed(1)}%"></i><span>${Math.floor(pr)} / ${r.cost}</span></div><div class="research-actions">` + (cur ? `<button class="btn sm" data-act="researchCancel" data-id="${selected}">Скасувати</button>` : `<button class="btn sm" data-act="researchNow" data-id="${selected}" ${can ? '' : 'disabled'}>Досліджувати</button><button class="btn sm" data-act="researchQueue" data-id="${selected}">${q >= 0 ? 'У черзі №' + (q + 1) : 'У чергу'}</button>`) + '</div>'; }
+    h += `<p class="research-hint">${g.map.buildings.some(b => b.def.research_bench) ? 'Оберіть технологію на схемі.' : 'Побудуйте дослідницький стіл у розділі «Виробництво».'} Для роботи потрібен пріоритет «Дослідження».</p></aside><div class="research-scroll"><div class="research-canvas" style="width:${width}px;height:${height}px"><svg class="research-links" width="${width}" height="${height}" aria-hidden="true">`;
+    for (const id of ids) for (const from of (D.research[id].req || [])) { if (!pos[from]) continue; const a = pos[from], b = pos[id], x1 = a.x + cardW, y1 = a.y + cardH / 2, x2 = b.x, y2 = b.y + cardH / 2, mid = (x1 + x2) / 2; h += `<path class="${rs.done.has(from) ? 'complete' : ''}" d="M${x1} ${y1} H${mid} V${y2} H${x2}"/>`; }
+    h += '</svg>';
+    for (const id of ids) { const t = D.research[id], p = pos[id], finished = rs.done.has(id), active = rs.current === id, available = RW.Events.canResearch(id), queued = rs.queue.indexOf(id), pct = Math.min(100, (rs.progress[id] || 0) / t.cost * 100); h += `<button class="research-node ${finished ? 'done' : active ? 'current' : available ? 'available' : 'locked'} ${selected === id ? 'selected' : ''}" style="left:${p.x}px;top:${p.y}px;width:${cardW}px;height:${cardH}px" data-act="researchSelect" data-id="${id}" title="${esc(t.name)}"><span>${esc(t.name)}</span><small>${finished ? '✓ Завершено' : active ? Math.floor(rs.progress[id] || 0) + ' / ' + t.cost : queued >= 0 ? 'Черга №' + (queued + 1) : t.cost + ' очок'}</small>${active ? `<i style="width:${pct}%"></i>` : ''}</button>`; }
+    return h + '</div></div></div>';
   }
   function schedHtml() {
     const ps = pawnsC(); const B = { sleep: ['Сон', '#3a4a8a'], work: ['Робота', '#4a8a4a'], any: ['Будь-що', '#6a6a6a'], joy: ['Розваги', '#a8884a'] };

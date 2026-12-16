@@ -682,14 +682,28 @@
         case 'beer': x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(16, 26, 8, 2.5, 0, 0, 6.3); x.fill(); x.fillStyle = '#e8b030'; rr(9, 9, 12, 16, 2); x.fill(); x.fillStyle = '#fff6d8'; rr(9, 7, 12, 5, 2); x.fill(); x.strokeStyle = '#d8d8d8'; x.lineWidth = 2; x.beginPath(); x.moveTo(21, 12); x.quadraticCurveTo(26, 12, 26, 17); x.quadraticCurveTo(26, 22, 21, 22); x.stroke(); x.fillStyle = 'rgba(255,255,255,.4)'; x.fillRect(11, 13, 2, 9); break;
         case 'herbal': x.fillStyle = '#c9a77a'; rr(9, 11, 14, 12, 3); x.fill(); x.fillStyle = '#6fc060'; x.fillRect(12, 8, 8, 4); x.fillStyle = '#3a8a38'; x.fillRect(14, 14, 4, 6); break;
         case 'medicine': x.fillStyle = '#f2f2f2'; rr(8, 10, 16, 12, 2); x.fill(); x.fillStyle = '#d33'; x.fillRect(15, 12, 2, 8); x.fillRect(12, 15, 8, 2); break;
-        case 'bow': x.strokeStyle = '#8a5a2a'; x.lineWidth = 2.5; x.beginPath(); x.arc(13, 16, 11, -1.2, 1.2); x.stroke(); x.strokeStyle = '#ddd'; x.lineWidth = 1; x.beginPath(); x.moveTo(18, 6); x.lineTo(18, 26); x.stroke(); break;
-        case 'revolver': x.fillStyle = '#4a4e54'; rr(6, 12, 16, 5, 1); x.fill(); x.fillRect(8, 16, 5, 8); x.fillStyle = '#6a3a1a'; x.fillRect(8, 17, 4, 7); x.fillStyle = '#777'; x.fillRect(18, 10, 4, 3); break;
-        case 'rifle': x.fillStyle = '#3a3e44'; x.fillRect(3, 13, 24, 4); x.fillStyle = '#5a3a1a'; rr(3, 13, 8, 7, 1); x.fill(); x.fillStyle = '#222'; x.fillRect(12, 17, 4, 6); x.fillStyle = '#555'; x.fillRect(22, 11, 6, 3); break;
-        case 'knife': x.fillStyle = '#cdd6de'; x.beginPath(); x.moveTo(16, 6); x.lineTo(21, 18); x.lineTo(16, 20); x.closePath(); x.fill(); x.fillStyle = '#5a3a1a'; x.fillRect(14, 19, 5, 7); break;
-        case 'spear': x.strokeStyle = '#8a6a3a'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(8, 26); x.lineTo(22, 8); x.stroke(); x.fillStyle = '#cfd5da'; x.beginPath(); x.moveTo(24, 5); x.lineTo(26, 12); x.lineTo(19, 10); x.closePath(); x.fill(); break;
-        case 'stone_knife': x.fillStyle = '#9a9a90'; x.beginPath(); x.moveTo(17, 6); x.lineTo(22, 17); x.lineTo(15, 19); x.closePath(); x.fill(); x.fillStyle = '#6a4a2a'; x.fillRect(14, 18, 5, 8); x.strokeStyle = '#c9b48a'; x.lineWidth = 1; x.beginPath(); x.moveTo(14, 20); x.lineTo(19, 20); x.moveTo(14, 23); x.lineTo(19, 23); x.stroke(); break;
+        case 'bow': {
+          x.lineCap='round'; x.strokeStyle='#3e291c';x.lineWidth=3.8;x.beginPath();x.moveTo(10,4);x.quadraticCurveTo(25,15,10,28);x.stroke();x.strokeStyle='#ae7948';x.lineWidth=2;x.beginPath();x.moveTo(10,4);x.quadraticCurveTo(25,15,10,28);x.stroke();x.strokeStyle='#e1d5b8';x.lineWidth=.8;x.beginPath();x.moveTo(10,4);x.lineTo(10,28);x.stroke();x.strokeStyle='#d4b882';x.lineWidth=2.5;x.beginPath();x.moveTo(20,13);x.lineTo(20,19);x.stroke();break;
+        }
+        case 'revolver': {
+          x.fillStyle='#25282c';rr(6,11,19,6,1);x.fill();x.fillRect(8,16,5,9);x.fillStyle='#59616a';rr(12,11,6,6,1);x.fill();x.fillStyle='#84929c';x.fillRect(18,11,7,1.3);x.fillStyle='#755039';rr(8,17,4,7,1);x.fill();x.strokeStyle='#c3a47e';x.lineWidth=.7;x.beginPath();x.moveTo(9,19);x.lineTo(11,18);x.moveTo(9,22);x.lineTo(11,21);x.stroke();x.strokeStyle='#bac3c4';x.beginPath();x.arc(16,14,1.2,0,6.3);x.stroke();break;
+        }
+        case 'rifle': case 'shotgun': case 'sniper': {
+          const wood=def==='shotgun', scoped=def==='sniper';x.fillStyle='#252a2b';x.beginPath();x.moveTo(3,13);x.lineTo(27,13);x.lineTo(29,14);x.lineTo(29,16);x.lineTo(17,17);x.lineTo(16,22);x.lineTo(13,22);x.lineTo(13,17);x.lineTo(8,17);x.lineTo(5,20);x.lineTo(2,20);x.lineTo(4,16);x.closePath();x.fill();
+          x.fillStyle=wood?'#98643e':'#59615b';x.fillRect(4,14,7,2.5);x.fillRect(19,14,5,2);x.fillStyle='#a6aaa0';x.fillRect(19,12.7,8,1);x.fillStyle='#161b1d';x.fillRect(14,17,3,5);
+          if(scoped){x.fillStyle='#333c40';rr(13,9,8,3,1);x.fill();x.fillStyle='#a8b2b1';x.fillRect(14,9,6,0.8);}if(wood){x.fillStyle='#c28c59';x.fillRect(4,14,5,1);}break;
+        }
+        case 'knife': case 'stone_knife': case 'sword': {
+          const stone=def==='stone_knife',sword=def==='sword';x.save();x.translate(16,16);x.rotate(.7);x.fillStyle='#3a2c22';rr(-2,5,4,9,1);x.fill();x.fillStyle='#8b6644';x.fillRect(-1.3,6,1.2,7);x.fillStyle='#aaa69b';x.fillRect(-4,4,8,1.5);x.fillStyle=stone?'#979a8b':'#bcc9cc';x.beginPath();x.moveTo(-3,4);x.lineTo(-2,sword?-11:-8);x.lineTo(0,sword?-14:-11);x.lineTo(3,4);x.closePath();x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.moveTo(0,sword?-13:-10);x.lineTo(2,3);x.lineTo(0,3);x.closePath();x.fill();if(stone){x.strokeStyle='#64685f';x.lineWidth=.6;x.beginPath();x.moveTo(-2,-5);x.lineTo(1,-2);x.lineTo(-1,1);x.stroke();}x.restore();break;
+        }
+        case 'spear': {
+          x.lineCap='round';x.strokeStyle='#3d2b20';x.lineWidth=3.4;x.beginPath();x.moveTo(6,27);x.lineTo(23,8);x.stroke();x.strokeStyle='#b48b56';x.lineWidth=1.7;x.stroke();x.fillStyle='#b9c4bf';x.beginPath();x.moveTo(26,4);x.lineTo(25,12);x.lineTo(20,10);x.closePath();x.fill();x.fillStyle='#edf1df';x.beginPath();x.moveTo(26,4);x.lineTo(23,10);x.lineTo(21,10);x.closePath();x.fill();x.strokeStyle='#e4d3a6';x.lineWidth=.8;x.beginPath();x.moveTo(19,11);x.lineTo(23,14);x.moveTo(17.5,13);x.lineTo(21.5,16);x.stroke();break;
+        }
+        case 'mace': {
+          x.lineCap='round';x.strokeStyle='#403024';x.lineWidth=3.4;x.beginPath();x.moveTo(7,26);x.lineTo(21,11);x.stroke();x.strokeStyle='#a8865d';x.lineWidth=1.3;x.stroke();x.fillStyle='#454d50';x.beginPath();x.arc(23,9,5,0,6.3);x.fill();x.fillStyle='#a7b0ae';x.beginPath();x.moveTo(21,4);x.lineTo(23,3);x.lineTo(25,9);x.lineTo(22,13);x.lineTo(20,10);x.closePath();x.fill();break;
+        }
         case 'crystal': x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(16, 25, 9, 2.5, 0, 0, 6.3); x.fill(); x.fillStyle = '#7a56e8'; x.beginPath(); x.moveTo(16, 4); x.lineTo(23, 13); x.lineTo(19, 25); x.lineTo(11, 25); x.lineTo(8, 13); x.closePath(); x.fill(); x.fillStyle = '#b79cff'; x.beginPath(); x.moveTo(16, 4); x.lineTo(8, 13); x.lineTo(11, 25); x.lineTo(16, 20); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(14, 8, 2, 5); break;
-        case 'club': x.fillStyle = '#7a5230'; x.beginPath(); x.moveTo(12, 24); x.lineTo(16, 8); x.lineTo(21, 9); x.lineTo(16, 24); x.closePath(); x.fill(); x.fillStyle = '#9a6a3a'; x.beginPath(); x.ellipse(18, 9, 4, 3, 0.3, 0, 6.3); x.fill(); break;
+        case 'club': x.save();x.translate(16,16);x.rotate(.7);x.fillStyle='#493120';x.beginPath();x.moveTo(-2,13);x.lineTo(-4,-9);x.quadraticCurveTo(0,-14,4,-9);x.lineTo(2,13);x.closePath();x.fill();x.fillStyle='#a6794a';x.beginPath();x.moveTo(-2,-9);x.quadraticCurveTo(0,-12,2,-9);x.lineTo(1,5);x.lineTo(-1,5);x.closePath();x.fill();x.strokeStyle='#dbc69c';x.lineWidth=.7;for(let q=7;q<12;q+=2){x.beginPath();x.moveTo(-2,q);x.lineTo(2,q-1);x.stroke();}x.restore();break;
         case 'parka': x.fillStyle = '#4a6aa8'; rr(8, 7, 16, 16, 3); x.fill(); x.fillStyle = '#3a5088'; x.fillRect(4, 8, 5, 11); x.fillRect(23, 8, 5, 11); x.fillStyle = '#d8d8d8'; x.fillRect(12, 6, 8, 3); x.fillStyle = '#2a3a5a'; x.fillRect(15, 9, 2, 13); break;
         case 'flak_vest': x.fillStyle = '#5a6a4a'; rr(8, 7, 16, 16, 2); x.fill(); x.fillStyle = '#3e4a34'; x.fillRect(10, 11, 12, 3); x.fillRect(10, 16, 12, 3); x.fillStyle = '#222'; x.fillRect(15, 7, 2, 16); break;
         case 'tribal_wear': x.fillStyle = '#8a6a3a'; rr(8, 7, 16, 16, 3); x.fill(); x.fillStyle = '#6a4a22'; x.fillRect(8, 15, 16, 2); x.fillRect(12, 19, 8, 2); break;
@@ -918,11 +932,13 @@
       const id = p.equip.weapon;
       if (id === 'bow') { ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(2, 0, 6.5, -1.2, 1.2); ctx.stroke(); ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(4.2, -5.6); ctx.lineTo(4.2, 5.6); ctx.stroke(); }
       else if (id === 'revolver') { ctx.fillStyle = '#3a3e44'; ctx.fillRect(0, -1, 6, 2); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(-1, 0, 2.5, 3); }
-      else if (id === 'rifle') { ctx.fillStyle = '#2e3238'; ctx.fillRect(-2, -1.2, 11, 2.4); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(-2, -1.4, 4, 3); }
+      else if (id === 'rifle' || id === 'shotgun' || id === 'sniper') { ctx.fillStyle = '#242a2c'; ctx.fillRect(-3, -1.3, id === 'sniper' ? 14 : 12, 2.6); ctx.fillStyle = id === 'shotgun' ? '#a67548' : '#65716d'; ctx.fillRect(-3, -1, 4, 2); ctx.fillStyle = '#aeb6b0'; ctx.fillRect(4, -1.3, 5, 0.6); ctx.fillStyle = '#242728'; ctx.fillRect(1, 1, 2, 3); if (id === 'sniper') { ctx.fillStyle = '#647576'; ctx.fillRect(1, -2.8, 4, 1.2); } }
       else if (id === 'knife') { ctx.fillStyle = '#cdd6de'; ctx.fillRect(0, -0.6, 5, 1.2); ctx.fillStyle = '#4a2a10'; ctx.fillRect(-2, -0.8, 2.4, 1.6); }
       else if (id === 'spear') { ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(10, 0); ctx.stroke(); ctx.fillStyle = '#d6dce0'; ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(9, -1.6); ctx.lineTo(9, 1.6); ctx.closePath(); ctx.fill(); }
       else if (id === 'stone_knife') { ctx.fillStyle = '#9a9a90'; ctx.fillRect(0, -0.8, 4.5, 1.6); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(-2, -0.8, 2.4, 1.6); }
       else if (id === 'club') { ctx.fillStyle = '#7a5230'; ctx.fillRect(0, -1.2, 7, 2.4); ctx.beginPath(); ctx.arc(7.5, 0, 2.3, 0, 6.3); ctx.fill(); }
+      else if (id === 'sword') { ctx.fillStyle='#b6c5c7';ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(9,-1);ctx.lineTo(12,0);ctx.lineTo(9,1);ctx.lineTo(0,1);ctx.closePath();ctx.fill();ctx.fillStyle='#edf1e4';ctx.fillRect(0,-1,8,.5);ctx.fillStyle='#745239';ctx.fillRect(-3,-.8,3,1.6);ctx.fillStyle='#a7a7a1';ctx.fillRect(-.5,-2,1,4); }
+      else if (id === 'mace') { ctx.fillStyle='#805e3d';ctx.fillRect(-3,-.7,10,1.4);ctx.fillStyle='#798889';ctx.beginPath();ctx.arc(8,0,2.5,0,6.3);ctx.fill();ctx.fillStyle='#d2d9cf';ctx.fillRect(7,-2,1,3); }
       ctx.restore();
     }
     if (p.carry && !lying) { const ic = GFX.itemIcon(p.carry.def); ctx.drawImage(ic, -7, -3, 15, 15); }
