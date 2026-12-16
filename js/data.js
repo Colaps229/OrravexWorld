@@ -364,6 +364,32 @@
     starflight: { name: 'Міжзоряний політ', cost: 3600, req: ['solar', 'rifles', 'machining'], desc: 'Двигун корабля — шлях додому.' }
   };
 
+  // Піддослідження розвивають наявні гілки і дають постійні бонуси колонії.
+  D.researchBranches = {
+    construction: { name: 'Будівництво', root: 'stonecutting', effect: 'швидкість будівництва', levels: ['Основи будівельної справи', 'Будівельна механізація', 'Модульне будівництво'] },
+    mining: { name: 'Видобуток', root: 'stonecutting', effect: 'швидкість видобутку', levels: ['Шахтарські інструменти', 'Розробка пластів', 'Промисловий видобуток'] },
+    plants: { name: 'Землеробство', root: 'agriculture', effect: 'швидкість посіву та збирання', levels: ['Польові інструменти', 'Організація полів', 'Механізація землеробства'] },
+    cooking: { name: 'Кулінарія', root: 'agriculture', effect: 'швидкість приготування та засолювання', levels: ['Кухонна справа', 'Підготовка продуктів', 'Колоніальна кухня'] },
+    crafting: { name: 'Виробництво', root: 'machining', effect: 'швидкість виготовлення предметів', levels: ['Точні інструменти', 'Виробничі процеси', 'Промислове виробництво'] },
+    medicine: { name: 'Медицина', root: 'medicine', effect: 'швидкість лікування', levels: ['Медичні інструменти', 'Польова хірургія', 'Клінічні процедури'] },
+    research: { name: 'Наука', root: 'electricity', effect: 'швидкість досліджень', levels: ['Лабораторні методи', 'Аналіз даних', 'Автоматизація досліджень'] },
+    move: { name: 'Логістика', root: 'metalwork', effect: 'швидкість руху колоністів', levels: ['Перенесення вантажів', 'Транспортне спорядження', 'Колоніальна логістика'] }
+  };
+  D.researchUpgrades = {};
+  for (const [branch, info] of Object.entries(D.researchBranches)) {
+    const ids = D.researchUpgrades[branch] = [];
+    info.levels.forEach((name, i) => {
+      const id = 'upgrade_' + branch + '_' + (i + 1), bonus = [10, 12, 15][i];
+      D.research[id] = { name, cost: [280, 600, 1100][i], req: [i ? ids[i - 1] : info.root], branch, desc: '+' + bonus + '% до ' + info.effect + '. Бонус діє на всіх колоністів і додається до інших рівнів цієї гілки.' };
+      ids.push(id);
+    });
+  }
+  D.researchMultiplier = function (branch) {
+    const done = RW.G && RW.G.research && RW.G.research.done, ids = D.researchUpgrades[branch];
+    if (!done || !ids) return 1;
+    return 1 + (done.has(ids[0]) ? 0.10 : 0) + (done.has(ids[1]) ? 0.12 : 0) + (done.has(ids[2]) ? 0.15 : 0);
+  };
+
   // ---- Біоми ----
   D.biomes = {
     temperate: {

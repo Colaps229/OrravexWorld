@@ -52,6 +52,7 @@
     }
     workSpeed(sk) {
       let v = (sk ? this.skillFactor(sk) : 1) * this.cap.manip * this.cap.cons * this.tmul('work');
+      if (this.isColonist && sk && D.researchMultiplier) v *= D.researchMultiplier(sk);
       if (this.mood < 20) v *= 0.85;
       return Math.max(0.05, v);
     }
@@ -63,6 +64,7 @@
     }
     moveSpeed() {
       let s = 0.105 * this.cap.move * this.tmul('move');
+      if (this.isColonist && D.researchMultiplier) s *= D.researchMultiplier('move');
       if (this.carry && this.carry.n > 30) s *= 0.9;
       return s;
     }
