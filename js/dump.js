@@ -13,12 +13,12 @@
       super(t, id);
       if (t === 'dump') { for (const k in this.filter) this.filter[k] = false; this.corpse = true; this.spoiled = true; this.name = ''; }
     }
-    accepts(def) { if (this.type !== 'dump') return super.accepts(def); return this.filter[def] === true && D.items[def].cat !== 'corpse'; }
+    accepts(def) { if (this.type !== 'dump') return super.accepts(def); return def !== 'meat' && this.filter[def] === true && D.items[def].cat !== 'corpse'; }
   }
   RW.Zone = DZ;
 
   const isSpoiled = it => it.def === 'spoiled_food';
-  const wants = (z, it) => { const d = D.items[it.def]; if (!d) return false; if (d.cat === 'corpse') return z.corpse !== false; if (z.spoiled !== false && isSpoiled(it)) return true; return z.filter[it.def] === true; };
+  const wants = (z, it) => { const d = D.items[it.def]; if (!d || it.def === 'meat') return false; if (d.cat === 'corpse') return z.corpse !== false; if (z.spoiled !== false && isSpoiled(it)) return true; return z.filter[it.def] === true; };
 
   // дорожчий шлях по смітнику — колоністи його оминають
   const uc = RW.GameMap.prototype.updateCost;
@@ -64,6 +64,7 @@
   }
   AI.RUN.dump = function (p, j) {
     const g = G(), map = g.map, it = j.item;
+    if ((j.stage === 0 && it && it.def === 'meat') || (j.stage > 0 && j.def === 'meat')) return 'fail';
     if (j.stage === 0) {
       if (!it || it.dead) return 'fail';
       const r = AI.moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { it.bad = g.tick + 900; return 'fail'; }
@@ -93,12 +94,12 @@
   UI.dumpPanel = function (z) {
     const esc = UI.esc;
     let h = `<p><input class="zname" data-chg="zoneName" value="${esc(z.name || '')}" placeholder="Назва…" maxlength="24"></p>`;
-    h += `<p class="sub">Колоністи зносять сюди відмічене нижче й без потреби не заходять у цю зону.</p>`;
+    h += `<p class="sub">Колоністи зносять сюди відмічене нижче. Свіже сире м’ясо зберігається на складі; після псування стає зіпсованою їжею.</p>`;
     h += `<p><label><input type="checkbox" data-chg="dumpCorpse" ${z.corpse !== false ? 'checked' : ''}> 💀 Трупи (якщо немає вільної могили)</label></p>`;
     h += `<p><label><input type="checkbox" data-chg="dumpSpoiled" ${z.spoiled !== false ? 'checked' : ''}> 🤢 Зіпсована їжа</label></p>`;
     h += `<div class="presets"><span class="sub">Інші предмети, які зносити сюди:</span></div>`;
     for (const cat of Object.keys(D.itemCats)) {
-      if (cat === 'corpse') continue; const items = Object.keys(D.items).filter(k => D.items[k].cat === cat); if (!items.length) continue;
+      if (cat === 'corpse') continue; const items = Object.keys(D.items).filter(k => k !== 'meat' && D.items[k].cat === cat); if (!items.length) continue;
       h += `<div class="fcat"><b>${D.itemCats[cat]}</b><div>${items.map(k => `<label class="fit"><input type="checkbox" data-chg="zoneFilterItem" data-id="${k}" ${z.filter[k] === true ? 'checked' : ''}> ${D.items[k].name}</label>`).join('')}</div></div>`;
     }
     return h;

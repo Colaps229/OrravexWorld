@@ -64,7 +64,7 @@
     for (let i = 0; i < m.n; i++) m.updateCost(i);
     for (const it of o.items) { const x = { id: U.nextId(), def: it.def, n: it.n, i: it.i, forbid: it.forbid, age: it.age, dumpAge: it.dumpAge || 0, res: null, data: it.data }; m._putStack(x, it.i); }
     const byId = {};
-    for (const bd of o.blds) { const b = m.addBuilding(bd.key, bd.x, bd.y, bd.rot); if (!b) continue; b.id = bd.id; b.hp = bd.hp; b.fuel = bd.fuel; b.owner = bd.owner; b.on = bd.on; b.bills = bd.bills || []; b.buf = bd.buf || {}; b.charge = bd.charge; b.occupant = bd.occupant; b.decon = bd.decon; b.age = bd.age || 0; if (bd.own) b.own = 1; byId[b.id] = b; }
+    for (const bd of o.blds) { const b = m.addBuilding(bd.key, bd.x, bd.y, bd.rot); if (!b) continue; b.id = bd.id; b.hp = bd.hp; b.fuel = bd.fuel; b.owner = bd.owner; b.on = bd.on; b.bills = (bd.bills || []).filter(bill => !(bill.mode === 'count' && bill.left <= 0 && bill.done > 0)); b.buf = bd.buf || {}; b.charge = bd.charge; b.occupant = bd.occupant; b.decon = bd.decon; b.age = bd.age || 0; if (bd.own) b.own = 1; byId[b.id] = b; }
     for (const bp of o.bps) { const b = m.addBlueprint(bp.def, bp.x, bp.y, bp.rot); b.have = bp.have; b.work = bp.work; }
     for (const zd of o.zones) { const z = new RW.Zone(zd.type); z.filter = zd.filter; z.crop = zd.crop; z.sow = zd.sow; z.priority = zd.pv === 2 ? zd.priority : [1, 2, 3][zd.priority == null ? 1 : zd.priority]; z.name = zd.name || ''; z.fert = zd.fert; z.cull = zd.cull; z.corpse = zd.corpse; z.spoiled = zd.spoiled; for (const i of zd.cells) { z.cells.add(i); m.zoneAt[i] = z; } m.zones.push(z); }
     m.desig = new Map(o.desig); m.decals = o.decals || [];

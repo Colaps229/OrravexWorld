@@ -383,7 +383,7 @@
           if (it.forbid || it.res || it.dead) continue;
           const d0 = D.items[it.def];
           if (d0.cat === 'corpse' || d0.cat === 'waste') continue;
-          const z0 = map.zoneAt[i]; if (z0 && z0.type === 'dump') continue; if ((it.bad || 0) > g.tick) continue;
+          const z0 = map.zoneAt[i]; if (z0 && z0.type === 'dump' && it.def !== 'meat') continue; if ((it.bad || 0) > g.tick) continue;
           let pz = zones; if (z0 && z0.type === 'stock' && z0.accepts(it.def)) { pz = zones.filter(z => (z.priority || 0) >= (z0.priority || 0)); if (!pz.length) continue; }
           if (map.bp[i] && false) continue;
           const x = i % map.w, y = (i / map.w) | 0; const d0m = manh(p.tx, p.ty, x, y);
@@ -998,7 +998,10 @@
       const spotOut = workSpot(p, b.x, b.y, b.w, b.h) || [p.tx, p.ty];
       const out = r.out; let n = r.n;
       map.addItem(out, n, spotOut[0], spotOut[1]);
-      if (bill.mode === 'count') bill.left--;
+      if (bill.mode === 'count') {
+        bill.left--;
+        if (bill.left <= 0) { const index = b.bills.indexOf(bill); if (index >= 0) b.bills.splice(index, 1); }
+      }
       bill.done = (bill.done || 0) + 1; g.stats.crafted++;
       b.working = false; p.workBench = null;
       return DONE;
