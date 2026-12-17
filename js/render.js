@@ -629,7 +629,7 @@
     if (RW.Life && p.isColonist) RW.Life.auraUnder(c, p, px, py, R.time);
     const ks = (p.faction === 'colony' && p.age < 13) ? 0.76 : 1; // діти менші
     GFX.drawPawn(c, p, px, py + (1 - ks) * 9, ks, { time: R.time, aimAngle: aim });
-    if ((p.sleeping || p.inBed) && !p.dead && !p.carriedBy) { const bb = g.map.bld[Math.floor(p.y) * g.map.w + Math.floor(p.x)]; if (bb && bb.def.bed && bb.key !== 'sleeping_spot') { c.save(); c.fillStyle = bb.key === 'bed' ? '#78906d' : '#718c88'; c.beginPath(); c.roundRect ? c.roundRect(px - 3, py - 11, 14, 22, 3) : c.rect(px - 3, py - 11, 14, 22); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(px - 3, py - 11, 3, 22); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.8; c.stroke(); c.restore(); } }
+    if ((p.sleeping || p.inBed) && !p.dead && !p.carriedBy) { const bb = g.map.bld[Math.floor(p.y) * g.map.w + Math.floor(p.x)]; if (bb && bb.def.bed && bb.key !== 'sleeping_spot') { const breath = Math.sin(R.time * 0.06 + p.id) * 0.4; c.save(); c.fillStyle = bb.key === 'bed' ? '#78906d' : '#718c88'; c.beginPath(); c.roundRect ? c.roundRect(px - 4, py - 7 + breath, 13, 15, 2) : c.rect(px - 4, py - 7 + breath, 13, 15); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(px - 3, py - 6 + breath, 2, 13); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.8; c.stroke(); c.restore(); } }
     if (p.drafted && p.aim > 0 && RW.Combat && R.cam.zoom > 0.65) {
       const w = RW.Combat.weaponOf(p);
       if (w.kind === 'ranged' && w.warmup) { const f = Math.min(1, p.aim / (w.warmup * p.tmul('warmup'))); c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(px - 10, py - 23, 20, 3); c.fillStyle = '#edc56b'; c.fillRect(px - 10, py - 23, 20 * f, 3); }

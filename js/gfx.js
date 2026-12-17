@@ -808,13 +808,14 @@
     ctx.save(); ctx.translate(px, py); ctx.scale(s, s);
     const face = p.face || 0; const moving = p.moving && !p.downed && !p.sleeping; const ph = p.phase || 0;
     const bw = (D.bodyTypes.find(b => b.id === look.body) || D.bodyTypes[1]).w * (p.gender === 'f' ? 0.84 : p.gender === 'm' ? 1.1 : 1);
-    const lying = p.downed || p.sleeping || p.dead;
+    const lying = p.downed || p.sleeping || p.inBed || p.dead;
     // тінь
     { const sx = lying ? 11 : 8.5 * bw, sy = lying ? 5 : 3.8; ctx.save(); ctx.translate(1.5, 6.5); ctx.scale(1, sy / sx); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sx); sg.addColorStop(0, 'rgba(0,0,0,0.42)'); sg.addColorStop(0.65, 'rgba(0,0,0,0.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sx, 0, 6.3); ctx.fill(); ctx.restore(); }
     if (lying) {
-      const onBed = !p.dead && (p.sleeping || p.inBed);
+      const onBed = !p.dead && !!p.bedDef && (p.sleeping || p.inBed);
       ctx.rotate(p.bedRot != null && p.sleeping ? p.bedRot : onBed ? -Math.PI / 2 : Math.PI / 2 * (p.id % 2 ? 1 : -1));
       ctx.translate(0, onBed ? 1.5 : -2);
+      if (!p.dead && (p.sleeping || p.inBed)) ctx.translate(0, Math.sin((o.time || 0) * 0.06 + p.id) * 0.32);
     }
     const bob = moving ? Math.sin(ph * 2) * 0.9 : 0;
     const swing = moving ? Math.sin(ph * 2) * 3.6 : 0;
@@ -947,7 +948,7 @@
       else if (id === 'mace') { ctx.fillStyle='#805e3d';ctx.fillRect(-3,-.7,10,1.4);ctx.fillStyle='#798889';ctx.beginPath();ctx.arc(8,0,2.5,0,6.3);ctx.fill();ctx.fillStyle='#d2d9cf';ctx.fillRect(7,-2,1,3); }
       ctx.restore();
     }
-    if (p.carry && !lying) { const ic = GFX.itemIcon(p.carry.def); ctx.drawImage(ic, -7, -3, 15, 15); }
+    if (p.carry && !lying) { const ic = GFX.itemIcon(p.carry.def), eating = p.job && p.job.type === 'eat' && p.job.stage === 2; if (eating) { const bite = (1 + Math.sin((o.time || 0) * 0.23)) * 0.5; ctx.drawImage(ic, -4.5 + bite * 1.5, -5.5 - bite * 2.5, 8, 8); ctx.fillStyle = look.skin; ctx.beginPath(); ctx.arc(2 + bite, -1.5 - bite * 2, 1.1, 0, 6.3); ctx.fill(); } else ctx.drawImage(ic, -7, -3, 15, 15); }
     ctx.restore();
   };
 

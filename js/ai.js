@@ -109,7 +109,7 @@
     for (const b of map.buildings) {
       if (!isBedBuilding(b) || b.prison) continue;
       if (b.res != null && b.res !== p.id) continue;
-      if (b.owner != null && b.owner !== p.id && !patient) continue;
+      if (b.owner != null && b.owner !== p.id) continue;
       if (b.def.bed.med && !patient) continue;
       if (!reachTile(p, b.y * map.w + b.x)) continue;
       let sc = -manh(p.tx, p.ty, b.x, b.y) * 0.5 + b.def.bed.q * 10;
@@ -119,7 +119,7 @@
     }
     return best;
   }
-  function bedWanted(p) { return p.ill.some(i => !D.illnesses[i.id].env && i.sev > 0.22) || p.pain > 0.3 || p.blood < 0.72 || p.injuries.some(i => i.amt > 10 && i.type !== 'missing'); }
+  function bedWanted(p) { return p.ill.some(i => D.illnesses[i.id] && !D.illnesses[i.id].env && i.sev > 0.03) || p.pain > 0.1 || p.blood < 0.9 || p.injuries.some(i => i.amt > 0.75 && i.type !== 'missing' && !i.perm); }
 
   // ------------------------------------------------------------
   //  Їжа
@@ -134,6 +134,7 @@
       if (a && b) return manh(p.tx, p.ty, a.i % map.w, (a.i / map.w) | 0) <= manh(p.tx, p.ty, b.i % map.w, (b.i / map.w) | 0) + 12 ? a : b;
       return a || b;
     }
+    it = pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'meal'), null); if (it) return it;
     // без обідів — сира їжа (вже голодний)
     if (forceRaw || p.needs.food < 0.28) {
       return pickItem(p, ['rice', 'potato', 'corn', 'berries', 'meat'], null);
@@ -168,22 +169,21 @@
   function patientNeeds(pt) {
     if (pt.dead) return null;
     let sev = 0;
-    for (const i of pt.injuries) { if (i.type === 'missing') continue; if (!i.tended && (i.bleed > 0.00004 || i.amt > 5)) sev = Math.max(sev, 0.5 + Math.min(0.5, i.bleed * 4000)); }
-    for (const il of pt.ill) { const d = D.illnesses[il.id]; if (d.env) continue; if (il.tendLeft <= 0 && il.sev > 0.18) sev = Math.max(sev, 0.4 + il.sev * 0.6); }
+    for (const i of pt.injuries) { if (i.type === 'missing' || i.perm) continue; if (!i.tended && (i.bleed > 0.00004 || i.amt > 0.75)) sev = Math.max(sev, 0.5 + Math.min(0.5, i.bleed * 4000)); }
+    for (const il of pt.ill) { const d = D.illnesses[il.id]; if (!d || d.env) continue; if ((il.tendLeft || 0) <= 0 && il.sev > 0.03) sev = Math.max(sev, 0.4 + il.sev * 0.6); }
     return sev > 0 ? sev : null;
   }
   GIVERS.doctor = function (p) {
     const g = G(); let best = null, bs = -1;
     for (const pt of g.pawns) {
-      if (pt === p || !pt.isColonist || pt.res && pt.res !== p.id) continue;
-      if (pt.faction !== 'colony') continue;
+      if (pt === p || (pt.faction !== 'colony' && pt.faction !== 'prisoner') || pt.res && pt.res !== p.id || pt.carriedBy) continue;
       const sev = patientNeeds(pt); if (sev == null) continue;
       if (!reachTile(p, pt.ty * g.map.w + pt.tx) && !g.map.reachable(p.tx, p.ty, pt.tx, pt.ty, true)) continue;
       const sc = sev * 20 - manh(p.tx, p.ty, pt.tx, pt.ty) * 0.2; if (sc > bs) { bs = sc; best = pt; }
     }
     if (best) {
       // Якщо без свідомості і не в ліжку — спершу відносимо
-      if (best.downed && !best.inBed && !best.carriedBy) {
+      if (best.faction === 'colony' && best.downed && !best.inBed && !best.carriedBy) {
         const bed = findBed(best, true);
         if (bed) { reserve(p, best); reserve(p, bed); return { type: 'rescue', who: best, bed }; }
       }
@@ -716,7 +716,7 @@
   };
   RUN.feed = function (p, j) {
     const g = G(), map = g.map; const it = j.item, pt = j.who;
-    if (!pt || pt.dead || !it || it.dead) { if (pt) pt.feedRes = null; return FAIL; }
+    if (!pt || pt.dead || (j.stage === 0 && (!it || it.dead || it.forbid))) { if (pt) pt.feedRes = null; return FAIL; }
     if (j.stage === 0) {
       const r = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') { pt.feedRes = null; return FAIL; }
       if (r === 'arrived') { const def = it.def; const n = D.items[def].cat === 'meal' ? 1 : Math.min(it.n, 6); const got = map.takeItem(it, n); giveCarry(p, def, got); j.stage = 1; resetMove(p); }
@@ -1042,7 +1042,7 @@
     const sev = patientNeeds(pt); if (sev == null && j.stage < 2) return DONE;
     if (j.stage === 0) {
       // шукаємо ліки
-      if (sev > 0.5) { const m = pickItem(p, ['medicine', 'herbal'], null, 40); if (m) { reserve(p, m); j.item = m; j.stage = 1; resetMove(p); return; } }
+      if (sev > 0) { const m = pickItem(p, ['medicine', 'herbal'], null, 40); if (m) { reserve(p, m); j.item = m; j.stage = 1; resetMove(p); return; } }
       j.stage = 2; return;
     }
     if (j.stage === 1) {
@@ -1062,6 +1062,7 @@
       const q = U.clamp((0.25 + 0.065 * p.skillLvl('medicine')) * (0.4 + pot * 0.8) + (pt.bedDef && pt.bedDef.med ? 0.1 : 0), 0.05, 1);
       for (const i of pt.injuries) { if (i.type === 'missing' || i.tended > 0) continue; i.tended = q; i.bleed *= (1 - 0.88 * q); }
       for (const il of pt.ill) { const d = D.illnesses[il.id]; if (d.env) continue; il.tend = q; il.tendLeft = 7000; }
+      if (pt.faction === 'prisoner' && pt.prisoner) pt.prisoner.care = U.clamp((pt.prisoner.care || 0) + 0.12 + q * 0.18, 0, 1);
       pt.updateCap(); pt.addLog('Отримав лікування від ' + U.shortName(p) + ' (якість ' + Math.round(q * 100) + '%)');
       if (RW.R) RW.R.fx.text(pt.x, pt.y - 0.9, '✚', '#7f7');
       return DONE;

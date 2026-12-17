@@ -18,21 +18,29 @@
   const st = p => p.prisoner;
   const prisoners = () => G().pawns.filter(p => p.faction === 'prisoner' && !p.dead);
   P.prisonBeds = () => G().map.buildings.filter(b => b.prison && !b.dead && b.def.bed);
-  P.freeBed = (forWho) => { const used = new Set(prisoners().map(p => st(p) && st(p).bed).filter(Boolean)); for (const b of P.prisonBeds()) { if (used.has(b)) continue; if (b.res && forWho && b.res !== forWho.id) continue; return b; } return null; };
+  P.freeBed = (forWho) => { const used = new Set(prisoners().map(p => st(p) && st(p).bed).filter(Boolean)); for (const b of P.prisonBeds()) { if (used.has(b)) continue; if (b.res && (!forWho || b.res !== forWho.id)) continue; return b; } return null; };
   if (!G) return;
   // ---------- Ліжка: колоністи не займають в'язничні ----------
   // (патч у ai.js: findBed пропускає b.prison)
   // ---------- Захоплення ----------
   P.capture = (e, bed) => {
     const g = G(); e.faction = 'prisoner'; e.capture = false; e.fleeing = false; e.target = null; e.combatTarget = null;
-    e.prisoner = { mode: 'recruit', res: U.clamp(0.45 + Math.random() * 0.55 + (e.has && e.has('kind') ? -0.1 : 0) , 0.3, 1.1), unrest: 0.1, cd: g.tick + 300, since: g.tick, bed: bed, hold: 0 };
+    e.prisoner = { mode: 'hold', res: U.clamp(0.45 + Math.random() * 0.55 + (e.has && e.has('kind') ? -0.1 : 0) , 0.3, 1.1), unrest: 0.1, care: 0, cd: g.tick + 300, since: g.tick, bed: bed, hold: 0 };
     for (const r of g.raids) { const k = r.members.indexOf(e.id); if (k >= 0) r.members.splice(k, 1); }
     // роззброєння
     const eq = e.equip; if (eq.weapon) { if (RW.Quality && eq.wq != null) RW.Quality.pend.push({ def: eq.weapon, q: eq.wq }); g.map.addItem(eq.weapon, 1, bed ? bed.x + 1 : e.tx, bed ? bed.y : e.ty); eq.weapon = null; eq.wq = null; RW.Quality && (RW.Quality.pend.length = 0); }
     e.drafted = false; e.job = null; e.work = {}; e.disabled = [];
-    RW.UI && RW.UI.letter('Ворога схоплено', U.fullName(e) + ' тепер ваш в\'язень. Утримуйте його в ліжку для в\'язнів, годуйте й розмовляйте — можливо, він приєднається до колонії. Налаштування: вкладка «В\'язні» (J).', 'info', e);
+    RW.UI && RW.UI.letter('Ворога схоплено', U.fullName(e) + ' тепер ваш в\'язень. Лікуйте та годуйте його; після одужання оберіть «Вербувати» в його панелі або вкладці «В\'язні».', 'info', e);
     RW.FX2 && RW.FX2.burst('sparkle', e.x, e.y - 0.3, 10, { c: '#ffb050' }); RW.A && RW.A.sfx('click');
   };
+  P.healthy = p => !p.downed && !AI.bedWanted(p);
+  P.conditions = p => {
+    const s = st(p), g = G(), map = g.map; if (!s || !s.bed || s.bed.dead) return 0;
+    const i = s.bed.y * map.w + s.bed.x, room = map.room[i], r = room >= 0 && map.rooms[room];
+    const temp = map.tempAt(i, g.outTemp), comfort = temp >= 12 && temp <= 28 ? 0.2 : temp >= 3 && temp <= 34 ? 0.08 : 0;
+    return U.clamp(0.15 + (r ? 0.22 : 0) + (map.isRoofed(i) ? 0.12 : 0) + comfort + (r ? U.clamp((r.beautyAvg || 0) * 0.05, 0, 0.12) : 0) + U.clamp(p.needs.food, 0, 1) * 0.19, 0, 1);
+  };
+  P.chance = (pr, warden) => { const s = st(pr); if (!s || !P.healthy(pr)) return 0; const social = warden ? warden.skillLvl('social') : 6, opinion = warden && pr.opinion ? (pr.opinion[warden.id] || 0) : 0; return U.clamp(0.08 + social * 0.018 + P.conditions(pr) * 0.24 + (s.care || 0) * 0.22 + opinion * 0.0015 - Math.max(0, s.res) * 0.22 - s.unrest * 0.15, 0.03, 0.85); };
   P.recruit = (p, by) => {
     const g = G(); p.faction = 'colony'; p.prisoner = null; p.fleeing = false; p.escaped = false; p.work = {}; D.workTypes.forEach(w => p.work[w.id] = 3); if (p.disabled) for (const wt of p.disabled) p.work[wt] = 0;
     p.title = 'Колоніст'; p.thoughts = []; p.addThought('recruited_here'); p.noViolence = false; p.needs.food = Math.max(p.needs.food, 0.6);
@@ -52,6 +60,8 @@
       const r = AI.moveTo(p, s.exit[0], s.exit[1]); if (r === 'arrived' || r === 'fail') { if (s.sold) { } C.removePawn(p, 'пішов'); RW.UI && RW.UI.log((s.sold ? 'Продано в\'язня ' : 'Відпущено в\'язня ') + U.shortName(p)); } return; }
     if (s.hold > g.tick) { p.moving = false; return; }
     if (s.bed && (s.bed.dead || !s.bed.prison)) s.bed = null; if (!s.bed) { s.bed = P.freeBed(); }
+    if (s.bed && AI.bedWanted(p)) { const r = AI.moveTo(p, s.bed.x, s.bed.y); if (r === 'arrived') { p.x = s.bed.x + 0.5; p.y = s.bed.y + 0.5; p.inBed = true; p.bedDef = s.bed.def.bed; p.moving = false; } return; }
+    if (p.inBed) { p.inBed = false; p.bedDef = null; }
     const hr = D.hour(g.tick); const night = hr >= 22 || hr < 6;
     if (p.sleeping) {
       if (s.bed) { p.x = s.bed.x + 0.5; p.y = s.bed.y + 0.5; } p.needs.rest = Math.min(1, p.needs.rest + 0.0003 * (s.bed ? s.bed.def.bed.rest : 0.65));
@@ -90,13 +100,12 @@
   AI.GIVERS.warden = function (p) {
     const g = G();
     // захоплення
-    const bed = P.freeBed();
-    if (bed) for (const e of g.pawns) { if (e.faction !== 'enemy' || !e.downed || e.dead || e.carriedBy || (e.res && e.res !== p.id) || !e.capture) continue; if (!reach(p, e)) continue; AI.reserve(p, e); return { type: 'capture', who: e, bed, stage: 0 }; }
+    const bed = P.freeBed(p);
+    if (bed) for (const e of g.pawns) { if (e.faction !== 'enemy' || !e.downed || e.dead || e.carriedBy || (e.res && e.res !== p.id) || !e.capture) continue; if (!reach(p, e) || !g.map.reachable(p.tx, p.ty, bed.x, bed.y)) continue; AI.reserve(p, e); AI.reserve(p, bed); return { type: 'capture', who: e, bed, stage: 0 }; }
     for (const pr of prisoners()) {
       const s = st(pr); if (!s || s.leaving || (pr.res && pr.res !== p.id) || !reach(p, pr)) continue;
-      if (pr.injuries.some(i => i.type !== 'missing' && !i.tended && i.amt > 1) && pr.downed) { AI.reserve(p, pr); return { type: 'tend', who: pr, stage: 0 }; }
-      if (pr.needs.food < 0.42) { const it = AI.pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'meal' && D.items[k].nutr >= 0.25), null); if (it) { AI.reserve(p, pr); AI.reserve(p, it); return { type: 'feedp', who: pr, item: it, stage: 0 }; } }
-      if (!pr.downed && s.cd <= g.tick && (s.mode === 'recruit' || s.unrest > 0.45)) { AI.reserve(p, pr); return { type: 'talkp', who: pr, stage: 0, t: 0 }; }
+      if (pr.needs.food < 0.42) { const it = AI.findFood(p, true); if (it) { AI.reserve(p, pr); AI.reserve(p, it); return { type: 'feedp', who: pr, item: it, stage: 0 }; } }
+      if (P.healthy(pr) && s.cd <= g.tick && (s.mode === 'recruit' || s.unrest > 0.45)) { AI.reserve(p, pr); return { type: 'talkp', who: pr, stage: 0, t: 0 }; }
     }
     return null;
   };
@@ -109,20 +118,21 @@
   };
   AI.RUN.feedp = function (p, j) {
     const g = G(), map = g.map; const pr = j.who; if (!pr || pr.dead || pr.faction !== 'prisoner') return 'fail';
-    if (j.stage === 0) { const it = j.item; if (!it || it.dead) return 'fail'; const r = AI.moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') return 'fail'; if (r === 'arrived') { const def = it.def; map.takeItem(it, 1); p.carry = { def, n: 1 }; j.stage = 1; AI.resetMove(p); } return; }
+    if (j.stage === 0) { const it = j.item; if (!it || it.dead || it.forbid) return 'fail'; const r = AI.moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (r === 'fail') return 'fail'; if (r === 'arrived') { const def = it.def, d = D.items[def], n = d.cat === 'rawfood' ? Math.min(it.n, Math.max(1, Math.ceil((1 - pr.needs.food) * 0.85 / d.nutr))) : 1; const got = map.takeItem(it, n); p.carry = { def, n: got }; j.stage = 1; AI.resetMove(p); } return; }
     if (j.stage === 1) { const r = AI.moveTo(p, pr.tx, pr.ty, { adj: true }); if (r === 'fail') { return 'fail'; } if (r === 'arrived') { j.stage = 2; j.t = 0; p.moving = false; } return; }
     p.moving = false; AI.faceTo(p, pr.x, pr.y); st(pr).hold = G().tick + 5; j.t++;
-    if (j.t === 30) { const d = D.items[p.carry.def]; pr.needs.food = Math.min(1, pr.needs.food + (d.nutr || 0.5)); p.carry = null; RW.FX2 && RW.FX2.burst('sparkle', pr.x, pr.y - 0.4, 5, { c: '#ffd890' }); pr.res = null; st(pr).unrest = Math.max(0, st(pr).unrest - 0.04); p.gainXp('social', 3); return 'done'; }
+    if (j.t === 30) { if (!p.carry) return 'fail'; const d = D.items[p.carry.def]; pr.needs.food = Math.min(1, pr.needs.food + (d.nutr || 0.5) * p.carry.n); p.carry = null; pr.res = null; st(pr).care = U.clamp((st(pr).care || 0) + 0.08, 0, 1); st(pr).unrest = Math.max(0, st(pr).unrest - 0.04); p.gainXp('social', 3); return 'done'; }
   };
   AI.RUN.talkp = function (p, j) {
     const g = G(); const pr = j.who; if (!pr || pr.dead || pr.faction !== 'prisoner' || pr.downed) return 'done'; const s = st(pr);
     if (j.stage === 0) { const r = AI.moveTo(p, pr.tx, pr.ty, { adj: true }); if (r === 'fail') { pr.res = null; return 'fail'; } if (r === 'arrived') { j.stage = 1; j.t = 0; p.moving = false; } return; }
     p.moving = false; AI.faceTo(p, pr.x, pr.y); s.hold = g.tick + 5; j.t++; p.gainXp('social', 0.12);
     if (j.t % 40 === 0 && RW.FX2) RW.FX2.emit(s.mode === 'recruit' ? 'note' : 'heart', (p.x + pr.x) / 2, p.y - 0.6, { c: s.mode === 'recruit' ? '#9ad0ff' : '#ff9aba' });
+    if (!P.healthy(pr)) return 'done';
     if (j.t >= 200) {
       pr.res = null; s.cd = g.tick + 1200 + U.ri(0, 600); const sl = p.skillLvl('social'); const sm = 0.6 + sl * 0.07 + (p.has('kind') ? 0.1 : 0) - (p.has('abrasive') ? 0.15 : 0);
       s.unrest = Math.max(0, s.unrest - 0.22);
-      if (s.mode === 'recruit') { s.res -= 0.11 * sm; RW.UI && RW.UI.toast(U.shortName(pr) + ': опір ' + Math.round(Math.max(0, s.res) * 100) + '%', 'info'); if (s.res <= 0) { P.recruit(pr, p); return 'done'; } }
+      if (s.mode === 'recruit') { s.res = Math.max(0, s.res - 0.08 * sm * (0.6 + P.conditions(pr))); pr.opinion[p.id] = U.clamp((pr.opinion[p.id] || 0) + 3, -100, 100); const chance = P.chance(pr, p); if (Math.random() < chance) { P.recruit(pr, p); return 'done'; } RW.UI && RW.UI.toast(U.shortName(pr) + ': вербування не вдалося; наступна спроба пізніше.', 'info'); }
       return 'done';
     }
   };
@@ -135,13 +145,13 @@
   P.pack = function (g) {
     const e = g.ext = g.ext || {}; const old = e.prison || {};
     e.prison = { auto: old.auto === true, beds: g.map.buildings.filter(b => b.prison).map(b => b.x + ',' + b.y), p: {} };
-    for (const p of g.pawns) if (p.faction === 'prisoner' && st(p)) { const s = st(p); e.prison.p[p.id] = { mode: s.mode, res: s.res, unrest: s.unrest, cd: s.cd, since: s.since, bed: s.bed ? s.bed.x + ',' + s.bed.y : null, leaving: !!s.leaving, sold: !!s.sold }; }
+    for (const p of g.pawns) if (p.faction === 'prisoner' && st(p)) { const s = st(p); e.prison.p[p.id] = { mode: s.mode, res: s.res, unrest: s.unrest, care: s.care || 0, cd: s.cd, since: s.since, bed: s.bed ? s.bed.x + ',' + s.bed.y : null, leaving: !!s.leaving, sold: !!s.sold }; }
   };
   P.tick = function (g) {
     if (g._prisonInit !== g.map) {
       g._prisonInit = g.map; const e = (g.ext && g.ext.prison) || null;
       if (e) { for (const k of e.beds || []) { const [x, y] = k.split(',').map(Number); const b = g.map.bld[y * g.map.w + x]; if (b) b.prison = true; }
-        for (const p of g.pawns) if (p.faction === 'prisoner') { const d = e.p && e.p[p.id]; if (d) { const bb = d.bed ? g.map.bld[+d.bed.split(',')[1] * g.map.w + +d.bed.split(',')[0]] : null; p.prisoner = { mode: d.mode, res: d.res, unrest: d.unrest, cd: d.cd, since: d.since, bed: bb, hold: 0, wt: 60, leaving: d.leaving, sold: d.sold }; } else p.faction = 'enemy'; } }
+        for (const p of g.pawns) if (p.faction === 'prisoner') { const d = e.p && e.p[p.id]; if (d) { const bb = d.bed ? g.map.bld[+d.bed.split(',')[1] * g.map.w + +d.bed.split(',')[0]] : null; p.prisoner = { mode: d.mode, res: d.res, unrest: d.unrest, care: d.care || 0, cd: d.cd, since: d.since, bed: bb, hold: 0, wt: 60, leaving: d.leaving, sold: d.sold }; } else p.faction = 'enemy'; } }
       else for (const p of g.pawns) if (p.faction === 'prisoner' && !p.prisoner) p.faction = 'enemy';
     }
   };
@@ -162,7 +172,7 @@
   // ---------- UI ----------
   P.pawnBtns = function (p) {
     if (p.faction === 'enemy' && p.downed && !p.dead) return `<button class="btn ${p.capture ? 'on' : ''}" data-act="prCapture" data-id="${p.id}">⛓ ${p.capture ? 'Скасувати полон' : 'Взяти в полон'}</button><button class="btn" data-act="prFinish" data-id="${p.id}">⚔ Добити</button>`;
-    if (p.faction === 'prisoner' && st(p)) { const s = st(p); return `<div class="sub">В'язень · опір ${Math.round(Math.max(0, s.res) * 100)}% · неспокій ${Math.round(Math.min(1, s.unrest) * 100)}%</div>`; }
+    if (p.faction === 'prisoner' && st(p)) { const s = st(p), healthy = P.healthy(p); return `<div class="sub">В'язень · опір ${Math.round(Math.max(0, s.res) * 100)}% · умови ${Math.round(P.conditions(p) * 100)}% · догляд ${Math.round((s.care || 0) * 100)}%${healthy ? ` · орієнтовний шанс вербування ${Math.round(P.chance(p) * 100)}%` : ' · потребує лікування'}</div><button class="btn ${s.mode === 'recruit' ? 'on' : ''}" data-act="prMode" data-id="${p.id}" data-m="${s.mode === 'recruit' ? 'hold' : 'recruit'}" ${!healthy && s.mode !== 'recruit' ? 'disabled' : ''}>${s.mode === 'recruit' ? 'Скасувати вербування' : 'Вербувати'}</button>`; }
     return '';
   };
   P.bedBtn = b => `<p><button class="btn ${b.prison ? 'on' : ''}" data-act="prBed">${b.prison ? '🔒 Ліжко для в\'язнів' : '🛏 Зробити ліжком для в\'язнів'}</button> <span class="sub">${b.prison ? 'Колоністи сюди не лягають.' : 'Сюди поселяють полонених.'}</span></p>`;
@@ -174,7 +184,7 @@
     h += '<div class="prlist">';
     for (const p of list) { const s = st(p); if (!s) continue; h += '<div class="prrow"><img src="' + RW.UI.portrait(p) + '" class="ip"><div class="prinfo"><b>' + RW.UI.esc(U.fullName(p)) + '</b><div class="sub">' + (p.downed ? 'поранений · ' : '') + 'їжа ' + Math.round(p.needs.food * 100) + '% · опір ' + Math.round(Math.max(0, s.res) * 100) + '%</div>';
       h += '<div class="zfill" title="Неспокій"><div class="zf" style="width:' + Math.round(Math.min(1, s.unrest) * 100) + '%;background:' + (s.unrest > 0.7 ? '#e04a3a' : s.unrest > 0.4 ? '#e0a030' : '#5ab060') + '"></div></div></div><div class="prmodes">';
-      for (const m of ['recruit', 'hold']) h += '<button class="btn xs ' + (s.mode === m ? 'on' : '') + '" data-act="prMode" data-id="' + p.id + '" data-m="' + m + '" title="' + MODES[m][1] + '">' + MODES[m][0] + '</button>';
+      for (const m of ['recruit', 'hold']) h += '<button class="btn xs ' + (s.mode === m ? 'on' : '') + '" data-act="prMode" data-id="' + p.id + '" data-m="' + m + '" ' + (m === 'recruit' && !P.healthy(p) ? 'disabled' : '') + ' title="' + (m === 'recruit' && !P.healthy(p) ? 'Спочатку вилікуйте полоненого' : MODES[m][1]) + '">' + MODES[m][0] + '</button>';
       h += '<button class="btn xs" data-act="prSell" data-id="' + p.id + '" ' + (P.hasTrader() ? '' : 'disabled') + ' title="Продати (потрібен торговець)">💰</button><button class="btn xs" data-act="prRelease" data-id="' + p.id + '" title="Відпустити">🕊</button><button class="btn xs" data-act="prExec" data-id="' + p.id + '" title="Стратити (колоністи засмутяться)">⚰</button></div></div>'; }
     return h + '</div>';
   };
@@ -185,8 +195,8 @@
     Object.assign(A, {
       prCapture: el => { const p = byId(el); if (p && p.faction === 'enemy' && p.downed && !p.dead) { p.capture = !p.capture; UI.toast(p.capture ? (P.freeBed() ? 'Позначено для полону' : 'Позначено для полону: потрібне вільне ліжко для в’язнів') : 'Полон скасовано', 'info'); } },
       prFinish: el => { const p = byId(el); if (p && p.faction === 'enemy' && p.downed && !p.dead) P.execute(p); },
-      prBed: () => { const b = UI.selBld(); if (b) { b.prison = !b.prison; if (!b.prison) for (const p of prisoners()) if (st(p) && st(p).bed === b) st(p).bed = null; } },
-      prMode: el => { const p = byId(el); if (p && st(p)) st(p).mode = el.dataset.m; },
+      prBed: () => { const b = UI.selBld(); if (b) { b.prison = !b.prison; if (b.prison) { const owner = G().pawns.find(p => p.id === b.owner); if (owner && owner.bed === b) owner.bed = null; b.owner = null; } else for (const p of prisoners()) if (st(p) && st(p).bed === b) st(p).bed = null; } },
+      prMode: el => { const p = byId(el); if (p && st(p) && (el.dataset.m !== 'recruit' || P.healthy(p))) st(p).mode = el.dataset.m; },
       prSell: el => { const p = byId(el); if (p && st(p)) P.sell(p); },
       prRelease: el => { const p = byId(el); if (p && st(p)) { st(p).leaving = true; UI.toast('В\'язня буде відпущено', 'info'); } },
       prExec: el => { const p = byId(el); if (p && st(p)) P.execute(p); },

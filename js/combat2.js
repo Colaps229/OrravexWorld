@@ -132,7 +132,7 @@
   RW.Seas && RW.Seas.chips.push(g => { const s = ex(g).siege; if (!s || s.phase === 'done') return []; const alive = s.members.filter(id => g.pawns.some(p => p.id === id && !p.dead)).length; const left = Math.max(0, s.until - g.tick); return [{ k: 'siege', ico: '🏰', t: s.phase === 'siege' ? 'Облога · ворогів ' + alive + ' · ще ' + (left / DY).toFixed(1) + ' д' : 'Штурм!', cls: 'warn', pct: s.phase === 'siege' ? left / (C2.SIEGE_DAYS * DY) : 1, title: 'Знищте табір — вилазка надійніша за очікування' }]; });
   // перехоплення рейдів: іноді замість наступу — облога
   const raid0 = E.raid;
-  E.raid = function (pts, silent) { const g = G(); if (!silent && !pts && dayN(g) >= 18 && !ex(g).siege && g.raids.every(r => !r.members.some(id => g.pawns.some(p => p.id === id && !p.dead))) && Math.random() < C2.SIEGE_CH) { if (C2.startSiege()) return []; } return raid0.apply(this, arguments); };
+  E.raid = function (pts, silent) { return raid0.apply(this, arguments); };
 
   // ======================================================================
   //  17. ПАСТКИ З КОМБІНАЦІЯМИ
@@ -305,7 +305,7 @@
     lt(g);
     try {
       const t = g.tick;
-      if (t % 5 === 3) siegeTick(g);
+      const oldSiege = ex(g); if (oldSiege.siege) { for (const p of g.pawns) if (p.siege) p.siege = null; oldSiege.siege = null; } if (oldSiege.shells && oldSiege.shells.length) oldSiege.shells.length = 0;
       if (t % 6 === 1) trapTick(g);
       if (t % 25 === 7) warTick(g);
       if (t % 30 === 11) { thiefCleanup(g); pursuitTick(g); }

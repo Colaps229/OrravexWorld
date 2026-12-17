@@ -74,7 +74,7 @@
           if (bl && (bl.def.wall || bl.def.door || bl.def.cover || bl.def.pass === 0)) {
             const isCover = !!bl.def.cover;
             if (!isCover || Math.random() < bl.def.cover) {
-              if (b.fac !== 'colony' || b.bld) C.hitBuilding(bl, b.dmg * 0.6, b.src); else if (!isCover) { C.hitBuilding(bl, b.dmg * 0.15, b.src); }
+              if (b.fac !== 'enemy') { if (b.fac !== 'colony' || b.bld) C.hitBuilding(bl, b.dmg * 0.6, b.src); else if (!isCover) C.hitBuilding(bl, b.dmg * 0.15, b.src); }
               dead = true; RW.R && RW.R.fx.spark(b.x, b.y); break;
             }
           }
@@ -228,7 +228,7 @@
   C.raiderThink = function (p) {
     const g = G(), map = g.map;
     if (p.cool > 0 && p.faction === 'enemy') { /* охолодження зменшується в attack */ }
-    p.breach = true;
+    p.breach = false; p.blockedBy = null;
     // втеча
     if (p.fleeing) {
       if (!p.exitTile) { p.exitTile = nearestEdge(p); }
@@ -256,29 +256,18 @@
     }
     const t = p.target;
     if (!t) { // нікого — до центру
-      AI.moveTo(p, Math.floor(g.home.x), Math.floor(g.home.y), { breach: true, adj: true }); return;
+      AI.moveTo(p, Math.floor(g.home.x), Math.floor(g.home.y), { adj: true }); return;
     }
     if (t.kind === 'pawn' || t.kind === 'animal') {
       const r = C.attack(p, t, {});
       if (r === 'fail') { p.target = null; p.blockedBy = null; }
-    } else {
-      // будівля
-      const w = weaponOf(p); const d = Math.hypot(p.x - (t.x + t.w / 2), p.y - (t.y + t.h / 2));
-      if (w.kind === 'ranged' && d < w.range * 0.8 && map.los(p.x, p.y, t.x + t.w / 2, t.y + t.h / 2)) {
-        p.moving = false; AI.faceTo(p, t.x + 0.5, t.y + 0.5);
-        if (p.cool > 0) p.cool--;
-        else if (++p.aim >= w.warmup * p.tmul('warmup')) { spawnProjectile(p, { x: t.x + t.w / 2, y: t.y + t.h / 2, kind: 'b' }, w, { bld: true, dmgMul: 0.8 }); p.aim = 0; p.cool = w.cd * p.tmul('cd'); }
-      } else if (d < 1.9) C.bashBuilding(p, t);
-      else { const r = AI.moveTo(p, t.x, t.y, { adj: true, breach: true, maxIter: 6000 }); if (r === 'fail') p.target = null; }
-    }
+    } else p.target = null;
   };
   function pickRaiderTarget(p) {
     const g = G(); let best = null, bd = 1e9;
     for (const o of g.pawns) { if (o.faction !== 'colony' || o.dead || o.hidden) continue; let d = dist(p, o); if (o.downed) d += 6; if (d < bd) { bd = d; best = o; } }
     for (const a of g.animals) { if (a.faction !== 'colony' || a.dead) continue; const d = dist(p, a) + 4; if (d < bd) { bd = d; best = a; } }
     if (best && bd < 60) return best;
-    // турелі/будівлі
-    for (const b of g.map.buildings) { if (!(b.def.turret || b.def.bed || b.def.bench)) continue; const d = Math.hypot(p.x - b.x, p.y - b.y) + 3; if (d < bd) { bd = d; best = b; } }
     return best;
   }
   C.bashBuilding = function (p, b) {
