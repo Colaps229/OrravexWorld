@@ -523,15 +523,16 @@
     const label = s => s.item ? D.items[s.item].name : s.group === 'rawfood' ? 'сира їжа' : s.group === 'meat' ? "м’ясо" : 'овочі';
     const available = s => Object.keys(stock).reduce((n, k) => n + (D.items[k] && matches(k, s) ? stock[k] : 0), 0);
     let h = '<div class="bills"><b>Завдання (рецепти):</b>';
+    if (b.key === 'salvage_bench') h += '<p class="sub">Оберіть спорядження нижче, щоб додати завдання. Можна додати кілька завдань і вказати кількість для кожного. Потрібен колоніст із роботою «Ремесло»; спорядження має бути дозволеним і доступним.</p>';
     b.bills.forEach((bill, i) => {
       const r = D.recipes[bill.recipe]; const locked = r.research && !g.research.done.has(r.research);
-      const ing = r.ing.map(s => `${esc(label(s))}: потрібно ${s.n}, на складах ${available(s)}`).join(' · ');
+      const ing = r.ing.map(s => `${esc(label(s))}: потрібно ${s.n}, на складах ${available(s)}${r.salvage && s.item ? ', дозволено на карті ' + g.map.count(s.item) : ''}`).join(' · ');
       h += `<div class="bill ${bill.paused ? 'paused' : ''}"><div class="bn"><b>${esc(r.name)}</b> <small>${ing} → ${D.items[r.out].name} ×${r.n} за цикл</small>${locked ? ' <b class="neg">потрібне дослідження</b>' : ''}</div><div class="bc">
         <button class="btn xs" data-act="billMode" data-i="${i}">${bill.mode === 'count' ? 'Зробити' : bill.mode === 'forever' ? 'Постійно' : 'Тримати запас'}</button>
         ${bill.mode !== 'forever' ? `<button class="btn xs" data-act="billAdj" data-i="${i}" data-d="-1">−</button><input type="number" min="0" max="9999" aria-label="${bill.mode === 'count' ? (r.salvage ? 'Кількість предметів для розбирання' : 'Кількість страв') : 'Бажаний запас'}" data-chg="billQuantity" data-i="${i}" value="${bill.mode === 'count' ? bill.left * (r.salvage ? 1 : r.n) : bill.n}"><button class="btn xs" data-act="billAdj" data-i="${i}" data-d="1">+</button><button class="btn xs" data-act="billAdj" data-i="${i}" data-d="10">+10</button>` : ''}
         <button class="btn xs" data-act="billPause" data-i="${i}" title="${bill.paused ? 'Продовжити' : 'Призупинити'}">${bill.paused ? '▶' : '❚❚'}</button><button class="btn xs" data-act="billUp" data-i="${i}" title="Перемістити вгору">↑</button><button class="btn xs" data-act="billDel" data-i="${i}" title="Видалити">✕</button></div>${bill.mode === 'count' ? `<small class="bill-hint">${r.salvage ? `Розібрати ${bill.left} шт. · отримати ${bill.left * r.n} матеріалів` : `${bill.left * r.n} шт. · ${bill.left} циклів, по ${r.n} за цикл`}</small>` : bill.mode === 'until' ? '<small class="bill-hint">шт. у запасі</small>' : ''}</div>`;
     });
-    h += `<select data-chg="addBill"><option value="">+ Додати завдання…</option>${recs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', '); return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
+    h += `<select data-chg="addBill" aria-label="Додати ще одне завдання"><option value="">+ Додати ${b.key === 'salvage_bench' ? 'ще одне завдання з розбирання' : 'завдання'}…</option>${recs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', '); return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
     if (b.buf && Object.keys(b.buf).length) h += `<p class="sub">На верстаку: ${Object.keys(b.buf).map(k => D.items[k].name + ' ×' + b.buf[k]).join(', ')}</p>`;
     return h + '</div>';
   }

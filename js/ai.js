@@ -319,10 +319,10 @@
     if (spec.item) return b.buf[spec.item] || 0;
     let c = 0; for (const k in b.buf) if (matchesGroup(k, spec.group)) c += b.buf[k]; return c;
   }
-  function availableCount(b, spec, map) {
+  function availableCount(b, spec, map, p) {
     let c = bufCount(b, spec);
-    if (spec.item) return c + map.count(spec.item);
-    for (const k in D.items) if (matchesGroup(k, spec.group)) c += map.count(k);
+    const defs = spec.item ? [spec.item] : Object.keys(D.items).filter(k => matchesGroup(k, spec.group));
+    for (const k of defs) { const stacks = map.byDef.get(k); if (!stacks) continue; for (const it of stacks) if (!it.dead && !it.forbid && !it.res && (it.bad || 0) <= G().tick && itemReachable(p, it.i)) c += it.n; }
     return c;
   }
   function billActive(b, bill, g) {
@@ -341,7 +341,7 @@
       for (const bill of b.bills) {
         const r = D.recipes[bill.recipe]; if (!r || r.skill !== skill) continue;
         if (!billActive(b, bill, g)) continue;
-        if (!r.ing.every(s => availableCount(b, s, map) >= s.n)) continue;
+        if (!r.ing.every(s => availableCount(b, s, map, p) >= s.n)) continue;
         if (!canReachRect(p, b.x, b.y, b.w, b.h)) continue;
         const d = manh(p.tx, p.ty, b.x, b.y); if (d < bd) { bd = d; best = { b, bill }; }
         break;
@@ -966,12 +966,12 @@
       if (!miss) { j.stage = 3; resetMove(p); return; }
       let defs;
       if (miss.s.item) defs = [miss.s.item]; else defs = Object.keys(D.items).filter(k => matchesGroup(k, miss.s.group));
-      const it = pickItem(p, defs, null); if (!it) return FAIL;
+      const it = map.findItem(defs, p.tx, p.ty, item => (item.bad || 0) <= g.tick && itemReachable(p, item.i)); if (!it) return FAIL;
       reserve(p, it); j.item = it; j.need = miss.n; j.stage = 1; resetMove(p); return;
     }
     if (j.stage === 1) {
-      const it = j.item; if (!it || it.dead) { j.stage = 0; return; }
-      const rr = moveTo(p, it.i % map.w, (it.i / map.w) | 0); if (rr === 'fail') return FAIL;
+      const it = j.item; if (!it || it.dead || it.forbid) { j.stage = 0; return; }
+      const rr = moveToItem(p, it); if (rr === 'fail') { it.bad = g.tick + 900; return FAIL; }
       if (rr === 'arrived') { const def = it.def; const got = map.takeItem(it, Math.min(j.need, it.n)); giveCarry(p, def, got); j.stage = 2; resetMove(p); }
       return;
     }
@@ -1193,7 +1193,7 @@
     // Перенесення з пріоритетом 1 перериває дозвілля або менш пріоритетну роботу.
     if (p.job && p.work.haul === 1 && p.canDo('haul') && !p.carry && !p.carrying && !p.sleeping && !p.inBed && (g.tick + p.id) % 90 === 0 && !(p.wcool && p.wcool.haul > g.tick)) {
       const j = p.job, leisure = ['wander', 'stargaze', 'chat', 'pet', 'joy'].includes(j.type);
-      const lower = j.wt && !['haul', 'doctor', 'firefight'].includes(j.wt) && (p.work[j.wt] || 0) > 1;
+      const lower = j.wt && !['haul', 'doctor', 'firefight'].includes(j.wt) && !(j.type === 'bill' && j.b && j.b.key === 'salvage_bench') && (p.work[j.wt] || 0) > 1;
       const hr = D.hour(g.tick);
       if ((leisure || lower) && p.sched[hr] !== 'sleep' && p.sched[hr] !== 'joy' && map.zones.some(z => z.type === 'stock' && z.cells.size)) {
         let pending = false;
