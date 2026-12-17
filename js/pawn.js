@@ -256,8 +256,8 @@
         map.addItem('corpse', 1, this.tx, this.ty, { data: { who: this.id, name: U.fullName(this), faction: this.faction, look: this.look, born: g.tick, age: this.age, gender: this.gender } });
         const k = g.pawns.indexOf(this); if (k >= 0) g.pawns.splice(k, 1);
         g.deadPawns.push(this);
-        if (this.equip.weapon) { map.addItem(this.equip.weapon, 1, this.tx, this.ty); this.equip.weapon = null; }
-        if (this.equip.apparel) { map.addItem(this.equip.apparel, 1, this.tx, this.ty); this.equip.apparel = null; }
+        if (this.equip.weapon) { if (!this.isEnemy || Math.random() < 0.45) map.addItem(this.equip.weapon, 1, this.tx, this.ty); this.equip.weapon = null; }
+        if (this.equip.apparel) { if (!this.isEnemy || Math.random() < 0.20) map.addItem(this.equip.apparel, 1, this.tx, this.ty); this.equip.apparel = null; }
         if (this.carry) { map.addItem(this.carry.def, this.carry.n, this.tx, this.ty); this.carry = null; }
         if (src && src.kind === 'pawn') { src.kills++; if (src.isColonist && this.isEnemy) src.addThought('killed_enemy'); }
         if (this.isColonist) {

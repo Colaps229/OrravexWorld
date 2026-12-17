@@ -30,21 +30,21 @@
   const imgCache = {};
   function* imageGen(g) {
     const wd = W.ensure(g); const mpx = g.ext && g.ext.mp; const S = mpx ? mpx.worldSeed | 0 : (g.seed || 1) | 0; const gb = mpx ? mpx.worldBiome : g.biome; const key = S + gb + (mpx ? mpx.pos.me.join() : ''); if (imgCache[key]) return;
-    const w = 1200, h = 760; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); const im = c.createImageData(w, h);
+    const w = 800, h = 507; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); const im = c.createImageData(w, h);
     const arid = gb === 'arid', ice = gb === 'tundra' || gb === 'ice' || gb === 'boreal', trop = gb === 'tropical' || gb === 'jungle';
     const rr = U.rng(S + 4242); const SEA = 0.46;
     // висоти + вологість
     const E = new Float32Array(w * h), M = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) { if ((y & 15) === 0) yield; for (let x = 0; x < w; x++) { const nx = x / w, ny = y / h; E[y * w + x] = W.elev(nx, ny, S, gb) + (U.vnoise(nx * 40, ny * 40, S + 5) - 0.5) * 0.02; M[y * w + x] = U.fbm(nx * 5 + 40, ny * 5 + 3, S + 77, 4); } }
+    for (let y = 0; y < h; y++) { yield; for (let x = 0; x < w; x++) { const nx = x / w, ny = y / h; E[y * w + x] = W.elev(nx, ny, S, gb) + (U.vnoise(nx * 40, ny * 40, S + 5) - 0.5) * 0.02; M[y * w + x] = U.fbm(nx * 5 + 40, ny * 5 + 3, S + 77, 4); } }
     const eAt = (x, y) => E[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
     // відстань до берега (для мілководдя)
     const coast = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) { if ((y & 15) === 0) yield; for (let x = 0; x < w; x++) { const i = y * w + x; const sea = E[i] < SEA; let d = 1; if (x % 1 === 0) { for (let r = 1; r <= 7; r += 2) { if ((eAt(x + r, y) < SEA) !== sea || (eAt(x - r, y) < SEA) !== sea || (eAt(x, y + r) < SEA) !== sea || (eAt(x, y - r) < SEA) !== sea) { d = r / 8; break; } } } coast[i] = d; } }
+    for (let y = 0; y < h; y++) { yield; for (let x = 0; x < w; x++) { const i = y * w + x; const sea = E[i] < SEA; let d = 1; if (x % 1 === 0) { for (let r = 1; r <= 7; r += 2) { if ((eAt(x + r, y) < SEA) !== sea || (eAt(x - r, y) < SEA) !== sea || (eAt(x, y + r) < SEA) !== sea || (eAt(x, y - r) < SEA) !== sea) { d = r / 8; break; } } } coast[i] = d; } }
     // територіальна належність (найближче чуже поселення)
     const sets = wd.settlements; const terr = new Int8Array(w * h).fill(-1); const facIdx = Object.keys(FAC);
     for (let y = 0; y < h; y += 2) { if ((y & 31) === 0) yield; for (let x = 0; x < w; x += 2) { let best = 1e9, bi = -1; for (let k = 0; k < sets.length; k++) { const s2 = sets[k]; const dx = (x / w - s2.x) * 1.58, dy = y / h - s2.y; const d = dx * dx + dy * dy; if (d < best) { best = d; bi = k; } } const fi = sets[bi].fac === 'me' ? 9 : sets[bi].fac === 'peer' ? 8 : facIdx.indexOf(sets[bi].fac); terr[y * w + x] = fi; if (x + 1 < w) terr[y * w + x + 1] = fi; if (y + 1 < h) { terr[(y + 1) * w + x] = fi; if (x + 1 < w) terr[(y + 1) * w + x + 1] = fi; } } }
     const tint = facIdx.map(k => U.hexToRgb(FAC[k].col)); tint[9] = [255, 255, 255]; tint[8] = [122, 240, 200];
-    for (let y = 0; y < h; y++) { if ((y & 15) === 0) yield; for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) { yield; for (let x = 0; x < w; x++) {
       const i = y * w + x, e = E[i], m = M[i]; const nx = x / w, ny = y / h;
       // освітлення: тінь від NW
       const sh = (eAt(x - 2, y - 2) - eAt(x + 2, y + 2)) * 60 * (e < SEA ? 0.15 : 1);

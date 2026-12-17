@@ -1,7 +1,7 @@
 {
- "version": "0.9.65",
- "build": "mxqs2715",
- "date": "2026-12-16T23:44:39.449Z",
+ "version": "0.9.66",
+ "build": "mxrpujj0",
+ "date": "2026-12-17T15:30:29.340Z",
  "files": [
   "README.md",
   "assets/items-resources.png",
@@ -55,6 +55,7 @@
   "js/prisoners.js",
   "js/psyche.js",
   "js/quality.js",
+  "js/recycling.js",
   "js/relations.js",
   "js/render.js",
   "js/reshud.js",

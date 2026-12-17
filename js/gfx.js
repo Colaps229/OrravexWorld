@@ -496,6 +496,12 @@
         x.fillStyle='#665039';x.fillRect(W*.18,H*.33,W*.22,2);x.fillStyle='#b3b9ad';x.fillRect(W*.18,H*.33,W*.09,2);
         x.fillStyle='#6d5940';x.fillRect(W*.67,H*.27,3,H*.31);x.fillStyle='#999e91';x.fillRect(W*.63,H*.27,8,2);break;
       }
+      case 'salvage_bench': {
+        shadow(3, 5, W - 6, H - 10); x.fillStyle='#3b2c22'; rr(2, 4, W-4, H-8, 2); x.fill(); x.fillStyle='#8a694c'; rr(4, 6, W-8, H-12, 1); x.fill();
+        x.strokeStyle='rgba(45,27,18,.4)'; x.lineWidth=.7; for(let y=11;y<H-6;y+=5){x.beginPath();x.moveTo(6,y);x.lineTo(W-6,y);x.stroke();}
+        x.strokeStyle='#c4c9c2';x.lineWidth=2;x.beginPath();x.moveTo(10,10);x.lineTo(22,21);x.moveTo(22,10);x.lineTo(10,21);x.stroke();
+        x.fillStyle='#525a5a';rr(W-20,9,12,11,2);x.fill();x.fillStyle='#a8b7ac';x.fillRect(W-18,11,8,2);break;
+      }
       case 'salting_table': {
         shadow(3, 5, W - 6, H - 10); x.fillStyle = '#4b3424'; rr(2, 4, W - 4, H - 8, 2); x.fill();
         x.fillStyle = '#a3754f'; rr(4, 5, W - 8, H - 12, 1); x.fill(); x.strokeStyle = 'rgba(65,35,20,.45)'; x.lineWidth = 1;

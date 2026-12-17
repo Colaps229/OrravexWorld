@@ -39,6 +39,10 @@
     UI.actions.rhAllow = () => { let n = 0; for (const arr of G().map.items.values()) for (const it of arr) if (it.forbid) { it.forbid = false; n++; } UI.toast('Дозволено предметів: ' + n, 'good'); H.last = ''; H.refresh(); };
     UI.actions.rhToggle = () => { H.open = !H.open; H.last = ''; H.refresh(); };
     H.refresh = () => { const g = G(); if (!el.isConnected) document.getElementById('ui').appendChild(el); if (!g || !g.map || document.getElementById('ui').classList.contains('hidden')) { el.classList.add('hidden'); return; } el.classList.remove('hidden'); const h = H.html(); if (h !== H.last) { H.last = h; el.innerHTML = h; } };
+    // Готуємо іконки по одній за кадр, щоб перше відкриття складу не блокувало гру.
+    const icons = KEY.concat(['meal_simple', 'medicine']); let iconIndex = 0;
+    const warmIcon = () => { if (iconIndex >= icons.length) return; UI.itemImg(icons[iconIndex++]); requestAnimationFrame(warmIcon); };
+    requestAnimationFrame(warmIcon);
     setInterval(H.refresh, 500);
   };
   window.addEventListener('load', H.install);

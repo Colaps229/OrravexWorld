@@ -77,6 +77,8 @@
     build_stone: () => { noise(.16,.075,1200,'bandpass',null,0,.65); noise(.11,.04,550,'lowpass',null,.02); tone(205 + Math.random() * 18,.12,'sine',.025,null,0,155); },
     build_metal: () => { noise(.09,.055,1600,'bandpass',null,0,.7); tone(510 + Math.random() * 30,.16,'sine',.028,null,.006); tone(820,.11,'sine',.012,null,.008); },
     pick: () => { impact(260,2600,.20); bell(1250,.035,.01,.20); },
+    mine_stone: () => { noise(.13,.105,1100,'bandpass',null,0,.7); noise(.24,.055,480,'lowpass',null,.025); tone(110 + Math.random()*22,.16,'sine',.035,null,0,75); noise(.11,.025,2100,'bandpass',null,.045,.6); },
+    mine_ore: () => { noise(.10,.09,1550,'bandpass',null,0,.7); noise(.22,.055,650,'lowpass',null,.02); tone(210 + Math.random()*35,.14,'sine',.025,null,0,135); noise(.07,.02,2800,'bandpass',null,.04,.8); },
     chop: () => { impact(115,720,.30); noise(.13,.10,1300,'lowpass',null,.025); },
     craft: () => { noise(.07,.10,1800,'bandpass'); bell(800,.025,.025,.13); },
     build: () => { impact(190,1300,.20); bell(560,.04,.04,.25); },
@@ -98,7 +100,7 @@
     good: () => { bell(523,.05,0,.38); bell(784,.045,.1,.48); },
     bad: () => { bell(330,.07,0,.48); bell(247,.06,.18,.60); }
   };
-  const MIN = { shot: 90, arrow: 90, hit: 60, thud: 60, hammer: 150, pick: 150, chop: 150, craft: 200, build: 200, fire: 800, click: 30, rumble: 1800, whoosh: 1400, crash: 250, thunder: 1600 };
+  const MIN = { shot: 90, arrow: 90, hit: 60, thud: 60, hammer: 150, pick: 150, mine_stone: 320, mine_ore: 320, chop: 150, craft: 200, build: 200, fire: 800, click: 30, rumble: 1800, whoosh: 1400, crash: 250, thunder: 1600 };
   A.sfx = function (name) {
     if (!ac || !started || vol().sfx <= 0) return;
     const now = performance.now(); if (last[name] && now - last[name] < (MIN[name] || 50)) return; last[name] = now;

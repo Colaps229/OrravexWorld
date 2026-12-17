@@ -890,7 +890,7 @@
     const blkId = map.blk[i]; const bd = D.blocks[blkId];
     const prog = (g.mineProg.get(i) || 0) + 2 * p.workSpeed('mining'); g.mineProg.set(i, prog); p.gainXp('mining', 0.1);
     if ((g.tick & 15) === 0) { RW.R && RW.R.fx.dust(x + 0.5, y + 0.5, 2); }
-    if ((g.tick & 23) === 0 && RW.A) RW.A.sfx('pick');
+    if ((g.tick & 23) === 0 && RW.A) RW.A.sfx(blkId === 1 ? 'mine_stone' : 'mine_ore');
     if (prog >= bd.hp) {
       g.mineProg.delete(i); const fogB = RW.Fog ? RW.Fog.before(map, i) : null; map.blk[i] = 0; map.desig.delete(i);
       if (bd.drop) map.addItem(bd.drop, Math.round(bd.n * (0.85 + Math.random() * 0.3)), x, y);
