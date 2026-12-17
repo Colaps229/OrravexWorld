@@ -507,6 +507,7 @@
     if (d.grave) extra.push(`<p>${b.occupant ? 'Похований: ' + esc(b.occupant) : 'Порожня могила. Колоністи ховатимуть тіла автоматично.'}</p>`);
     if (d.ship) extra.push(`<p>Двигун готовий. <button class="btn" data-act="launchShip">Запустити корабель і залишити планету</button></p>`);
     if (d.bench) extra.push(billsHtml(b));
+    if (d.salt_site) extra.push(`<p class="sub">Робота: «Видобуток». ${g.map.nearRock(b.x, b.y) ? 'Шахтар добуває сіль, доки не досягнуто вказаного запасу.' : '<b class="neg">Поруч більше немає скелі — перенесіть місце видобутку.</b>'}</p>`);
     if (d.bed && RW.Prisoners) extra.push(RW.Prisoners.bedBtn(b));
     if (d.research_bench) extra.push(`<p>${g.research.current ? 'Зараз: <b>' + esc(D.research[g.research.current].name) + '</b> — ' + Math.floor(g.research.progress[g.research.current] || 0) + ' / ' + D.research[g.research.current].cost : 'Дослідження не обрано (вікно «Дослідження»).'}</p>`);
     if (d.door) extra.push(`<p class="sub">Двері відчиняються автоматично. Кімнати за дверима тримають власну температуру.</p>`);
@@ -525,13 +526,13 @@
     if (b.key === 'salvage_bench') h += '<p class="sub">Оберіть спорядження нижче, щоб додати завдання. Можна додати кілька завдань і вказати кількість для кожного. Потрібен колоніст із роботою «Ремесло»; спорядження має бути дозволеним і доступним.</p>';
     b.bills.forEach((bill, i) => {
       const r = D.recipes[bill.recipe]; const locked = r.research && !g.research.done.has(r.research);
-      const ing = r.ing.map(s => `${esc(label(s))}: потрібно ${s.n}, на складах ${available(s)}${r.salvage && s.item ? ', дозволено на карті ' + g.map.count(s.item) : ''}`).join(' · ');
+      const ing = r.ing.length ? r.ing.map(s => `${esc(label(s))}: потрібно ${s.n}, на складах ${available(s)}${r.salvage && s.item ? ', дозволено на карті ' + g.map.count(s.item) : ''}`).join(' · ') : 'Без витрат матеріалів';
       h += `<div class="bill ${bill.paused ? 'paused' : ''}"><div class="bn"><b>${esc(r.name)}</b> <small>${ing} → ${D.items[r.out].name} ×${r.n} за цикл</small>${locked ? ' <b class="neg">потрібне дослідження</b>' : ''}</div><div class="bc">
         <button class="btn xs" data-act="billMode" data-i="${i}">${bill.mode === 'count' ? 'Зробити' : bill.mode === 'forever' ? 'Постійно' : 'Тримати запас'}</button>
         ${bill.mode !== 'forever' ? `<label class="bill-count">Кількість <input type="number" min="${bill.mode === 'count' ? 1 : 0}" max="9999" inputmode="numeric" aria-label="${bill.mode === 'count' ? (r.salvage ? 'Кількість предметів для розбирання' : 'Кількість виробів') : 'Бажаний запас'}" data-chg="billQuantity" data-i="${i}" value="${bill.mode === 'count' ? bill.left * (r.salvage ? 1 : r.n) : bill.n}"></label>` : ''}
         <button class="btn xs" data-act="billPause" data-i="${i}" title="${bill.paused ? 'Продовжити' : 'Призупинити'}">${bill.paused ? '▶' : '❚❚'}</button><button class="btn xs" data-act="billUp" data-i="${i}" title="Перемістити вгору">↑</button><button class="btn xs" data-act="billDel" data-i="${i}" title="Видалити">✕</button></div>${bill.mode === 'count' ? `<small class="bill-hint">${r.salvage ? `Розібрати ${bill.left} шт. · отримати ${bill.left * r.n} матеріалів` : `${bill.left * r.n} шт. · ${bill.left} циклів, по ${r.n} за цикл`}</small>` : bill.mode === 'until' ? '<small class="bill-hint">шт. у запасі</small>' : ''}</div>`;
     });
-    h += `<select data-chg="addBill" aria-label="Додати ще одне завдання"><option value="">+ Додати ${b.key === 'salvage_bench' ? 'ще одне завдання з розбирання' : 'завдання'}…</option>${recs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', '); return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
+    h += `<select data-chg="addBill" aria-label="Додати ще одне завдання"><option value="">+ Додати ${b.key === 'salvage_bench' ? 'ще одне завдання з розбирання' : 'завдання'}…</option>${recs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.length ? r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', ') : 'без витрат матеріалів'; return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
     if (b.buf && Object.keys(b.buf).length) h += `<p class="sub">На верстаку: ${Object.keys(b.buf).map(k => D.items[k].name + ' ×' + b.buf[k]).join(', ')}</p>`;
     return h + '</div>';
   }

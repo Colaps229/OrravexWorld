@@ -29,7 +29,7 @@
   // Природні блоки (map.blk)
   D.blocks = {
     5: { name: 'Кристалічна жила', hp: 900, drop: 'crystal', n: 3, color: '#9a7aff' },
-    6: { name: 'Поклад кам’яної солі', hp: 500, drop: 'salt', n: 35, color: '#e2d7c6' },
+    6: { name: 'Скеля', hp: 500 }, // сумісність зі старими збереженнями
     1: { name: 'Скеля', hp: 500 },
     2: { name: 'Сталева руда', hp: 600, drop: 'steel', n: 35, color: '#8fb6d8' },
     3: { name: 'Срібна руда', hp: 600, drop: 'silver', n: 40, color: '#e3e3ea' },
@@ -292,6 +292,7 @@
   bld('crystal_array', { cat: 'production', name: 'Кристалічний масив', desc: '+15% до швидкості досліджень (до 2 масивів).', w: 1, h: 1, cost: { crystal: 4, steel: 40 }, work: 360, hp: 90, pass: 0, crystal: true, color: '#9a7aff' });
   bld('stove', { cat: 'production', name: 'Кухонна плита', desc: 'Готує обіди.', w: 2, h: 1, cost: { steel: 30, wood: 20 }, work: 260, hp: 90, pass: 2, bench: true, heat: 0.4, color: '#6a6a6a' });
   bld('salting_table', { cat: 'production', name: 'Стіл для засолювання', desc: 'Консервує м’ясо й овочі за допомогою солі. Запаси довше не псуються.', w: 2, h: 1, cost: { wood: 45, steel: 10 }, work: 200, hp: 90, pass: 2, bench: true, flam: 0.5, color: '#9a704c' });
+  bld('salt_site', { cat: 'production', name: 'Місце видобутку солі', desc: 'Розміщується поруч зі скелею. Шахтар добуває сіль і підтримує встановлений запас.', cost: { wood: 20, steel: 8 }, work: 140, hp: 70, pass: 1, bench: true, salt_site: true, color: '#a38e70' });
   bld('stonecutter', { cat: 'production', name: 'Каменерізний стіл', desc: 'Перетворює брили на блоки.', w: 2, h: 1, cost: { wood: 35, steel: 15 }, work: 250, hp: 90, pass: 2, bench: true, research: 'stonecutting', color: '#8a8a8a' });
   bld('tailor_bench', { cat: 'production', name: 'Швацький стіл', desc: 'Тканина й одяг.', w: 2, h: 1, cost: { wood: 40, steel: 15 }, work: 260, hp: 80, pass: 2, bench: true, research: 'textiles', color: '#9a6a7a' });
   bld('machining', { cat: 'production', name: 'Механічний верстат', desc: 'Компоненти, зброя, ліки, броня.', w: 2, h: 1, cost: { steel: 100 }, work: 420, hp: 120, pass: 2, bench: true, research: 'machining', power: -120, color: '#5a6a7a' });
@@ -328,6 +329,7 @@
     baked_potato: { name: 'Печена картопля', bench: ['stove'], skill: 'cooking', work: 220, ing: [{ item: 'potato', n: 3 }], out: 'meal_potato', n: 1 },
     salt_meat: { name: 'Засолити м’ясо', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ item: 'meat', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_meat', n: 3 },
     salt_vegetables: { name: 'Засолити овочі', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ group: 'veg', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_veg', n: 3 },
+    extract_salt: { name: 'Добувати сіль', bench: ['salt_site'], skill: 'mining', work: 500, ing: [], out: 'salt', n: 15 },
     bow: { name: 'Лук', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 560, ing: [{ item: 'wood', n: 28 }], out: 'bow', n: 1 },
     club: { name: 'Кийок', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 260, ing: [{ item: 'wood', n: 12 }], out: 'club', n: 1 },
     spear: { name: 'Спис', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 340, ing: [{ item: 'wood', n: 14 }, { item: 'stone_chunk', n: 1 }], out: 'spear', n: 1 },

@@ -186,7 +186,7 @@
     const w = map.w;
     // Кам'яний масив зливається в єдину скелю; рельєф помітніший біля відкритих країв.
     x.drawImage(GFX.rockTex[0], px, py, TS, TS);
-    if (blk > 1 && (!RW.Fog || RW.Fog.seen(map, i))) {
+    if (blk > 1 && blk !== 6 && (!RW.Fog || RW.Fog.seen(map, i))) {
       const col = D.blocks[blk].color; const rnd = U.rng(i * 7 + 3);
       for (let k = 0; k < 4; k++) {
         const ox = px + 5 + rnd() * 22, oy = py + 5 + rnd() * 22, r = 3 + rnd() * 3.5;

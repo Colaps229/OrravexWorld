@@ -496,6 +496,12 @@
         x.fillStyle='#665039';x.fillRect(W*.18,H*.33,W*.22,2);x.fillStyle='#b3b9ad';x.fillRect(W*.18,H*.33,W*.09,2);
         x.fillStyle='#6d5940';x.fillRect(W*.67,H*.27,3,H*.31);x.fillStyle='#999e91';x.fillRect(W*.63,H*.27,8,2);break;
       }
+      case 'salt_site': {
+        shadow(4, 7, 24, 20); x.fillStyle = '#514238'; rr(3, 6, 26, 21, 2); x.fill();
+        x.fillStyle = '#a38c6c'; rr(5, 8, 22, 16, 1); x.fill(); x.fillStyle = '#d4c5a4'; x.beginPath(); x.ellipse(17, 17, 8, 5, -.15, 0, 6.3); x.fill();
+        x.fillStyle = '#f0e8d6'; for (let q = 0; q < 9; q++) x.fillRect(11 + (q * 7 % 12), 13 + (q * 3 % 8), 1.1, 1.1);
+        x.strokeStyle = '#543a29'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(7, 25); x.lineTo(20, 9); x.stroke(); x.strokeStyle = '#b6c1bd'; x.lineWidth = 1.7; x.beginPath(); x.moveTo(16, 8); x.quadraticCurveTo(20, 4, 25, 8); x.stroke(); break;
+      }
       case 'salvage_bench': {
         shadow(3, 5, W - 6, H - 10); x.fillStyle='#3b2c22'; rr(2, 4, W-4, H-8, 2); x.fill(); x.fillStyle='#8a694c'; rr(4, 6, W-8, H-12, 1); x.fill();
         x.strokeStyle='rgba(45,27,18,.4)'; x.lineWidth=.7; for(let y=11;y<H-6;y+=5){x.beginPath();x.moveTo(6,y);x.lineTo(W-6,y);x.stroke();}

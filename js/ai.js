@@ -252,7 +252,7 @@
       if (!map.reachable(p.tx, p.ty, x, y, true)) continue;
       bd = d; best = i;
     }
-    if (best == null) return null; reserveTile(p, best);
+    if (best == null) return billJob(p, 'mining'); reserveTile(p, best);
     return { type: 'mine', i: best };
   };
 
@@ -337,6 +337,7 @@
     let best = null, bd = 1e9;
     for (const b of map.buildings) {
       if (!b.def.bench || !b.bills.length || (b.res && b.res !== p.id)) continue;
+      if (b.def.salt_site && !map.nearRock(b.x, b.y)) continue;
       if (b.def.power < 0 && !b.on) continue;
       for (const bill of b.bills) {
         const r = D.recipes[bill.recipe]; if (!r || r.skill !== skill) continue;
@@ -958,7 +959,7 @@
   RUN.bill = function (p, j) {
     const g = G(), map = g.map; const b = j.b, bill = j.bill; if (!b || b.dead || !bill) return FAIL;
     const r = D.recipes[bill.recipe];
-    if (bill.paused || (b.def.power < 0 && !b.on)) return FAIL;
+    if (bill.paused || (b.def.power < 0 && !b.on) || (b.def.salt_site && !map.nearRock(b.x, b.y))) return FAIL;
     if (j.stage === 0) {
       // чого не вистачає?
       let miss = null;
@@ -986,7 +987,7 @@
     p.moving = false; faceTo(p, b.x + b.w / 2, b.y + b.h / 2);
     b.working = true; p.workBench = b;
     j.prog += p.workSpeed(r.skill); p.gainXp(r.skill, 0.08);
-    if ((g.tick & 31) === 0 && RW.A && r.skill === 'crafting') RW.A.sfx('craft');
+    if ((g.tick & 31) === 0 && RW.A) { if (r.skill === 'crafting') RW.A.sfx('craft'); else if (b.def.salt_site) RW.A.sfx('mine_stone'); }
     if (j.prog >= r.work) {
       // споживання
       for (const s of r.ing) {
@@ -1168,7 +1169,7 @@
       wander: 'Прогулюється', stargaze: 'Дивиться на зірки', chat: 'Спілкується', pet: 'Гладить тварину', joy: 'Розважається', rest: 'Лікується в ліжку', sleep: 'Спить',
       eat: 'Їсть', feed: 'Годує пацієнта', equip: 'Екіпірується', haul: 'Переносить ' + (p.carry ? D.items[p.carry.def].name : ''), bury: 'Ховає тіло', refuel: 'Заправляє',
       build: j.bp ? 'Будує: ' + D.bld[j.bp.def].name : 'Будує', decon: 'Розбирає', mine: 'Видобуває', chop: 'Рубає дерево', harvest: 'Збирає врожай', sow: 'Сіє', butcher: 'Розбирає тушу',
-      bill: j.bill ? 'Виготовляє: ' + D.recipes[j.bill.recipe].name : 'Працює', research: 'Досліджує', rescue: 'Рятує', tend: 'Лікує', fire: 'Гасить пожежу', flee: 'Тікає', hunt: 'Полює', stunned: 'Оговтується'
+      bill: j.b && j.b.def.salt_site ? 'Добуває сіль' : j.bill ? 'Виготовляє: ' + D.recipes[j.bill.recipe].name : 'Працює', research: 'Досліджує', rescue: 'Рятує', tend: 'Лікує', fire: 'Гасить пожежу', flee: 'Тікає', hunt: 'Полює', stunned: 'Оговтується'
     };
     return L[j.type] || j.type;
   };

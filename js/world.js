@@ -145,7 +145,6 @@
         const s = U.fbm(x * 0.22, y * 0.22, seed + 21, 3), si = U.fbm(x * 0.28 + 9, y * 0.28, seed + 29, 3), go = U.fbm(x * 0.3 + 5, y * 0.3 + 5, seed + 37, 3);
         if (go > 0.74) this.blk[i] = 4; else if (si > 0.69) this.blk[i] = 3; else if (s > 0.62) this.blk[i] = 2; else if (U.hash2(x, y, seed + 55) < 0.022) this.blk[i] = 5;
       }
-      this.seedSaltVeins();
       // берег
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x; if (this.terrain[i] > 1) continue;
@@ -197,15 +196,7 @@
       this.cost[i] = c;
     }
     touch(i) { this.updateCost(i); this.markDirty(i); this.regionDirty = true; this.roomsDirty = true; }
-    seedSaltVeins() {
-      let count = 0, fallback = -1; const seed = this.seed | 0;
-      for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-        const i = y * this.w + x; if (this.blk[i] !== 1) continue; if (fallback < 0) fallback = i;
-        if (U.hash2(Math.floor(x / 4), Math.floor(y / 4), seed + 1817) < 0.08 && U.hash2(x, y, seed + 1823) < 0.8) { this.blk[i] = 6; count++; }
-      }
-      if (!count && fallback >= 0) this.blk[fallback] = 6;
-      return count || (fallback >= 0 ? 1 : 0);
-    }
+    nearRock(x, y) { return [[0,-1],[1,0],[0,1],[-1,0]].some(([dx, dy]) => this.inb(x + dx, y + dy) && this.blk[(y + dy) * this.w + x + dx] > 0); }
     isBlockLos(i) { if (this.blk[i] > 0) return true; const b = this.bld[i]; return !!(b && (b.def.wall || b.def.door)); }
 
     // ---------------- Регіони й A* ----------------
@@ -450,6 +441,7 @@
         }
         if (defKey === 'solar' || d.fuel === undefined) { /* ok */ }
       }
+      if (d.salt_site && !this.nearRock(x, y)) return 'Потрібна скеля поруч по горизонталі або вертикалі';
       return null;
     }
     addBlueprint(defKey, x, y, rot) {
@@ -468,6 +460,7 @@
       const d = D.bld[defKey]; const f = this.footprint(defKey, x, y, rot);
       const b = { id: U.nextId(), def: d, key: defKey, x, y, w: f.w, h: f.h, rot: rot || 0, hp: d.hp, maxhp: d.hp, bills: [], fuel: d.fuel ? 0 : null, buf: {}, owner: null, on: true, door: d.door ? { open: 0 } : null, charge: 0, res: null, age: 0 };
       if (extra) Object.assign(b, extra);
+      if (d.salt_site && !(extra && extra.bills)) b.bills = [{ recipe: 'extract_salt', mode: 'until', left: 1, n: 500, paused: false, done: 0 }];
       if (d.floor) {
         const fi = FLOORS.indexOf(defKey);
         for (let dy = 0; dy < f.h; dy++) for (let dx = 0; dx < f.w; dx++) { const i = (y + dy) * this.w + x + dx; this.floor[i] = fi; this.markDirty(i); }
