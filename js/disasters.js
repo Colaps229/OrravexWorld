@@ -101,7 +101,7 @@
       for (const q of drops) { q.y += q.v; q.x -= q.v * 0.22; if (q.y > H) { q.y = -10; q.x = Math.random() * W + 60; if (Math.random() < 0.5) { c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(q.x - 40, H - Math.random() * H * 0.4, 5, 0, TAU); c.fill(); } } c.fillStyle = 'rgba(235,245,255,.92)'; c.beginPath(); c.arc(q.x, q.y, q.s, 0, TAU); c.fill(); c.strokeStyle = 'rgba(160,190,220,.5)'; c.lineWidth = 1; c.stroke(); }
     }
   };
-  X.random = function () { const g = G(); const f = [[X.meteors, 2.5], [X.hail, 2.5], [X.toxic, 1]]; const p = U.weighted(f, o => o[1]); return p[0](); };
+  X.random = function () { const g = G(); const f = [[X.meteors, 2.5], [X.hail, 0.6], [X.toxic, 1]]; const p = U.weighted(f, o => o[1]); return p[0](); };
   X.tick = function (g) { const d = st(g); removeOldQuake(g, d); tickMeteors(g, d); tickWeatherDis(g, d); };
   const lt = RW.Life.tick; RW.Life.tick = function (g) { lt(g); X.tick(g); };
 })();

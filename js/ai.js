@@ -46,6 +46,8 @@
     const bl = map.bld[Math.floor(p.y) * w + Math.floor(p.x)]; if (bl && bl.door) bl.door.open = 14;
     return false;
   }
+  function hailRoof(map, i) { return map.isRoofed(i) && !(map.roof && map.roof[i] === 3); }
+
   // 'arrived' | 'moving' | 'fail'
   function moveTo(p, tx, ty, opt) {
     const map = G().map; opt = opt || {};
@@ -54,11 +56,12 @@
     if (p.destKey !== key) {
       p.destKey = key; p.arrived = false;
       const path = map.path(p.x, p.y, tx, ty, opt);
-      if (!path) { p.destKey = null; return 'fail'; }
+      if (!path || (p._hailSheltered && path.some(i => !hailRoof(map, i)))) { p.destKey = null; return 'fail'; }
       p.path = path; p.pi = 0;
       if (path.length === 0) { p.arrived = true; return 'arrived'; }
     }
     if (p.arrived) return 'arrived';
+    if (p._hailSheltered && p.path && p.pi < p.path.length && !hailRoof(map, p.path[p.pi])) { resetMove(p); return 'fail'; }
     if (!p.path) { p.destKey = null; return 'moving'; }
     if (stepPath(p)) { p.arrived = true; p.moving = false; return 'arrived'; }
     return 'moving';
@@ -73,7 +76,7 @@
   function workSpot(p, x, y, w, h) {
     const map = G().map; const tiles = map.adjTiles(x, y, w, h);
     let best = null, bd = 1e9;
-    for (const t of tiles) { const d = Math.abs(t[0] + 0.5 - p.x) + Math.abs(t[1] + 0.5 - p.y); if (d < bd && map.regionOf(t[1] * map.w + t[0]) === map.regionOf(p.ty * map.w + p.tx)) { bd = d; best = t; } }
+    for (const t of tiles) { if (p._hailSheltered && !hailRoof(map, t[1] * map.w + t[0])) continue; const d = Math.abs(t[0] + 0.5 - p.x) + Math.abs(t[1] + 0.5 - p.y); if (d < bd && map.regionOf(t[1] * map.w + t[0]) === map.regionOf(p.ty * map.w + p.tx)) { bd = d; best = t; } }
     return best;
   }
   function canReachRect(p, x, y, w, h) { return !!workSpot(p, x, y, w, h); }
@@ -82,6 +85,7 @@
   // Речі на землі не перешкоджають руху; до предмета під спорудою можна підійти збоку.
   function itemReachable(p, i) {
     const map = G().map;
+    if (p._hailSheltered && !hailRoof(map, i)) return false;
     if (map.cost[i] > 0) return !!reachTile(p, i);
     return map.reachable(p.tx, p.ty, i % map.w, (i / map.w) | 0, true);
   }
@@ -93,7 +97,7 @@
   // Предмет, який можна підібрати і донести
   function pickItem(p, defs, pred, maxD) {
     const map = G().map; const w = map.w;
-    return map.findItem(defs, p.tx, p.ty, it => { if (!reachTile(p, it.i)) return false; return pred ? pred(it) : true; }, maxD);
+    return map.findItem(defs, p.tx, p.ty, it => { if (!reachTile(p, it.i) || (p._hailSheltered && !hailRoof(map, it.i))) return false; return pred ? pred(it) : true; }, maxD);
   }
   function giveCarry(p, def, n) { p.carry = { def, n }; }
   function dropCarry(p, x, y) { if (!p.carry) return; const g = G(); g.map.addItem(p.carry.def, p.carry.n, x == null ? p.tx : x, y == null ? p.ty : y); p.carry = null; }
@@ -132,8 +136,8 @@
     const g = G(), map = g.map;
     let it = pickItem(p, MEAL_ORDER, null);
     if (it) { // найкращий найближчий
-      const a = map.findItem('meal_fine', p.tx, p.ty, i => reachTile(p, i.i));
-      const b = map.findItem('meal_simple', p.tx, p.ty, i => reachTile(p, i.i));
+      const a = pickItem(p, ['meal_fine'], null);
+      const b = pickItem(p, ['meal_simple'], null);
       if (a && b) return manh(p.tx, p.ty, a.i % map.w, (a.i / map.w) | 0) <= manh(p.tx, p.ty, b.i % map.w, (b.i / map.w) | 0) + 12 ? a : b;
       return a || b;
     }
@@ -440,7 +444,7 @@
       if (!z.accepts(it.def)) continue;
       for (const c of z.cells) {
         const r = G().tileRes.get(c); if (r != null && r !== p.id) continue;
-        if (map.cost[c] === 0 || map.terrain[c] <= 1 || c === it.i) continue;
+        if (map.cost[c] === 0 || map.terrain[c] <= 1 || c === it.i || (p._hailSheltered && !hailRoof(map, c))) continue;
         const arr = map.items.get(c);
         if (arr && arr.length) { if (!(arr[0].def === it.def && arr[0].n < stack && arr[0] !== it && !arr[0].forbid)) continue; }
         if (sourcePriority != null && (z.priority || 0) === sourcePriority) { if (!arr || !arr.length || arr[0].n < it.n || (arr[0].n === it.n && c > it.i)) continue; }
@@ -1101,6 +1105,36 @@
     if (++j.t > 400 || g.threats.length === 0) return DONE;
   };
 
+  function hailShelter(p) {
+    const g = G(), map = g.map, storm = g.ext && g.ext.dis;
+    if (!storm || storm.kind !== 'hail' || g.tick >= storm.until) {
+      p._hailActive = false; p._hailSheltered = false; p._hailDest = null; p._hailRetry = 0;
+      return false;
+    }
+    if (!p._hailActive) { endJob(p); p._hailActive = true; p._hailDest = null; p._hailRetry = 0; }
+    const here = p.ty * map.w + p.tx;
+    if (hailRoof(map, here)) { p._hailSheltered = true; p._hailDest = null; return false; }
+    if (p._hailSheltered) { endJob(p); p._hailSheltered = false; p._hailDest = null; p._hailRetry = 0; }
+    let dest = p._hailDest;
+    if (dest != null && (!hailRoof(map, dest) || map.cost[dest] <= 0)) { dest = null; p._hailDest = null; resetMove(p); }
+    if (dest == null && g.tick >= (p._hailRetry || 0)) {
+      p._hailRetry = g.tick + 180;
+      const region = map.regionOf(here), candidates = [];
+      for (let i = 0; i < map.n; i++) {
+        if (map.cost[i] <= 0 || !hailRoof(map, i) || !region || map.regionOf(i) !== region) continue;
+        candidates.push({ i, score: manh(p.tx, p.ty, i % map.w, (i / map.w) | 0) + (map.room[i] >= 0 ? 0 : 30) });
+      }
+      candidates.sort((a, b) => a.score - b.score);
+      for (const c of candidates.slice(0, 16)) {
+        if (map.path(p.x, p.y, c.i % map.w, (c.i / map.w) | 0, { maxIter: 5000 })) { dest = c.i; break; }
+      }
+      p._hailDest = dest == null ? null : dest;
+    }
+    if (dest != null) { if (moveTo(p, dest % map.w, (dest / map.w) | 0) === 'fail') { p._hailDest = null; resetMove(p); } }
+    else p.moving = false;
+    return true;
+  }
+
   // Під час токсичного дощу колоністи залишаються під дахом і можуть їсти запаси всередині.
   function toxicShelter(p) {
     const g = G(), map = g.map, active = !!(g.ext && g.ext.dis && g.ext.dis.kind === 'toxic' && g.tick < g.ext.dis.until);
@@ -1166,6 +1200,7 @@
     if (p.mental) return ({ wander: 'Блукає в розпачі', binge: 'Обжирається', hide: 'Ховається', insult: 'Ображає всіх', fight: 'Б\'ється', berserk: 'Берсерк!', fire: 'Підпалює', duel: p.mental.friendly ? 'Дружня бійка' : 'Дуель' })[p.mental.type] || 'Зрив';
     if (p.downed) return p.inBed ? 'Лежить у ліжку' : 'Без свідомості';
     if (p.drafted) return 'Призваний до бою';
+    if (p._hailActive && !p._hailSheltered) return p._hailDest == null ? 'Шукає укриття від граду' : 'Ховається від граду';
     if (p._toxicSheltering) return G().map.isRoofed(p.ty * G().map.w + p.tx) ? 'Ховається від токсичного дощу' : (p._toxicDest == null ? 'Шукає укриття від токсичного дощу' : 'Іде в укриття');
     if (p.combatTarget) return 'Б\'ється';
     const j = p.job; if (!j) return AI.haulStatus(p) || 'Нічого не робить';
@@ -1192,6 +1227,7 @@
     if (p.faction !== 'colony') return RW.Combat.visitorThink(p);
     // психічний зрив
     if (p.mental) return RW.Combat.mentalThink(p);
+    if (hailShelter(p)) return;
     if (p.drafted) return RW.Combat.draftThink(p);
     if (toxicShelter(p)) return;
     // загроза
