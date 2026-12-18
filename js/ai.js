@@ -17,7 +17,11 @@
     if (p.job && p.job.type === 'feed' && p.job.who && p.job.who.feedRes === p.id) p.job.who.feedRes = null;
     if (p.resList) { for (const t of p.resList) if (t.res === p.id) t.res = null; p.resList.length = 0; }
     if (p.resTiles) { const g = G(); for (const i of p.resTiles) if (g.tileRes.get(i) === p.id) g.tileRes.delete(i); p.resTiles.length = 0; }
-    if (p.carry) { const g = G(); if (g && g.map) g.map.addItem(p.carry.def, p.carry.n, p.tx, p.ty, { age: p.job && p.job.age || 0, data: p.job && p.job.data || null }); p.carry = null; }
+    if (p.carry) {
+      const g = G(), loads = p.carry.loads || [{ def: p.carry.def, n: p.carry.n, age: p.job && p.job.age || 0, data: p.job && p.job.data || null }];
+      if (g && g.map) for (const load of loads) g.map.addItem(load.def, load.n, p.tx, p.ty, { age: load.age || 0, data: load.data || null });
+      p.carry = null;
+    }
     if (p.carrying) { const o = p.carrying; o.carriedBy = null; o.x = p.x; o.y = p.y; p.carrying = null; }
     p.destKey = null; p.arrived = false; p.path = null;
     if (p.sleeping) { p.sleeping = false; p.updateCap && p.updateCap(); }
@@ -442,15 +446,19 @@
     }
     return null;
   }
-  function findStockCell(p, it, zones, sourcePriority) {
+  function findStockCell(p, it, zones, sourcePriority, cargo) {
     const map = G().map; const stack = D.items[it.def].stack; let best = null, bd = 1e9;
     for (const z of zones) {
       if (!z.accepts(it.def)) continue;
       for (const c of z.cells) {
         const r = G().tileRes.get(c); if (r != null && r !== p.id) continue;
+        const planned = (cargo || []).filter(load => load.dest === c);
+        if (planned.some(load => load.def !== it.def)) continue;
+        const incoming = planned.reduce((n, load) => n + load.n, 0);
         if (map.cost[c] === 0 || map.terrain[c] <= 1 || c === it.i || (p._hailSheltered && !hailRoof(map, c))) continue;
         const arr = map.items.get(c);
         if (arr && arr.length) { if (!(arr[0].def === it.def && arr[0].n < stack && arr[0] !== it && !arr[0].forbid)) continue; }
+        if ((arr && arr.length ? arr[0].n : 0) + incoming >= stack) continue;
         if (sourcePriority != null && (z.priority || 0) === sourcePriority) { if (!arr || !arr.length || arr[0].n < it.n || (arr[0].n === it.n && c > it.i)) continue; }
         const x = c % map.w, y = (c / map.w) | 0; const d = manh(p.tx, p.ty, x, y) - (arr && arr.length ? 6 : 0) - (z.priority == null ? 2 : z.priority) * 9;
         if (d < bd && reachTile(p, c)) { bd = d; best = c; }
@@ -755,48 +763,78 @@
     }
   };
 
+  function haulRoom(p, def, dest, cargo) {
+    const map = G().map, zone = map.zoneAt[dest], res = G().tileRes.get(dest);
+    if (!zone || zone.type !== 'stock' || !zone.accepts(def) || map.cost[dest] <= 0 || (res != null && res !== p.id)) return 0;
+    if (p._hailSheltered && !hailRoof(map, dest)) return 0;
+    const arr = map.items.get(dest) || [], planned = cargo.filter(load => load.dest === dest);
+    if (arr.some(it => it.def !== def || it.forbid) || planned.some(load => load.def !== def)) return 0;
+    return Math.max(0, D.items[def].stack - arr.reduce((n, it) => n + it.n, 0) - planned.reduce((n, load) => n + load.n, 0));
+  }
+  function pickHaulLoad(p, it, dest) {
+    const map = G().map, loads = p.carry && p.carry.loads || [];
+    const total = loads.reduce((n, load) => n + load.n, 0);
+    const n = Math.min(it.n, 150 - total, haulRoom(p, it.def, dest, loads));
+    if (n <= 0) return false;
+    const load = { def: it.def, n: map.takeItem(it, n), dest, age: it.age || 0, data: it.data || null };
+    loads.push(load); p.carry = { def: loads[0].def, n: total + load.n, loads };
+    reserveTile(p, dest); if (it.res === p.id) it.res = null;
+    return true;
+  }
   RUN.haul = function (p, j) {
-    const g = G(), map = g.map;
-    if (j.stage === 0) {
-      const it = j.item; if (!it || it.dead || it.forbid) return FAIL;
-      const r = moveToItem(p, it); if (r === 'fail') { it.bad = g.tick + 900; return FAIL; }
-      if (r === 'arrived') {
-        const target = map.items.get(j.dest), dst = target && target[0];
-        if (dst && (dst.def !== it.def || dst.forbid || dst.n >= D.items[it.def].stack)) return FAIL;
-        const room = dst ? D.items[it.def].stack - dst.n : D.items[it.def].stack;
-        j.limit = Math.min(150, D.items[it.def].stack, room); j.age = it.age || 0; j.data = it.data;
-        const def = it.def, got = map.takeItem(it, Math.min(it.n, j.limit));
-        giveCarry(p, def, got); j.stage = 1; resetMove(p);
-      }
-      return;
-    }
-    if (!p.carry || p.carry.n <= 0) return FAIL;
-    if (j.stage === 2) {
-      const it = j.extra;
-      if (!it || it.dead || it.forbid || it.def !== p.carry.def || it.res !== p.id) { j.extra = null; j.stage = 1; resetMove(p); return; }
+    const g = G(), map = g.map, zones = map.zones.filter(z => z.type === 'stock' && z.cells.size);
+    if (j.stage === 0 || j.stage === 2) {
+      const it = j.stage === 0 ? j.item : j.extra;
+      if (!it || it.dead || it.forbid || (it.res && it.res !== p.id)) { if (j.stage === 0) return FAIL; j.stage = 1; resetMove(p); return; }
       const r = moveToItem(p, it);
-      if (r === 'fail') { it.bad = g.tick + 300; it.res = null; j.extra = null; j.stage = 1; resetMove(p); return; }
-      if (r === 'arrived') { j.age = Math.max(j.age || 0, it.age || 0); p.carry.n += map.takeItem(it, Math.min(it.n, j.limit - p.carry.n)); if (!it.dead && it.res === p.id) it.res = null; j.extra = null; j.stage = 1; resetMove(p); }
+      if (r === 'fail') { it.bad = g.tick + 300; if (it.res === p.id) it.res = null; if (j.stage === 0) return FAIL; j.stage = 1; resetMove(p); return; }
+      if (r === 'arrived') {
+        const loads = p.carry && p.carry.loads || [];
+        let dest = j.stage === 0 ? j.dest : j.extraDest;
+        if (!haulRoom(p, it.def, dest, loads)) dest = findStockCell(p, it, zones, null, loads);
+        if (dest != null) pickHaulLoad(p, it, dest);
+        j.origin = j.origin || { x: p.tx, y: p.ty }; j.stage = 1; resetMove(p);
+      }
       return;
     }
-    if (j.stage === 1 && p.carry.n < j.limit && D.items[p.carry.def].stack > 1) {
-      let best = null, bd = 7;
-      const stacks = map.byDef.get(p.carry.def);
-      if (stacks) for (const it of stacks) {
-        const z = map.zoneAt[it.i]; if (it.dead || it.forbid || it.res || j.data || it.data || (it.bad || 0) > g.tick || (z && (z.type === 'stock' || z.type === 'dump'))) continue;
-        const d = manh(p.tx, p.ty, it.i % map.w, (it.i / map.w) | 0); if (d < bd && itemReachable(p, it.i)) { bd = d; best = it; }
+    if (!p.carry || !p.carry.loads || !p.carry.loads.length) return FAIL;
+    const loads = p.carry.loads;
+    if (j.stage === 1 && p.carry.n < 150) {
+      let best = null, destination = null, distance = 9;
+      for (let y = Math.max(0, p.ty - 8); y <= Math.min(map.h - 1, p.ty + 8); y++) for (let x = Math.max(0, p.tx - 8); x <= Math.min(map.w - 1, p.tx + 8); x++) {
+        const i = y * map.w + x, arr = map.items.get(i); if (!arr) continue;
+        const zone = map.zoneAt[i];
+        if (zone && (zone.type === 'stock' || zone.type === 'dump')) continue;
+        if (j.origin && manh(j.origin.x, j.origin.y, x, y) > 8) continue;
+        const d = manh(p.tx, p.ty, x, y); if (d >= distance || !itemReachable(p, i)) continue;
+        for (const it of arr) {
+          if (it.dead || it.forbid || it.res || (it.bad || 0) > g.tick || !D.items[it.def] || ['corpse', 'waste'].includes(D.items[it.def].cat)) continue;
+          const dest = findStockCell(p, it, zones, null, loads); if (dest == null) continue;
+          best = it; destination = dest; distance = d; break;
+        }
       }
-      if (best) { reserve(p, best); j.extra = best; j.stage = 2; resetMove(p); return; }
+      if (best) { reserve(p, best); reserveTile(p, destination); j.extra = best; j.extraDest = destination; j.stage = 2; resetMove(p); return; }
     }
     j.stage = 3;
-    const dx = j.dest % map.w, dy = (j.dest / map.w) | 0;
-    const r = moveTo(p, dx, dy); if (r === 'fail') return FAIL;
+    const load = loads[0];
+    let room = haulRoom(p, load.def, load.dest, []);
+    if (!room) {
+      const dest = findStockCell(p, { def: load.def, n: load.n, i: -1 }, zones, null, loads.slice(1));
+      if (dest == null) return FAIL;
+      load.dest = dest; reserveTile(p, dest); resetMove(p); room = haulRoom(p, load.def, dest, []);
+    }
+    if (g.tileRes.get(load.dest) !== p.id) reserveTile(p, load.dest);
+    const x = load.dest % map.w, y = Math.floor(load.dest / map.w);
+    const r = moveTo(p, x, y); if (r === 'fail') return FAIL;
     if (r === 'arrived') {
-      const def = p.carry.def, n = p.carry.n; p.carry = null;
-      map.addItem(def, n, dx, dy, { age: j.age || 0, data: j.data || null });
-      g.stats.hauled = (g.stats.hauled || 0) + n;
-      if (RW.R) { const zz = map.zoneAt[j.dest]; if (zz && zz.priority >= 3) RW.R.fx.text(dx + 0.5, dy, '▲ +' + n, '#ffb35a'); else if (n >= 10) RW.R.fx.text(dx + 0.5, dy, '+' + n, '#cfe8ff'); RW.R.fx.dust(dx + 0.5, dy + 0.5, 2); }
-      return DONE;
+      const n = Math.min(room, load.n);
+      map.addItem(load.def, n, x, y, { age: load.age, data: load.data });
+      load.n -= n; p.carry.n -= n; g.stats.hauled = (g.stats.hauled || 0) + n;
+      if (RW.R) RW.R.fx.text(x + 0.5, y, '+' + n, '#cfe8ff');
+      if (load.n <= 0) loads.shift();
+      resetMove(p);
+      if (!loads.length) { p.carry = null; return DONE; }
+      p.carry.def = loads[0].def;
     }
   };
   RUN.bury = function (p, j) {
@@ -1216,6 +1254,7 @@
     if (p._toxicSheltering) return G().map.isRoofed(p.ty * G().map.w + p.tx) ? 'Ховається від токсичного дощу' : (p._toxicDest == null ? 'Шукає укриття від токсичного дощу' : 'Іде в укриття');
     if (p.combatTarget) return 'Б\'ється';
     const j = p.job; if (!j) return AI.haulStatus(p) || 'Нічого не робить';
+    if (j.type === 'haul' && p.carry && p.carry.loads) return 'Переносить ' + p.carry.n + '/150 шт. · видів: ' + new Set(p.carry.loads.map(load => load.def)).size;
     const L = {
       wander: 'Прогулюється', stargaze: 'Дивиться на зірки', chat: 'Спілкується', pet: 'Гладить тварину', joy: 'Розважається', rest: 'Лікується в ліжку', sleep: 'Спить',
       eat: 'Їсть', feed: 'Годує пацієнта', equip: 'Екіпірується', haul: 'Переносить ' + (p.carry ? D.items[p.carry.def].name : ''), bury: 'Ховає тіло', refuel: 'Заправляє',
@@ -1230,6 +1269,10 @@
     p.moving = false;
     if (p.inBed && !p.downed && !(p.job && p.job.type === 'rest')) { p.inBed = false; p.bedDef = null; }
     if (p.carriedBy) { p.x = p.carriedBy.x; p.y = p.carriedBy.y; return; }
+    if (p.faction === 'colony' && !p.job && p.carry) {
+      if (p.carry.loads && p.carry.loads.length) setJob(p, { type: 'haul', stage: 3, wt: 'haul' });
+      else AI.release(p);
+    }
     if (p.downed) { return; }
     if (p.stun > 0) { p.stun--; return; }
     // таймер оновлення
