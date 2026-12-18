@@ -513,17 +513,31 @@
 
   AI.GIVERS = GIVERS;
 
+  function pendingChop(p) {
+    const g = G(), map = g.map;
+    if (!(p.work.grow > 0) || !p.canDo('grow') || (p.wcool && p.wcool.grow > g.tick)) return null;
+    let best = null, distance = Infinity;
+    for (const [i, kind] of map.desig) {
+      const plant = map.plant[i];
+      if (kind !== 'chop' || !plant || !D.plants[plant.def].tree || !tileFree(p, i)) continue;
+      const x = i % map.w, y = Math.floor(i / map.w), d = manh(p.tx, p.ty, x, y);
+      if (d < distance && map.reachable(p.tx, p.ty, x, y, true)) { best = i; distance = d; }
+    }
+    return best;
+  }
   function findWork(p) {
     const order = D.workTypes.map((w, idx) => ({ w, idx, pr: p.work[w.id] || 0 })).filter(o => o.pr > 0 && p.canDo(o.w.id));
     order.sort((a, b) => a.pr - b.pr || ((a.w.id === 'haul' ? 1 : a.w.id === 'firefight' || a.w.id === 'doctor' ? 0 : 2) - (b.w.id === 'haul' ? 1 : b.w.id === 'firefight' || b.w.id === 'doctor' ? 0 : 2)) || a.idx - b.idx);
     const tk = G().tick;
+    const tree = p.work.haul > 0 ? pendingChop(p) : null;
     // захист від «голодування» перенесення: якщо давно не носили, а є що — носимо навіть при низькому пріоритеті
-    if (p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {
+    if (tree == null && p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {
       const hj = GIVERS.haul(p); p.lastHaul = hj ? tk : tk - 300;
       if (hj) { hj.wt = 'haul'; return hj; }
     }
     for (const o of order) {
       if (p.wcool && p.wcool[o.w.id] > tk) continue;
+      if (o.w.id === 'haul' && tree != null) { reserveTile(p, tree); return { type: 'chop', i: tree, wt: 'grow' }; }
       const gv = GIVERS[o.w.id]; if (!gv) continue;
       const j = gv(p); if (j) { j.wt = o.w.id; if (o.w.id === 'haul') p.lastHaul = tk; return j; }
     }
@@ -1293,7 +1307,7 @@
     // Перенесення з пріоритетом 1 перериває дозвілля або менш пріоритетну роботу.
     if (p.job && p.work.haul === 1 && p.canDo('haul') && !p.carry && !p.carrying && !p.sleeping && !p.inBed && (g.tick + p.id) % 90 === 0 && !(p.wcool && p.wcool.haul > g.tick)) {
       const j = p.job, leisure = ['wander', 'stargaze', 'chat', 'pet', 'joy'].includes(j.type);
-      const lower = j.wt && !['haul', 'doctor', 'firefight'].includes(j.wt) && !(j.type === 'bill' && j.b && j.b.key === 'salvage_bench') && (p.work[j.wt] || 0) > 1;
+      const lower = j.wt && j.type !== 'chop' && !['haul', 'doctor', 'firefight'].includes(j.wt) && !(j.type === 'bill' && j.b && j.b.key === 'salvage_bench') && (p.work[j.wt] || 0) > 1;
       const hr = D.hour(g.tick);
       if ((leisure || lower) && p.sched[hr] !== 'sleep' && p.sched[hr] !== 'joy' && map.zones.some(z => z.type === 'stock' && z.cells.size)) {
         let pending = false;
