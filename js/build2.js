@@ -57,7 +57,22 @@
     moat: () => cv(32, 32, c => { c.fillStyle = '#2f6fa8'; c.fillRect(0, 0, 32, 32); }),
     drawbridge: () => cv(32, 32, c => { c.fillStyle = '#7a5a2e'; c.fillRect(0, 0, 32, 32); c.fillStyle = '#9a7a45'; for (let k = 0; k < 4; k++) c.fillRect(1, 1 + k * 8, 30, 6.4); c.strokeStyle = '#4a361a'; c.lineWidth = 1.2; for (let k = 0; k < 4; k++) c.strokeRect(1.5, 1.5 + k * 8, 29, 5.6); c.fillStyle = '#3a3026'; c.fillRect(0, 0, 3, 32); c.fillRect(29, 0, 3, 32); }),
     cellar: () => cv(32, 32, c => { c.fillStyle = '#4a3f2e'; c.fillRect(1, 1, 30, 30); c.fillStyle = '#6b5a40'; c.fillRect(3, 3, 26, 26); c.strokeStyle = '#2d261b'; c.lineWidth = 1.5; c.strokeRect(3.5, 3.5, 25, 25); c.beginPath(); c.moveTo(16, 3); c.lineTo(16, 29); c.stroke(); c.fillStyle = '#b8a070'; c.fillRect(13, 14, 2, 4); c.fillRect(17, 14, 2, 4); }),
-    shaft: () => cv(64, 64, c => { c.fillStyle = '#2b2f36'; c.fillRect(2, 2, 60, 60); c.fillStyle = '#12151a'; c.beginPath(); c.ellipse(32, 34, 21, 19, 0, 0, 6.3); c.fill(); c.strokeStyle = '#6a5030'; c.lineWidth = 4; c.strokeRect(6, 8, 52, 50); c.fillStyle = '#7a5e3a'; c.fillRect(2, 2, 6, 8); c.fillRect(56, 2, 6, 8); c.fillRect(2, 54, 6, 8); c.fillRect(56, 54, 6, 8); c.strokeStyle = '#8a8a90'; c.lineWidth = 2; c.beginPath(); c.moveTo(14, 4); c.lineTo(50, 4); c.stroke(); }),
+    shaft: () => cv(64, 64, c => {
+      c.fillStyle = '#33383b'; c.fillRect(2, 2, 60, 60);
+      c.fillStyle = '#54534c'; c.fillRect(4, 4, 56, 56);
+      c.fillStyle = '#3d403e';
+      for (const [x, y, w, h] of [[6,7,11,5],[20,5,12,4],[36,7,9,5],[49,6,8,6],[6,47,10,6],[45,48,12,6],[11,55,12,3],[35,55,8,3]]) c.fillRect(x,y,w,h);
+      c.fillStyle = '#171b1d'; c.beginPath(); c.ellipse(32, 33, 23, 21, 0, 0, 6.3); c.fill();
+      c.fillStyle = '#080d10'; c.beginPath(); c.ellipse(32, 34, 17, 16, 0, 0, 6.3); c.fill();
+      c.strokeStyle = '#786349'; c.lineWidth = 5; c.strokeRect(7, 7, 50, 49);
+      c.strokeStyle = '#ac8860'; c.lineWidth = 1; c.strokeRect(9, 8, 46, 46);
+      c.fillStyle = '#5b422d'; c.fillRect(4, 4, 7, 9); c.fillRect(53, 4, 7, 9); c.fillRect(4, 51, 7, 9); c.fillRect(53, 51, 7, 9);
+      c.fillStyle = '#bca17b'; for (const [x,y] of [[7,8],[56,8],[7,55],[56,55]]) { c.beginPath(); c.arc(x,y,1,0,6.3); c.fill(); }
+      c.strokeStyle = '#9a7850'; c.lineWidth = 3; c.beginPath(); c.moveTo(25,18); c.lineTo(25,45); c.moveTo(36,18); c.lineTo(36,45); c.stroke();
+      c.lineWidth = 1.7; for (let y = 21; y <= 43; y += 5) { c.beginPath(); c.moveTo(25,y); c.lineTo(36,y); c.stroke(); }
+      c.fillStyle = '#c9c3a9'; for (const [x,y] of [[14,16],[48,19],[17,49],[47,44],[12,36]]) c.fillRect(x,y,2,2);
+      c.strokeStyle = '#c5a570'; c.lineWidth = 1; c.beginPath(); c.moveTo(14,12); c.lineTo(20,12); c.moveTo(43,51); c.lineTo(50,51); c.stroke();
+    }),
     alarm_bell: () => cv(32, 32, c => { c.fillStyle = '#5a4a34'; c.fillRect(6, 24, 20, 5); c.fillRect(8, 6, 3, 20); c.fillRect(21, 6, 3, 20); c.fillRect(6, 5, 20, 3); }),
     alarm_lantern: () => cv(32, 32, c => { c.fillStyle = '#4a4440'; c.fillRect(14, 12, 4, 17); c.fillStyle = '#2d2b2b'; c.fillRect(9, 4, 14, 3); c.fillStyle = '#a73a2e'; c.fillRect(10, 7, 12, 10); c.fillStyle = '#e8a090'; c.fillRect(12, 9, 3, 6); c.fillStyle = '#2d2b2b'; c.fillRect(9, 17, 14, 3); })
   };

@@ -119,6 +119,7 @@
   A.researchQueue = el => { RW.Events.queueResearch(el.dataset.id); };
   A.researchCancel = el => { const rs = G().research; rs.queue = rs.queue.filter(x => x !== el.dataset.id); rs.current = rs.queue[0] || null; };
   A.researchSelect = el => { UI.researchSelected = el.dataset.id; };
+  A.toggleAllRecipes = () => { UI.showAllRecipes = !UI.showAllRecipes; };
   A.addBill = el => { const b = UI.selBld(); if (!b || !el.value) return; b.bills.push({ recipe: el.value, mode: 'count', left: 1, n: 5, paused: false, done: 0 }); el.value = ''; };
   A.billMode = el => { const b = UI.selBld(); const bill = b && b.bills[+el.dataset.i]; if (!bill) return; bill.mode = bill.mode === 'count' ? 'forever' : bill.mode === 'forever' ? 'until' : 'count'; if (bill.mode === 'count') bill.left = Math.max(1, bill.left || 1); };
   A.billQuantity = el => { const b = UI.selBld(); const bill = b && b.bills[+el.dataset.i]; if (!bill) return; const n = Math.max(bill.mode === 'count' ? 1 : 0, Math.min(9999, Math.floor(Number(el.value) || 0))); const r = D.recipes[bill.recipe]; if (bill.mode === 'count') bill.left = Math.ceil(n / (r.salvage ? 1 : (r.n || 1))); else if (bill.mode === 'until') bill.n = n; };
@@ -170,7 +171,7 @@
   UI.selPawn = () => { const s = G() && G().sel; return s && s.p && G().pawns.includes(s.p) ? s.p : null; };
   UI.selBld = () => { const s = G() && G().sel; return s && s.b && !s.b.dead ? s.b : null; };
   UI.selZone = () => { const s = G() && G().sel; return s && s.z && G().map.zones.includes(s.z) ? s.z : null; };
-  UI.select = function (o) { const g = G(); g.sel = o; UI.dirty = true; UI.tab = o && o.p ? (UI.tab === 'bio' || true ? UI.tab : 'bio') : UI.tab; if (o && o.p && !['bio', 'needs', 'health', 'gear', 'social', 'log'].includes(UI.tab)) UI.tab = 'needs'; };
+  UI.select = function (o) { const g = G(); if (!g.sel || !o || g.sel.b !== o.b) UI.showAllRecipes = false; g.sel = o; UI.dirty = true; UI.tab = o && o.p ? (UI.tab === 'bio' || true ? UI.tab : 'bio') : UI.tab; if (o && o.p && !['bio', 'needs', 'health', 'gear', 'social', 'log'].includes(UI.tab)) UI.tab = 'needs'; };
   UI.toggleDraft = function (p) {
     if (p.faction !== 'colony' || p.downed) return;
     if (p.noViolence) { UI.toast(U.shortName(p) + ' не може воювати', 'bad'); return; }
@@ -522,7 +523,10 @@
     const matches = (k, s) => { const d = D.items[k]; return s.item ? k === s.item : s.group === 'rawfood' ? d.cat === 'rawfood' : s.group === 'meat' ? d.kind === 'meat' : s.group === 'veg' ? d.kind === 'veg' : false; };
     const label = s => s.item ? D.items[s.item].name : s.group === 'rawfood' ? 'сира їжа' : s.group === 'meat' ? "м’ясо" : 'овочі';
     const available = s => Object.keys(stock).reduce((n, k) => n + (D.items[k] && matches(k, s) ? stock[k] : 0), 0);
+    const filterRecipes = ['stove', 'salting_table', 'salvage_bench'].includes(b.key);
+    const visibleRecs = filterRecipes && !UI.showAllRecipes ? recs.filter(k => D.recipes[k].ing.every(spec => available(spec) >= spec.n)) : recs;
     let h = '<div class="bills"><b>Завдання (рецепти):</b>';
+    if (filterRecipes) h += ` <button class="btn xs" data-act="toggleAllRecipes" aria-pressed="${!!UI.showAllRecipes}">${UI.showAllRecipes ? 'Наявні' : 'Усі рецепти'}</button>`;
     if (b.key === 'salvage_bench') h += '<p class="sub">Оберіть спорядження нижче, щоб додати завдання. Можна додати кілька завдань і вказати кількість для кожного. Потрібен колоніст із роботою «Ремесло»; спорядження має бути дозволеним і доступним.</p>';
     b.bills.forEach((bill, i) => {
       const r = D.recipes[bill.recipe]; const locked = r.research && !g.research.done.has(r.research);
@@ -532,7 +536,7 @@
         ${bill.mode !== 'forever' ? `<label class="bill-count">Кількість <input type="number" min="${bill.mode === 'count' ? 1 : 0}" max="9999" inputmode="numeric" aria-label="${bill.mode === 'count' ? (r.salvage ? 'Кількість предметів для розбирання' : 'Кількість виробів') : 'Бажаний запас'}" data-chg="billQuantity" data-i="${i}" value="${bill.mode === 'count' ? bill.left * (r.salvage ? 1 : r.n) : bill.n}"></label>` : ''}
         <button class="btn xs" data-act="billPause" data-i="${i}" title="${bill.paused ? 'Продовжити' : 'Призупинити'}">${bill.paused ? '▶' : '❚❚'}</button><button class="btn xs" data-act="billUp" data-i="${i}" title="Перемістити вгору">↑</button><button class="btn xs" data-act="billDel" data-i="${i}" title="Видалити">✕</button></div>${bill.mode === 'count' ? `<small class="bill-hint">${r.salvage ? `Розібрати ${bill.left} шт. · отримати ${bill.left * r.n} матеріалів` : `${bill.left * r.n} шт. · ${bill.left} циклів, по ${r.n} за цикл`}</small>` : bill.mode === 'until' ? '<small class="bill-hint">шт. у запасі</small>' : ''}</div>`;
     });
-    h += `<select data-chg="addBill" aria-label="Додати ще одне завдання"><option value="">+ Додати ${b.key === 'salvage_bench' ? 'ще одне завдання з розбирання' : 'завдання'}…</option>${recs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.length ? r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', ') : 'без витрат матеріалів'; return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
+    h += `<select data-chg="addBill" aria-label="Додати ще одне завдання"><option value="">+ Додати ${b.key === 'salvage_bench' ? 'ще одне завдання з розбирання' : 'завдання'}…</option>${visibleRecs.map(k => { const r = D.recipes[k]; const lk = r.research && !g.research.done.has(r.research); const ing = r.ing.length ? r.ing.map(s => `${label(s)} ${s.n} (на складі ${available(s)})`).join(', ') : 'без витрат матеріалів'; return `<option value="${k}" ${lk ? 'disabled' : ''}>${esc(r.name)} — ${esc(ing)} → ${r.n} шт.${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select>`;
     if (b.buf && Object.keys(b.buf).length) h += `<p class="sub">На верстаку: ${Object.keys(b.buf).map(k => D.items[k].name + ' ×' + b.buf[k]).join(', ')}</p>`;
     return h + '</div>';
   }
