@@ -137,16 +137,22 @@
     it = pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'meal'), null); if (it) return it;
     // без обідів — сира їжа (вже голодний)
     if (forceRaw || p.needs.food < 0.28) {
-      return pickItem(p, ['rice', 'potato', 'corn', 'berries', 'meat'], null);
+      return pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'rawfood'), null);
     }
     return null;
   }
   function eatSpot(p) {
-    const map = G().map; let best = null, bd = 1e9;
+    const map = G().map; let best = null, bestScore = Infinity;
+    const region = map.regionOf(p.ty * map.w + p.tx); if (!region) return null;
     for (const b of map.buildings) {
-      if (!b.def.table) continue;
-      const d = manh(p.tx, p.ty, b.x, b.y); if (d > 22 || d >= bd) continue;
-      const t = workSpot(p, b.x, b.y, b.w, b.h); if (t) { bd = d; best = t; }
+      if (!b.def.table || b.dead || b.decon) continue;
+      for (const t of map.adjTiles(b.x, b.y, b.w, b.h)) {
+        const i = t[1] * map.w + t[0];
+        if (map.regionOf(i) !== region) continue;
+        const chair = map.bld[i];
+        const score = manh(p.tx, p.ty, t[0], t[1]) - (chair && chair.def.chair ? 4 : 0);
+        if (score < bestScore) { bestScore = score; best = t; }
+      }
     }
     return best;
   }
@@ -683,9 +689,9 @@
   RUN.eat = function (p, j) {
     const g = G(), map = g.map; const it = j.item;
     if (j.stage === 0) {
-      if (!it || it.dead || it.n <= 0 || !D.items[it.def] || D.items[it.def].cat === 'waste') return FAIL;
+      if (!it || it.dead || it.forbid || it.n <= 0 || !D.items[it.def] || D.items[it.def].cat === 'waste') return FAIL;
       const x = it.i % map.w, y = (it.i / map.w) | 0;
-      const r = moveTo(p, x, y); if (r === 'fail') return FAIL;
+      const r = moveToItem(p, it); if (r === 'fail') return FAIL;
       if (r === 'arrived') {
         const d = D.items[it.def]; let n = 1;
         if (d.cat === 'rawfood') n = Math.min(it.n, Math.max(1, Math.ceil((1 - p.needs.food) * 0.85 / d.nutr)));
@@ -1213,7 +1219,7 @@
       if (p.job.type === 'sleep' || p.job.type === 'rest' || p.job.type === 'stunned') { /* не переривати */ }
       else if ((g.tick + p.id) % 60 === 0) {
         // термінові потреби
-        if (p.needs.food < 0.1 && p.job.type !== 'eat' && p.job.type !== 'feed') { const f = findFood(p, true); if (f) { endJob(p); reserve(p, f); setJob(p, { type: 'eat', item: f }); } }
+        if (p.needs.food < 0.3 && p.job.type !== 'eat' && p.job.type !== 'feed') { const f = findFood(p, true); if (f) { endJob(p); reserve(p, f); setJob(p, { type: 'eat', item: f }); } }
         else if (p.needs.rest < 0.06 && p.job.type !== 'sleep') { endJob(p); const sj = sleepJob(p); setJob(p, sj); }
         else if (p.job.type === 'wander' || p.job.type === 'stargaze' || p.job.type === 'chat') {
           const hr = D.hour(g.tick);
