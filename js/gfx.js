@@ -849,9 +849,9 @@
     // тінь
     { const sx = lying ? 11 : 8.5 * bw, sy = lying ? 5 : 3.8; ctx.save(); ctx.translate(1.5, 6.5); ctx.scale(1, sy / sx); const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, sx); sg.addColorStop(0, 'rgba(0,0,0,0.42)'); sg.addColorStop(0.65, 'rgba(0,0,0,0.22)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sx, 0, 6.3); ctx.fill(); ctx.restore(); }
     if (lying) {
-      const onBed = !p.dead && !!p.bedDef && (p.sleeping || p.inBed);
-      ctx.rotate(p.bedRot != null && p.sleeping ? p.bedRot : onBed ? -Math.PI / 2 : Math.PI / 2 * (p.id % 2 ? 1 : -1));
-      ctx.translate(0, onBed ? 1.5 : -2);
+      const onBed = !!p.bedDef && (p.sleeping || p.inBed);
+      ctx.rotate(onBed ? (p.bedRot || 0) : Math.PI / 2 * (p.id % 2 ? 1 : -1));
+      ctx.translate(0, onBed ? 0 : -2);
       if (!p.dead && (p.sleeping || p.inBed)) ctx.translate(0, Math.sin((o.time || 0) * 0.06 + p.id) * 0.32);
     }
     const bob = moving ? Math.sin(ph * 2) * 0.9 : 0;

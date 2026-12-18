@@ -221,7 +221,7 @@
         }
         if (i.amt <= 0.05) { this.injuries.splice(k, 1); changed = true; }
       }
-      if (bleed > 0) { this.blood -= bleed * (this.faction === 'enemy' && this.downed ? 0.1 : 1); changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
+      if (bleed > 0) { this.blood -= bleed * ((this.faction === 'enemy' || this.faction === 'prisoner') && this.downed ? 0.1 : 1); changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
       else if (this.blood < 1) { this.blood = Math.min(1, this.blood + 0.00006); changed = true; }
       // хвороби
       for (let k = this.ill.length - 1; k >= 0; k--) {
@@ -249,11 +249,17 @@
       if (this.dead) return;
       this.dead = true; this.downed = false; this.cause = cause;
       const g = G();
+      const deathBed = g && (this.inBed || this.sleeping) && g.map.bld[this.ty * g.map.w + this.tx];
       if (RW.AI) RW.AI.release(this);
       this.job = null; this.path = null;
       if (g) {
         const map = g.map;
-        map.addItem('corpse', 1, this.tx, this.ty, { data: { who: this.id, name: U.fullName(this), faction: this.faction, look: this.look, born: g.tick, age: this.age, gender: this.gender } });
+        const bed = deathBed;
+        const data = { who: this.id, name: U.fullName(this), faction: this.faction, look: this.look, born: g.tick, age: this.age, gender: this.gender };
+        if (bed && bed.def.bed) {
+          data.bed = { x: bed.x, y: bed.y };
+          map._putStack({ id: U.nextId(), def: 'corpse', n: 1, i: bed.y * map.w + bed.x, forbid: false, age: 0, res: null, data }, bed.y * map.w + bed.x);
+        } else map.addItem('corpse', 1, this.tx, this.ty, { data });
         const k = g.pawns.indexOf(this); if (k >= 0) g.pawns.splice(k, 1);
         g.deadPawns.push(this);
         if (this.equip.weapon) { if (!this.isEnemy || Math.random() < 0.45) map.addItem(this.equip.weapon, 1, this.tx, this.ty); this.equip.weapon = null; }

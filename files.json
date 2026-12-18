@@ -1,7 +1,7 @@
 {
- "version": "0.9.81",
- "build": "mxtdnl44",
- "date": "2026-12-18T19:24:41.765Z",
+ "version": "0.9.82",
+ "build": "mxte2a7n",
+ "date": "2026-12-18T19:36:07.475Z",
  "files": [
   "README.md",
   "assets/items-resources.png",
@@ -16,6 +16,7 @@
   "js/audio.js",
   "js/autobuild.js",
   "js/build2.js",
+  "js/care.js",
   "js/chat.js",
   "js/combat.js",
   "js/combat2.js",

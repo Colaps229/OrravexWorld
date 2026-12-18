@@ -382,6 +382,7 @@
     if (!OFF.items) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const arr = map.items.get(y * map.w + x); if (!arr) continue;
       for (const it of arr) {
+        if (it.def === 'corpse' && it.data && it.data.look && map.bld[it.i] && map.bld[it.i].def.bed) continue;
         const corpse = (it.def === 'corpse' || it.def === 'corpse_animal') ? corpseSprite(it) : null;
         const ic = corpse || GFX.itemIcon(it.def); const n = it.n; const st = D.items[it.def].stack;
         const layers = st > 1 ? Math.min(3, 1 + (n > st * 0.33 ? 1 : 0) + (n > st * 0.7 ? 1 : 0)) : 1;
@@ -412,6 +413,10 @@
     for (const [i, t] of map.desig) { const x = i % map.w, y = (i / map.w) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue; if (t === 'chop' && map.plant[i]) { if (!D.plants[map.plant[i].def].tree) drawDesig(x, y, 'chop'); } else if (t === 'mine') drawDesig(x, y, 'mine'); }
     for (const b of map.buildings) { if (b.decon && b.x >= x0 - 2 && b.x <= x1 + 2 && b.y >= y0 - 2 && b.y <= y1 + 2) drawDesig(b.x, b.y, 'decon'); }
     PF.m('draw:збір будівель/рослин');
+    if (!OFF.items) for (const [i, arr] of map.items) {
+      const bed = map.bld[i]; if (!bed || !bed.def.bed || bed.x < x0 || bed.x > x1 || bed.y < y0 || bed.y > y1) continue;
+      for (const it of arr) if (it.def === 'corpse' && it.data && it.data.look) ents.push({ y: bed.y + 0.6, k: 'c', it, bed });
+    }
     // істоти
     if (!OFF.pawns) for (const p of g.pawns) { if (p.hidden || p.x < x0 - 2 || p.x > x1 + 2 || p.y < y0 - 2 || p.y > y1 + 2) continue; ents.push({ y: p.y, k: 'p', p }); }
     if (!OFF.animals) for (const a of g.animals) { if (a.x < x0 - 2 || a.x > x1 + 2 || a.y < y0 - 2 || a.y > y1 + 2) continue; ents.push({ y: a.y, k: 'a', a }); }
@@ -424,6 +429,10 @@
       if (e.k === 't') { const pl = e.pl; const spr = GFX.treeSprites[pl.def][pl.v % 3]; const sz = D.plants[pl.def].size; const wv = Math.sin(tm * 0.7 + pl.x * 0.5 + pl.y) * 0.6; ctx.drawImage(spr, e.x * TS + 16 - 32 * sz + wv * 0.35, e.yy * TS + 30 - 52 * sz, 64 * sz, 72 * sz); if (map.desig.get(pl.y * map.w + pl.x) === 'chop') drawDesig(e.x, e.yy, 'chop'); }
       else if (e.k === 'b') drawBuilding(e.b, g);
       else if (e.k === 'p') drawPawnEnt(e.p, g, ctx);
+      else if (e.k === 'c') {
+        const data = e.it.data, bed = e.bed;
+        GFX.drawPawn(ctx, { id: data.who || 1, look: data.look, gender: data.gender, faction: data.faction, face: 0, dead: true, inBed: true, bedDef: bed.def.bed, bedRot: bed.w > bed.h ? Math.PI / 2 : 0, equip: {} }, (bed.x + bed.w / 2) * TS, (bed.y + bed.h / 2) * TS, 0.85, { hideWeapon: true });
+      }
       else if (e.k === 'a') drawAnimalEnt(e.a, g);
     }
     PF.m('draw:істоти+дерева+будівлі (всього)');
@@ -628,7 +637,9 @@
     if (p.hurtT > 0) { c.save(); c.globalAlpha = 0.25; c.fillStyle = '#f33'; c.beginPath(); c.arc(px, py - 2, 11, 0, 6.3); c.fill(); c.restore(); }
     if (RW.Life && p.isColonist) RW.Life.auraUnder(c, p, px, py, R.time);
     const ks = (p.faction === 'colony' && p.age < 13) ? 0.76 : 1; // діти менші
-    GFX.drawPawn(c, p, px, py + (1 - ks) * 9, ks, { time: R.time, aimAngle: aim });
+    const bed = (p.inBed || p.sleeping) && g.map.bld[p.ty * g.map.w + p.tx];
+    if (bed && bed.def.bed) p.bedRot = bed.w > bed.h ? Math.PI / 2 : 0;
+    GFX.drawPawn(c, p, px, py + (1 - ks) * 9, bed && bed.def.bed ? ks * 0.85 : ks, { time: R.time, aimAngle: aim });
     if ((p.sleeping || p.inBed) && !p.dead && !p.carriedBy) { const bb = g.map.bld[Math.floor(p.y) * g.map.w + Math.floor(p.x)]; if (bb && bb.def.bed && bb.key !== 'sleeping_spot') { const breath = Math.sin(R.time * 0.06 + p.id) * 0.4; c.save(); c.fillStyle = bb.key === 'bed' ? '#78906d' : '#718c88'; c.beginPath(); c.roundRect ? c.roundRect(px - 4, py - 7 + breath, 13, 15, 2) : c.rect(px - 4, py - 7 + breath, 13, 15); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(px - 3, py - 6 + breath, 2, 13); c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 0.8; c.stroke(); c.restore(); } }
     if (p.drafted && p.aim > 0 && RW.Combat && R.cam.zoom > 0.65) {
       const w = RW.Combat.weaponOf(p);

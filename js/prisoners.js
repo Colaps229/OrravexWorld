@@ -17,7 +17,7 @@
   PP.serialize = function () { const o = pser.call(this); if (this.capture) o.capture = true; return o; };
   const st = p => p.prisoner;
   const prisoners = () => G().pawns.filter(p => p.faction === 'prisoner' && !p.dead);
-  P.prisonBeds = () => G().map.buildings.filter(b => b.prison && !b.dead && b.def.bed);
+  P.prisonBeds = () => G().map.buildings.filter(b => b.prison && !b.dead && b.def.bed && !(G().map.items.get(b.y * G().map.w + b.x) || []).some(it => !it.dead && D.items[it.def].cat === 'corpse'));
   P.freeBed = (forWho) => { const used = new Set(prisoners().map(p => st(p) && st(p).bed).filter(Boolean)); for (const b of P.prisonBeds()) { if (used.has(b)) continue; if (b.res && (!forWho || b.res !== forWho.id)) continue; return b; } return null; };
   if (!G) return;
   // ---------- Ліжка: колоністи не займають в'язничні ----------
@@ -78,7 +78,7 @@
     if (p.inBed) { p.inBed = false; p.bedDef = null; }
     const hr = D.hour(g.tick); const night = hr >= 22 || hr < 6;
     if (p.sleeping) {
-      if (s.bed) { p.x = s.bed.x + 0.5; p.y = s.bed.y + 0.5; } p.needs.rest = Math.min(1, p.needs.rest + 0.0003 * (s.bed ? s.bed.def.bed.rest : 0.65));
+      if (s.bed) { p.x = s.bed.x + 0.5; p.y = s.bed.y + 0.5; p.inBed = true; p.bedDef = s.bed.def.bed; } p.needs.rest = Math.min(1, p.needs.rest + 0.0003 * (s.bed ? s.bed.def.bed.rest : 0.65));
       if (p.needs.rest >= 0.98 || (!night && p.needs.rest > 0.6) || p.needs.food < 0.05) { p.sleeping = false; p.updateCap(); } return;
     }
     if (p.needs.rest < 0.25 || (night && p.needs.rest < 0.85)) {
@@ -125,7 +125,17 @@
   };
   AI.RUN.capture = function (p, j) {
     const g = G(), map = g.map; const e = j.who, bed = j.bed; if (!e || e.dead || e.faction !== 'enemy' || (j.stage === 0 && !e.downed) || !bed || bed.dead || bed.decon || !bed.prison) { if (e) e.res = null; return 'fail'; }
-    if (j.stage === 0) { const r = AI.moveTo(p, e.tx, e.ty, { adj: true }); if (r === 'fail') { e.res = null; return 'fail'; } if (r === 'arrived') { p.carrying = e; e.carriedBy = p; j.stage = 1; AI.resetMove(p); p.moving = false; RW.FX2 && RW.FX2.burst('sparkle', e.x, e.y, 6, { c: '#ffb050' }); } return; }
+    if (j.stage === 0) {
+      const r = AI.moveTo(p, e.tx, e.ty, { adj: true }); if (r === 'fail') { e.res = null; return 'fail'; }
+      if (r === 'arrived') {
+        p.moving = false; AI.faceTo(p, e.x, e.y);
+        if (e.injuries.some(i => i.bleed > 0.00004) && (j.firstAid || 0) < 90) { j.firstAid = (j.firstAid || 0) + 1; return; }
+        if (j.firstAid) for (const injury of e.injuries) if (injury.bleed > 0) injury.bleed *= 0.2;
+        p.carrying = e; e.carriedBy = p; j.stage = 1; AI.resetMove(p);
+        RW.FX2 && RW.FX2.burst('sparkle', e.x, e.y, 6, { c: '#ffb050' });
+      }
+      return;
+    }
     const r = AI.moveTo(p, bed.x, bed.y); if (r === 'fail') { e.carriedBy = null; p.carrying = null; e.res = null; return 'fail'; }
     if (e.carriedBy === p) { e.x = p.x; e.y = p.y; }
     if (r === 'arrived') { e.carriedBy = null; p.carrying = null; e.x = bed.x + 0.5; e.y = bed.y + 0.5; e.inBed = true; e.bedDef = bed.def.bed; e.bedRef = bed; e.res = null; P.capture(e, bed); p.gainXp('social', 15); return 'done'; }

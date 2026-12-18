@@ -48,7 +48,7 @@
     let best = null, bd = 1e9, dest = null;
     for (const [i, arr] of map.items) {
       const inD = map.zoneAt[i] && map.zoneAt[i].type === 'dump'; if (inD) continue;
-      if (stockCorpsesOnly && (!map.zoneAt[i] || map.zoneAt[i].type !== 'stock')) continue;
+      if (stockCorpsesOnly && (!map.zoneAt[i] || map.zoneAt[i].type !== 'stock') && !(map.bld[i] && map.bld[i].def.bed)) continue;
       for (const it of arr) {
         if ((it.forbid && !stockCorpsesOnly) || it.res || it.dead || (it.bad || 0) > g.tick) continue;
         const d0 = D.items[it.def]; if (!d0) continue; if (d0.cat === 'corpse' && !withCorpses) continue;

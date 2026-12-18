@@ -109,7 +109,7 @@
   // ------------------------------------------------------------
   //  Пошук ліжка
   // ------------------------------------------------------------
-  function isBedBuilding(b) { return b && b.def.bed && !b.dead; }
+  function isBedBuilding(b) { return b && b.def.bed && !b.dead && !(G().map.items.get(b.y * G().map.w + b.x) || []).some(it => !it.dead && D.items[it.def] && D.items[it.def].cat === 'corpse'); }
   function findBed(p, patient) {
     const g = G(), map = g.map;
     if (!patient && p.bed && !p.bed.dead && (p.bed.res == null || p.bed.res === p.id) && isBedBuilding(p.bed) && !p.bed.prison && !p.bed.def.bed.med && reachTile(p, p.bed.y * map.w + p.bed.x)) return p.bed;
