@@ -62,6 +62,15 @@
   item('meal_potato', { name: 'Печена картопля', cat: 'meal', nutr: 0.6, stack: 50, value: 7, color: '#bd864b', rot: 5 * 7200 });
   item('salted_meat', { name: 'Солонина', cat: 'meal', nutr: 0.5, stack: 75, value: 9, color: '#ad6957', rot: 40 * 7200 });
   item('salted_veg', { name: 'Солоні овочі', cat: 'meal', nutr: 0.48, stack: 75, value: 8, color: '#9aaa65', rot: 35 * 7200 });
+  item('salted_simple_meal', { name: 'Простий солоний обід', cat: 'meal', nutr: 0.55, stack: 50, value: 9, color: '#c99a5a', rot: 40 * 7200 });
+  item('salted_fine_meal', { name: 'Вишуканий солоний обід', cat: 'meal', nutr: 0.7, stack: 50, value: 9, color: '#d9733a', rot: 40 * 7200 });
+  item('salted_rice_meal', { name: 'Солона рисова каша', cat: 'meal', nutr: 0.58, stack: 50, value: 9, color: '#e4d3a0', rot: 40 * 7200 });
+  item('salted_potato_meal', { name: 'Солона печена картопля', cat: 'meal', nutr: 0.6, stack: 50, value: 9, color: '#bd864b', rot: 40 * 7200 });
+  item('salted_sausage_meal', { name: 'Солона ковбаса', cat: 'meal', nutr: 0.5, stack: 50, value: 9, color: '#b0523a', rot: 40 * 7200 });
+  item('salted_soup_meal', { name: 'Солоний овочевий суп', cat: 'meal', nutr: 0.45, stack: 50, value: 9, color: '#c8a040', rot: 40 * 7200 });
+  item('salted_roast_meal', { name: 'Солона печеня з овочами', cat: 'meal', nutr: 0.7, stack: 50, value: 9, color: '#a86a30', rot: 40 * 7200 });
+  item('salted_milk_meal', { name: 'Солоне молоко', cat: 'meal', nutr: 0.3, stack: 50, value: 9, color: '#f4f4ec', rot: 40 * 7200 });
+  item('salted_pemmican_meal', { name: 'Солоний пемікан', cat: 'meal', nutr: 0.5, stack: 50, value: 9, color: '#8a4a2a', rot: 70 * 7200 });
   item('healroot', { name: 'Цілющий корінь', cat: 'herb', stack: 75, value: 8, color: '#5aa84a', rot: 25 * 7200, flam: 0.7 });
   item('herbal', { name: 'Трав\'яні ліки', cat: 'medicine', potency: 0.6, stack: 25, value: 12, color: '#6fc060', rot: 40 * 7200 });
   item('medicine', { name: 'Ліки', cat: 'medicine', potency: 1.0, stack: 25, value: 32, color: '#4aa8d8' });
@@ -329,6 +338,16 @@
     baked_potato: { name: 'Печена картопля', bench: ['stove'], skill: 'cooking', work: 220, ing: [{ item: 'potato', n: 3 }], out: 'meal_potato', n: 1 },
     salt_meat: { name: 'Засолити м’ясо', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ item: 'meat', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_meat', n: 3 },
     salt_vegetables: { name: 'Засолити овочі', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ group: 'veg', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_veg', n: 3 },
+    salt_fish: { name: 'Засолити рибу', bench: ['salting_table'], skill: 'cooking', work: 360, ing: [{ item: 'fish', n: 6 }, { item: 'salt', n: 2 }], out: 'salted_meat', n: 3 },
+    salt_simple_meal: { name: 'Простий солоний обід', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_simple', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_simple_meal', n: 1 },
+    salt_fine_meal: { name: 'Вишуканий солоний обід', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_fine', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_fine_meal', n: 1 },
+    salt_rice_meal: { name: 'Солона рисова каша', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_rice', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_rice_meal', n: 1 },
+    salt_potato_meal: { name: 'Солона печена картопля', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_potato', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_potato_meal', n: 1 },
+    salt_sausage_meal: { name: 'Солона ковбаса', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_sausage', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_sausage_meal', n: 1 },
+    salt_soup_meal: { name: 'Солоний овочевий суп', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_soup', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_soup_meal', n: 1 },
+    salt_roast_meal: { name: 'Солона печеня з овочами', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'meal_roast', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_roast_meal', n: 1 },
+    salt_milk_meal: { name: 'Солоне молоко', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'milk', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_milk_meal', n: 1 },
+    salt_pemmican_meal: { name: 'Солоний пемікан', bench: ['salting_table'], skill: 'cooking', work: 180, ing: [{ item: 'pemmican', n: 1 }, { item: 'salt', n: 1 }], out: 'salted_pemmican_meal', n: 1 },
     extract_salt: { name: 'Добувати сіль', bench: ['salt_site'], skill: 'mining', work: 500, ing: [], out: 'salt', n: 15 },
     bow: { name: 'Лук', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 560, ing: [{ item: 'wood', n: 28 }], out: 'bow', n: 1 },
     club: { name: 'Кийок', bench: ['crafting_spot', 'workbench'], skill: 'crafting', work: 260, ing: [{ item: 'wood', n: 12 }], out: 'club', n: 1 },
