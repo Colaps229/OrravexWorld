@@ -125,7 +125,10 @@
   //  Їжа
   // ------------------------------------------------------------
   const MEAL_ORDER = ['meal_fine', 'meal_simple'];
-  function findFood(p, forceRaw) {
+  function isPreparedFood(def) {
+    return Object.values(D.recipes).some(r => r.out === def && r.bench && r.bench.includes('stove') && D.items[def] && D.items[def].cat === 'meal');
+  }
+  function findFood(p) {
     const g = G(), map = g.map;
     let it = pickItem(p, MEAL_ORDER, null);
     if (it) { // найкращий найближчий
@@ -134,12 +137,7 @@
       if (a && b) return manh(p.tx, p.ty, a.i % map.w, (a.i / map.w) | 0) <= manh(p.tx, p.ty, b.i % map.w, (b.i / map.w) | 0) + 12 ? a : b;
       return a || b;
     }
-    it = pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'meal'), null); if (it) return it;
-    // без обідів — сира їжа (вже голодний)
-    if (forceRaw || p.needs.food < 0.28) {
-      return pickItem(p, Object.keys(D.items).filter(k => D.items[k].cat === 'rawfood'), null);
-    }
-    return null;
+    return pickItem(p, Object.keys(D.items).filter(isPreparedFood), null);
   }
   function eatSpot(p) {
     const map = G().map; let best = null, bestScore = Infinity;
@@ -689,7 +687,7 @@
   RUN.eat = function (p, j) {
     const g = G(), map = g.map; const it = j.item;
     if (j.stage === 0) {
-      if (!it || it.dead || it.forbid || it.n <= 0 || !D.items[it.def] || D.items[it.def].cat === 'waste') return FAIL;
+      if (!it || it.dead || it.forbid || it.n <= 0 || !D.items[it.def] || !isPreparedFood(it.def)) return FAIL;
       const x = it.i % map.w, y = (it.i / map.w) | 0;
       const r = moveToItem(p, it); if (r === 'fail') return FAIL;
       if (r === 'arrived') {
@@ -1121,7 +1119,7 @@
         for (const [i, items] of map.items) {
           if (!map.isRoofed(i) || !reachTile(p, i)) continue;
           const dist = manh(p.tx, p.ty, i % map.w, (i / map.w) | 0); if (dist >= bd) continue;
-          const it = items.find(o => { const d = D.items[o.def]; return !o.dead && !o.forbid && !o.res && d && d.nutr > 0 && (d.cat === 'meal' || d.cat === 'rawfood'); });
+          const it = items.find(o => { const d = D.items[o.def]; return !o.dead && !o.forbid && !o.res && d && d.nutr > 0 && isPreparedFood(o.def); });
           if (!it) continue;
           const path = map.path(p.x, p.y, i % map.w, (i / map.w) | 0, { maxIter: 3000 });
           if (path && path.every(cell => map.isRoofed(cell))) { best = it; bd = dist; }
