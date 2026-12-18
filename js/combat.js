@@ -182,7 +182,7 @@
   }
   C.clearOrder = clearOrder;
   C.orderAttack = function (p, t) {
-    if (!p.drafted || !t || t.dead || t.downed || t.gone || !hostileTo('colony', t)) return false;
+    if (!p.drafted || !t || t.dead || t.downed || t.gone || !(t.kind === 'animal' || hostileTo('colony', t))) return false;
     clearOrder(p); p.orderPos = null; p.forcedTarget = t; p.target = t; return true;
   };
   C.orderMove = function (p, x, y) {
@@ -197,7 +197,7 @@
       else return;
     }
     let t = p.forcedTarget;
-    if (t && (t.dead || t.downed || t.gone || t.hidden || !hostileTo('colony', t))) { clearOrder(p); t = null; }
+    if (t && (t.dead || t.downed || t.gone || t.hidden || !(t.kind === 'animal' || hostileTo('colony', t)))) { clearOrder(p); t = null; }
     if (!t) t = nearestThreat(p, w.kind === 'ranged' ? w.range : 1.45, true);
     p.target = t;
     if (t) {

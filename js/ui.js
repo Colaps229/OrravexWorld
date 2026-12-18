@@ -798,6 +798,7 @@
     const o = pickAt(m.fx, m.fy);
     if (o && o.item && D.items[o.item.def].cat === 'weapon') { weaponMenu(p, o.item, m.x, m.y); return; }
     if (p.drafted) {
+      if (o && o.a && !o.a.dead) { showCtx(m.x, m.y, [{ label: 'Атакувати: ' + (o.a.name || o.a.def.name), fn: () => { if (RW.Combat.orderAttack(p, o.a)) UI.toast('Ціль призначено', 'info'); } }]); return; }
       if (o && (o.p && o.p.faction === 'enemy' || o.a && (o.a.hostile || o.a.manhunt > 0))) { if (RW.Combat.orderAttack(p, o.p || o.a)) UI.toast('Ціль призначено', 'info'); return; }
       if (map.cost[ty * map.w + tx] > 0 && map.reachable(p.tx, p.ty, tx, ty, false)) { RW.Combat.orderMove(p, tx, ty); RW.R.fx.ring(tx + 0.5, ty + 0.5, 0.8, '#7fe08a'); } return;
     }
