@@ -12,7 +12,7 @@
     const g = G(), map = g.map, out = {};
     for (const [i, items] of map.items) {
       const zone = map.zoneAt[i]; if (!zone || zone.type !== 'stock') continue;
-      for (const it of items) { const d = D.items[it.def]; if (!d || d.cat === 'corpse' || it.dead) continue; out[it.def] = (out[it.def] || 0) + it.n; }
+      for (const it of items) { const d = D.items[it.def]; if (!d || it.dead) continue; out[it.def] = (out[it.def] || 0) + it.n; }
     }
     return out;
   };
@@ -25,10 +25,11 @@
     let fb = 0; for (const arr of g.map.items.values()) for (const it of arr) if (it.forbid && D.items[it.def].cat !== 'corpse') fb++;
     if (fb) h += '<div class="rh-allow" data-act="rhAllow" title="Заборонених стаків: ' + fb + '. Клік — дозволити все">✖ ' + fb + ' <b>✔ Дозволити</b></div>';
     if (!H.open) {
-      for (const k of KEY) { const n = st[k] || 0; if (!n && !LOW[k]) continue; h += row(UI.itemImg(k), D.items[k].name, n, LOW[k] && n < LOW[k]); }
-      h += row(UI.itemImg('meal_simple'), 'Їжа (страви)', meals, meals < 4); h += row(UI.itemImg('medicine'), 'Ліки', med, med < 2);
+      h += '<div class="rh-compact">';
+      for (const k of Object.keys(st).filter(k => st[k] > 0).sort((a, b) => D.items[a].name.localeCompare(D.items[b].name, 'uk'))) h += row(UI.itemImg(k), UI.esc(D.items[k].name), st[k], LOW[k] && st[k] < LOW[k]);
+      h += '</div>';
     } else {
-      const cats = {}; for (const k in st) { const d = D.items[k]; if (!d || d.cat === 'corpse' || !st[k]) continue; (cats[d.cat] = cats[d.cat] || []).push(k); }
+      const cats = {}; for (const k in st) { const d = D.items[k]; if (!d || !st[k]) continue; (cats[d.cat] = cats[d.cat] || []).push(k); }
       h += '<div class="rh-list">'; for (const c of Object.keys(D.itemCats)) { if (!cats[c]) continue; h += '<div class="rh-cat">' + D.itemCats[c] + '</div>'; for (const k of cats[c].sort()) h += row(UI.itemImg(k), D.items[k].name, st[k], LOW[k] && st[k] < LOW[k]); } h += '</div>';
       if (!Object.keys(cats).length) h += '<div class="sub" style="padding:6px">Склад порожній</div>';
     }

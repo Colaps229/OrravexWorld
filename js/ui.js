@@ -796,10 +796,13 @@
     showCtx(x, y, options);
   }
   function rightClick(m) {
-    if (RW.Group && RW.Group.order(m)) return;
     const g = G(), map = g.map; const p = UI.selPawn(); if (!p || p.faction !== 'colony') return;
     const tx = Math.floor(m.fx), ty = Math.floor(m.fy); if (!map.inb(tx, ty)) return;
     const o = pickAt(m.fx, m.fy);
+    if (o && o.p && o.p.faction === 'enemy' && o.p.downed && !o.p.dead && RW.Prisoners) {
+      showCtx(m.x, m.y, [{ label: 'Взяти в полон', fn: () => { const error = RW.Prisoners.orderCapture(p, o.p); UI.toast(error || 'Колоніст несе полоненого до ліжка', error ? 'bad' : 'info'); } }]); return;
+    }
+    if (RW.Group && RW.Group.order(m)) return;
     if (o && o.item && D.items[o.item.def].cat === 'weapon') { weaponMenu(p, o.item, m.x, m.y); return; }
     if (p.drafted) {
       if (o && o.a && !o.a.dead) { showCtx(m.x, m.y, [{ label: 'Атакувати: ' + (o.a.name || o.a.def.name), fn: () => { if (RW.Combat.orderAttack(p, o.a)) UI.toast('Ціль призначено', 'info'); } }]); return; }

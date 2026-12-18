@@ -313,7 +313,7 @@
   bld('battery', { cat: 'power', name: 'Акумулятор', desc: 'Накопичує енергію.', cost: { steel: 20, components: 1 }, work: 200, hp: 60, pass: 0, battery: 800, research: 'electricity', color: '#4a6a4a' });
   // світло/тепло
   bld('campfire', { cat: 'light', name: 'Вогнище', desc: 'Світло, тепло, місце для розмов. Потребує дров.', cost: { wood: 20 }, work: 80, hp: 30, pass: 1, fuel: { item: 'wood', cap: 8, burn: 1 / 900 }, light: { r: 8, c: '#ff9030', a: 0.8 }, warm: 7, flam: 0.6, social: true, color: '#c05020' });
-  bld('torch', { cat: 'light', name: 'Смолоскип', desc: 'Світло. Потребує дров.', cost: { wood: 6 }, work: 40, hp: 20, pass: 0, fuel: { item: 'wood', cap: 4, burn: 1 / 1800 }, light: { r: 6, c: '#ffa850', a: 0.7 }, flam: 0.9, color: '#a05a20' });
+  bld('torch', { cat: 'light', name: 'Смолоскип', desc: 'Світло. Повного запасу дров вистачає на 4 доби.', cost: { wood: 6 }, work: 40, hp: 20, pass: 0, fuel: { item: 'wood', cap: 4, burn: 1 / 7200 }, light: { r: 6, c: '#ffa850', a: 0.7 }, flam: 0.9, color: '#a05a20' });
   bld('lamp', { cat: 'light', name: 'Торшер', desc: 'Електричне світло.', cost: { steel: 8 }, work: 60, hp: 30, pass: 0, power: -30, light: { r: 10, c: '#fff0c8', a: 0.9 }, research: 'electricity', color: '#e8d8a0' });
   bld('heater', { cat: 'light', name: 'Обігрівач', desc: 'Підігріває кімнату.', cost: { steel: 30, components: 1 }, work: 160, hp: 60, pass: 0, power: -150, heat: 1.8, research: 'electricity', color: '#a03a2a' });
   bld('cooler', { cat: 'light', name: 'Охолоджувач', desc: 'Охолоджує кімнату.', cost: { steel: 30, components: 1 }, work: 160, hp: 60, pass: 0, power: -150, heat: -1.8, research: 'electricity', color: '#3a6aa0' });

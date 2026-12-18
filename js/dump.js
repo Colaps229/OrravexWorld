@@ -18,7 +18,7 @@
   RW.Zone = DZ;
 
   const isSpoiled = it => it.def === 'spoiled_food';
-  const wants = (z, it) => { const d = D.items[it.def]; if (!d || it.def === 'meat') return false; if (d.cat === 'corpse') return z.corpse !== false; if (z.spoiled !== false && isSpoiled(it)) return true; return z.filter[it.def] === true; };
+  const wants = (z, it) => { if (!it) return false; const d = D.items[it.def]; if (!d || it.def === 'meat') return false; if (d.cat === 'corpse') return z.corpse !== false; if (z.spoiled !== false && isSpoiled(it)) return true; return z.filter[it.def] === true; };
 
   // дорожчий шлях по смітнику — колоністи його оминають
   const uc = RW.GameMap.prototype.updateCost;
@@ -43,14 +43,17 @@
     }
     return best;
   }
-  function dumpJob(p, withCorpses) {
+  function dumpJob(p, withCorpses, stockCorpsesOnly) {
     const g = G(), map = g.map, zs = dumps(map); if (!zs.length) return null;
     let best = null, bd = 1e9, dest = null;
     for (const [i, arr] of map.items) {
       const inD = map.zoneAt[i] && map.zoneAt[i].type === 'dump'; if (inD) continue;
+      if (stockCorpsesOnly && (!map.zoneAt[i] || map.zoneAt[i].type !== 'stock')) continue;
       for (const it of arr) {
-        if (it.forbid || it.res || it.dead || (it.bad || 0) > g.tick) continue;
+        if ((it.forbid && !stockCorpsesOnly) || it.res || it.dead || (it.bad || 0) > g.tick) continue;
         const d0 = D.items[it.def]; if (!d0) continue; if (d0.cat === 'corpse' && !withCorpses) continue;
+        if (stockCorpsesOnly && d0.cat !== 'corpse') continue;
+        if (p._hailSheltered && !map.isRoofed(i)) continue;
         if (!zs.some(z => wants(z, it))) continue;
         const x = i % map.w, y = (i / map.w) | 0; const d = Math.abs(p.tx - x) + Math.abs(p.ty - y); if (d >= bd) continue;
         if (!(map.regionOf(i) && map.regionOf(i) === map.regionOf(p.ty * map.w + p.tx))) continue;
@@ -59,11 +62,14 @@
       }
     }
     if (!best) return null;
+    if (stockCorpsesOnly) best.forbid = false;
     best.res = p.id; (p.resList || (p.resList = [])).push(best); g.tileRes.set(dest, p.id); (p.resTiles || (p.resTiles = [])).push(dest);
     return { type: 'dump', item: best, dest };
   }
   AI.RUN.dump = function (p, j) {
     const g = G(), map = g.map, it = j.item;
+    const destination = map.zoneAt[j.dest];
+    if (!destination || destination.type !== 'dump' || !wants(destination, j.stage === 0 ? it : { def: j.def })) return 'fail';
     if ((j.stage === 0 && it && it.def === 'meat') || (j.stage > 0 && j.def === 'meat')) return 'fail';
     if (j.stage === 0) {
       if (!it || it.dead) return 'fail';
@@ -77,9 +83,19 @@
 
   const gh = AI.GIVERS.haul;
   AI.GIVERS.haul = function (p) {
+    const urgent = dumpJob(p, true, true); if (urgent) return urgent;
     const j = gh.apply(this, arguments); if (j && j.type === 'haul' && (!G().map.zoneAt[j.item.i] || G().map.zoneAt[j.item.i].type !== 'stock')) return j;
     if (j) return j;
     return dumpJob(p, true);
+  };
+  const think = AI.think;
+  AI.think = function (p) {
+    const g = G(), j = p.job;
+    if (p.faction === 'colony' && !p.dead && !p.downed && !p.drafted && !p.mental && !p.sleeping && !p.inBed && !p.carriedBy && !p.carry && !p.carrying && p.work.haul > 0 && p.canDo('haul') && p.needs.food > 0.3 && p.needs.rest > 0.2 && !g.threat && !p._hailActive && !p._toxicSheltering && (g.tick + p.id) % 30 === 0 && (!j || (!['eat', 'feed', 'feedp', 'capture', 'tend', 'rescue', 'sleep', 'rest', 'dump', 'veterinary'].includes(j.type) && !['doctor', 'firefight', 'warden'].includes(j.wt)))) {
+      const urgent = dumpJob(p, true, true);
+      if (urgent) { AI.endJob(p); urgent.wt = 'haul'; AI.reserve(p, urgent.item); g.tileRes.set(urgent.dest, p.id); (p.resTiles || (p.resTiles = [])).push(urgent.dest); AI.setJob(p, urgent); }
+    }
+    return think(p);
   };
   const lt = RW.Life.tick; RW.Life.tick = function (g) { const r = lt.apply(this, arguments); try { if ((g.tick % 90) === 11) syncCost(g); } catch (e) { console.error('dump', e); } return r; };
 
