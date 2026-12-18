@@ -83,12 +83,11 @@
   function achTick(g) {
     const e = ext(g); let n = 0;
     for (const a of ACH) { if (e.ach[a.id]) continue; let ok = false; try { ok = a.ok(g, e); } catch (err) { } if (ok) { e.ach[a.id] = g.tick; n++; reward(g, e, a); } }
-    if (e.rpBank > 0 && g.research.current) { g.research.progress[g.research.current] = (g.research.progress[g.research.current] || 0) + e.rpBank; e.rpBank = 0; }
+    e.rpBank = 0; // Старі нагороди більше не додають прогрес без роботи дослідника.
   }
   function reward(g, e, a) {
-    if (g.research.current) g.research.progress[g.research.current] = (g.research.progress[g.research.current] || 0) + 40; else e.rpBank += 40;
-    RW.UI.toast('🏆 Досягнення: ' + a.name + ' (+40 дослідження)', 'good'); RW.A && RW.A.sfx('good');
-    RW.UI.log && RW.UI.log('🏆 Досягнення «' + a.name + '»: ' + a.desc + '. +40 очок дослідження.');
+    RW.UI.toast('🏆 Досягнення: ' + a.name, 'good'); RW.A && RW.A.sfx('good');
+    RW.UI.log && RW.UI.log('🏆 Досягнення «' + a.name + '»: ' + a.desc + '.');
   }
   // ---------- Статистика (ідея 23) ----------
   function statTick(g) {
@@ -119,7 +118,7 @@
     const g = G(); const e = ext(g); const n = ACH.filter(a => e.ach[a.id]).length;
     let h = `<div class="tabs"><button class="tab ${tab === 'ach' ? 'on' : ''}" data-act="chTab" data-t="ach">🏆 Досягнення (${n}/${ACH.length})</button><button class="tab ${tab === 'stat' ? 'on' : ''}" data-act="chTab" data-t="stat">📈 Статистика</button></div>`;
     if (tab === 'ach') {
-      h += '<div class="achg">' + ACH.map(a => { const done = e.ach[a.id]; let pr = ''; if (!done && a.prog) { try { const [v, m] = a.prog(g); pr = `<div class="achp"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><small>${Math.min(v, m)} / ${m}</small>`; } catch (er) { } } return `<div class="ach ${done ? 'on' : ''}"><span class="ai">${done ? a.ico : '🔒'}</span><div><b>${esc(a.name)}</b><div class="sub">${esc(a.desc)}</div>${pr}${done ? '<small class="pos">✔ день ' + (D.relDay(done) + 1) + '</small>' : ''}</div></div>`; }).join('') + '</div><p class="sub">Нагорода за кожне: +40 очок до поточного дослідження.</p>';
+      h += '<div class="achg">' + ACH.map(a => { const done = e.ach[a.id]; let pr = ''; if (!done && a.prog) { try { const [v, m] = a.prog(g); pr = `<div class="achp"><i style="width:${Math.min(100, v / m * 100)}%"></i></div><small>${Math.min(v, m)} / ${m}</small>`; } catch (er) { } } return `<div class="ach ${done ? 'on' : ''}"><span class="ai">${done ? a.ico : '🔒'}</span><div><b>${esc(a.name)}</b><div class="sub">${esc(a.desc)}</div>${pr}${done ? '<small class="pos">✔ день ' + (D.relDay(done) + 1) + '</small>' : ''}</div></div>`; }).join('') + '</div>';
     } else {
       const days = e.stats.days;
       const dr = X.drought(g); h += dr ? `<div class="plwarn">☀ Триває посуха: ще ${Math.ceil((dr.until - g.tick) / DY)} д.</div>` : '';

@@ -376,29 +376,60 @@
         if (stage === 3) for (let k = 0; k < 11; k++) { const bx = 8 + rnd() * 16, by = 11 + rnd() * 11; x.fillStyle = '#7a1230'; circle(x, bx + 0.4, by + 0.5, 2); x.fillStyle = '#d23a68'; circle(x, bx, by, 1.8); x.fillStyle = 'rgba(255,255,255,0.7)'; x.fillRect(bx - 0.8, by - 0.8, 0.9, 0.9); }
       } else if (def === 'wild_healroot' || def === 'healroot') {
         x.fillStyle = 'rgba(0,0,0,0.18)'; x.beginPath(); x.ellipse(16, 25, 7, 2.5, 0, 0, 6.3); x.fill();
-        for (let k = 0; k < 6 + stage * 2; k++) { const a = -1.9 + k * 0.34; const h = 6 + stage * 2 + rnd() * 3; blade(16, 25, h, Math.cos(a) * 7, ['#3a8a36', '#4fa046', '#62b856'][k % 3], 2.2); x.fillStyle = ['#3a8a36', '#4fa046', '#62b856'][k % 3]; x.beginPath(); x.ellipse(16 + Math.cos(a) * 7, 25 - h, 2.2, 1.2, a, 0, 6.3); x.fill(); }
+        for (let k = 0; k < 4 + stage * 2; k++) {
+          const a = -1.9 + k * 0.34, h = 4 + stage * 3 + rnd() * 2, lean = Math.cos(a) * (3 + stage);
+          const lx = 16 + lean, ly = 25 - h;
+          blade(16, 25, h, lean, ['#3a8a36', '#4fa046', '#62b856'][k % 3], 1 + stage * 0.35);
+          x.fillStyle = ['#3a8a36', '#4fa046', '#62b856'][k % 3]; x.beginPath(); x.ellipse(lx, ly, 1 + stage * 0.5, 0.6 + stage * 0.25, a, 0, 6.3); x.fill();
+          x.strokeStyle = '#a0bf73'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(16,25); x.quadraticCurveTo(16+lean*0.3,25-h*0.6,lx,ly); x.stroke();
+        }
         if (stage === 3) { for (let k = 0; k < 3; k++) { x.fillStyle = '#f2a2bc'; circle(x, 12 + k * 4, 14 + (k % 2) * 2, 2.1); x.fillStyle = '#fff2a0'; circle(x, 12 + k * 4, 14 + (k % 2) * 2, 0.8); } }
       } else {
         // борозни ґрунту
         for (let k = 0; k < 3; k++) { const fy = 7 + k * 9; x.fillStyle = 'rgba(40,24,10,0.38)'; x.fillRect(0, fy + 3, TS, 3); x.fillStyle = 'rgba(255,230,180,0.12)'; x.fillRect(0, fy + 2, TS, 1); }
+        for (let k = 0; k < 22; k++) {
+          x.fillStyle = k % 2 ? 'rgba(195,153,100,.18)' : 'rgba(36,24,17,.25)';
+          x.beginPath(); x.ellipse(1 + rnd() * 30, 3 + rnd() * 28, 0.35 + rnd() * 0.65, 0.25 + rnd() * 0.35, rnd(), 0, 6.3); x.fill();
+        }
         const cols = def === 'potato' ? ['#3d7a34', '#4f9040', '#2f6a2c'] : def === 'corn' ? ['#4f9a3c', '#62ae4a', '#3c8434'] : def === 'cotton' ? ['#4a8a3a', '#5c9c48', '#3c7a30'] : ['#6aa84a', '#5a9a40', '#82bc58'];
         const sz = [3, 5, 8, 10][stage];
-        for (let rx = 0; rx < 3; rx++) for (let ry = 0; ry < 3; ry++) {
-          const px = 6 + rx * 10 + (rnd() - 0.5) * 3, py = 12 + ry * 9 + (rnd() - 0.5) * 2;
+        for (let rx = 0; rx < 3; rx++) for (let ry = 0; ry < (def === 'corn' ? 2 : 3); ry++) {
+          const px = 6 + rx * 10 + (rnd() - 0.5) * 2, py = (def === 'corn' ? 18 + ry * 12 : 12 + ry * 9) + (rnd() - 0.5);
           x.fillStyle = 'rgba(0,0,0,0.18)'; x.beginPath(); x.ellipse(px + 1, py + 1, 3.5, 1.4, 0, 0, 6.3); x.fill();
           if (def === 'corn') {
-            const h = sz + stage * 3; blade(px, py, h, (rnd() - 0.5) * 2, cols[0], 1.8);
+            const h = sz + stage * 2; blade(px, py, h, (rnd() - 0.5) * 2, cols[0], 1.8);
             for (let b = 0; b < 2 + stage; b++) blade(px, py - h * (0.3 + b * 0.18), 4 + stage, (b % 2 ? 1 : -1) * (3 + stage), cols[1 + b % 2], 1.3);
             if (stage === 3) { x.fillStyle = '#e8c23a'; x.beginPath(); x.ellipse(px + 2, py - h * 0.55, 1.6, 3.2, 0.2, 0, 6.3); x.fill(); x.fillStyle = '#fff0a0'; x.fillRect(px + 1.5, py - h * 0.55 - 2, 1, 2); x.fillStyle = '#d8b030'; x.fillRect(px - 0.5, py - h, 3, 1.5); }
+            if (stage >= 2) {
+              x.strokeStyle = '#a1ba68'; x.lineWidth = 0.45;
+              x.beginPath(); x.moveTo(px, py - 2); x.lineTo(px, py - h + 1); x.stroke();
+              if (stage === 3) for (let k = 0; k < 4; k++) { x.fillStyle = k % 2 ? '#b99a35' : '#f4dc77'; circle(x, px + 2.2, py - h * 0.55 - 2 + k * 1.2, 0.45); }
+            }
           } else if (def === 'cotton') {
             for (let b = 0; b < 4; b++) blade(px, py, sz * 0.7, (b - 1.5) * 2.2, cols[b % 3], 1.3);
             if (stage >= 2) for (let b = 0; b < 3; b++) { x.fillStyle = stage === 3 ? '#fcfcfc' : '#a8c890'; circle(x, px + (b - 1) * 2.8, py - sz * 0.55 - (b % 2) * 2, stage === 3 ? 2.3 : 1.2); if (stage === 3) { x.fillStyle = 'rgba(180,190,200,0.6)'; circle(x, px + (b - 1) * 2.8 + 0.6, py - sz * 0.55 - (b % 2) * 2 + 0.7, 1); } }
+            if (stage === 3) for (let b = 0; b < 3; b++) {
+              const bx = px + (b - 1) * 2.8, by = py - sz * 0.55 - (b % 2) * 2;
+              x.fillStyle = '#fff8e9'; circle(x, bx - 0.8, by - 0.6, 1.2); circle(x, bx + 0.9, by - 0.8, 1.1);
+              x.strokeStyle = '#89754f'; x.lineWidth = 0.5; x.beginPath(); x.moveTo(bx - 1, by + 2); x.lineTo(bx, by + 1); x.lineTo(bx + 1.5, by + 2); x.stroke();
+            }
           } else if (def === 'potato') {
-            for (let b = 0; b < 5; b++) { const a = -2.6 + b * 0.55; x.fillStyle = cols[b % 3]; x.beginPath(); x.ellipse(px + Math.cos(a) * 3, py - 2 - sz * 0.4 + Math.sin(a) * 2, 2.8, 1.7, a * 0.5, 0, 6.3); x.fill(); }
+            blade(px, py, sz * 0.8, 0.4, '#597d39', 1);
+            for (let b = 0; b < 3 + stage; b++) {
+              const a = -2.6 + b * 0.55, lx = px + Math.cos(a) * sz * 0.4, ly = py - 1 - sz * 0.4 + Math.sin(a) * sz * 0.25;
+              x.fillStyle = cols[b % 3]; x.beginPath(); x.ellipse(lx, ly, 0.8 + stage * 0.65, 0.5 + stage * 0.35, a * 0.5, 0, 6.3); x.fill();
+              x.strokeStyle = '#91ae68'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(lx - 0.7, ly + 0.3); x.lineTo(lx + 1, ly - 0.4); x.stroke();
+            }
             if (stage === 3) { x.fillStyle = '#f6f2f8'; circle(x, px, py - sz * 0.7, 1.4); circle(x, px + 3, py - sz * 0.5, 1.2); x.fillStyle = '#b48c50'; circle(x, px - 3, py + 1.5, 1.8); }
           } else {
             for (let b = 0; b < 5; b++) blade(px, py, sz + rnd() * 2, (b - 2) * (1 + stage * 0.6), cols[b % 3], 1.2);
             if (stage === 3) { for (let b = 0; b < 3; b++) { const hx = px + (b - 1) * 2.4; x.strokeStyle = '#d8c868'; x.lineWidth = 1; x.beginPath(); x.moveTo(hx, py - sz); x.quadraticCurveTo(hx + 2, py - sz - 3, hx + 3, py - sz + 1); x.stroke(); x.fillStyle = '#efe08a'; for (let q = 0; q < 3; q++) x.fillRect(hx + q * 0.8, py - sz - 2 + q, 1, 1.4); } }
+            if (stage >= 2) for (let b = 0; b < 3; b++) {
+              const hx = px + (b - 1) * 2.4, hy = py - sz - 1;
+              x.strokeStyle = stage === 3 ? '#d2b867' : '#9ebb68'; x.lineWidth = 0.55;
+              x.beginPath(); x.moveTo(hx, hy); x.quadraticCurveTo(hx + 4, hy - 3, hx + 4.5, hy + 2); x.stroke();
+              for (let q = 0; q < 5; q++) { x.fillStyle = stage === 3 ? ['#ead69c', '#c7a85c'][q % 2] : '#adc17a'; x.beginPath(); x.ellipse(hx + 0.7 + q * 0.8, hy - 0.5 + q * q * 0.12, 0.45, 0.8, -0.5, 0, 6.3); x.fill(); }
+            }
           }
         }
       }

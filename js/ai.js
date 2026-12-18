@@ -264,6 +264,13 @@
     return { type: 'mine', i: best };
   };
 
+  function canSowAt(p, i, crop) {
+    const g = G(), map = g.map, z = map.zoneAt[i], pd = D.plants[crop];
+    if (!z || z.type !== 'grow' || !z.sow || z.crop !== crop || !pd || !pd.crop) return false;
+    if (pd.research && !g.research.done.has(pd.research)) return false;
+    return !map.plant[i] && !map.bld[i] && map.cost[i] > 0 && tileFree(p, i) && RW.Farming.canGrow(map, i) && map.tempAt(i, g.outTemp) + (RW.Farming.hydro(map, i) ? 3 : 0) >= pd.minT + 1;
+  }
+
   GIVERS.grow = function (p) {
     const g = G(), map = g.map; let best = null, bd = 1e9, kind = null;
     // збір врожаю
@@ -291,11 +298,8 @@
         if (z.type !== 'grow' || !z.sow) continue;
         const crop = D.plants[z.crop]; if (!crop) continue;
         if (crop.research && !g.research.done.has(crop.research)) continue;
-        if (g.outTemp < crop.minT + 1) continue;
         for (const i of z.cells) {
-          if (map.plant[i] || !tileFree(p, i) || map.cost[i] === 0) continue;
-          if (map.bld[i]) continue;
-          if (!RW.Farming.canGrow(map, i)) continue;
+          if (!canSowAt(p, i, z.crop)) continue;
           const x = i % map.w, y = (i / map.w) | 0; const d = manh(p.tx, p.ty, x, y);
           if (d < bd && reachTile(p, i)) { bd = d; best = i; kind = 'sow'; job = z; }
         }
@@ -938,12 +942,18 @@
       map.addItem(pd.item, n, x, y); map.desig.delete(i);
       if (pd.wild) pl.growth = 0; else map.removePlant(i);
       g.stats.harvested += n;
+      const zone = map.zoneAt[i];
+      if (zone && canSowAt(p, i, zone.crop)) {
+        j.type = 'sow'; j.crop = zone.crop; j.stage = 0; j.t = 0;
+        resetMove(p); return;
+      }
       return DONE;
     }
   };
   RUN.sow = function (p, j) {
     const g = G(), map = g.map; const i = j.i;
     if (map.plant[i]) return DONE;
+    if (!canSowAt(p, i, j.crop)) return FAIL;
     const x = i % map.w, y = (i / map.w) | 0;
     if (j.stage === 0) { const r = moveTo(p, x, y); if (r === 'fail') return FAIL; if (r === 'arrived') { j.stage = 1; j.t = 0; p.moving = false; } return; }
     p.moving = false; j.t += p.workSpeed('plants'); p.gainXp('plants', 0.06);
@@ -1019,7 +1029,9 @@
 
   RUN.research = function (p, j) {
     const g = G(), map = g.map; const b = j.b; const rs = g.research;
-    if (!b || b.dead || !rs.current) return DONE;
+    if (!b || b.dead || b.decon || !b.def.research_bench || !rs.current) return DONE;
+    if (b.def.power < 0 && !b.on) return FAIL;
+    if (j.stage !== 0 && !map.adjTiles(b.x, b.y, b.w, b.h).some(t => t[0] === p.tx && t[1] === p.ty)) { j.stage = 0; resetMove(p); }
     const spot = workSpot(p, b.x, b.y, b.w, b.h); if (!spot) return FAIL;
     if (j.stage === 0) { const r = moveTo(p, spot[0], spot[1]); if (r === 'fail') return FAIL; if (r === 'arrived') { j.stage = 1; p.moving = false; } return; }
     p.moving = false; faceTo(p, b.x + b.w / 2, b.y + b.h / 2);
