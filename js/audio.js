@@ -83,6 +83,7 @@
     craft: () => { noise(.07,.10,1800,'bandpass'); bell(800,.025,.025,.13); },
     build: () => { impact(190,1300,.20); bell(560,.04,.04,.25); },
     shot: () => { noise(.18,.36,1700,'lowpass'); tone(125,.22,'sine',.21,null,0,42); noise(.28,.09,700,'lowpass',null,.06); },
+    suppressed: () => { noise(.08,.12,950,'lowpass'); tone(150,.09,'sine',.06,null,0,55); },
     arrow: () => { noise(.14,.12,3200,'bandpass'); tone(260,.10,'sine',.035,null,0,460); },
     hit: () => impact(105,650,.28),
     thud: () => impact(75,330,.32),

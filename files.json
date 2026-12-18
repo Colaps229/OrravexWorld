@@ -1,7 +1,7 @@
 {
- "version": "0.9.76",
- "build": "mxt3xqj5",
- "date": "2026-12-18T14:52:39.185Z",
+ "version": "0.9.77",
+ "build": "mxt6v8bx",
+ "date": "2026-12-18T16:14:41.133Z",
  "files": [
   "README.md",
   "assets/items-resources.png",
@@ -62,6 +62,7 @@
   "js/save.js",
   "js/scenes.js",
   "js/seasons.js",
+  "js/settlement.js",
   "js/spectate.js",
   "js/stacks.js",
   "js/start.js",

@@ -44,7 +44,7 @@
     const dx = ax - src.x, dy = ay - src.y, dd = Math.hypot(dx, dy) || 1;
     const sp = PROJ[w.proj] || 0.9;
     g.projectiles.push({ x: src.x, y: src.y, vx: dx / dd * sp, vy: dy / dd * sp, dmg: w.dmg * (extra && extra.dmgMul || 1), dtype: w.dtype, src, fac: src.faction, type: w.proj, life: Math.ceil((w.range + 6) / sp), target: t, sx: Math.floor(src.x), sy: Math.floor(src.y), tx: Math.floor(t.x), ty: Math.floor(t.y), bld: extra && extra.bld });
-    if (RW.A) RW.A.sfx(w.proj === 'arrow' ? 'arrow' : 'shot');
+    if (RW.A) RW.A.sfx(w.sound || (w.proj === 'arrow' ? 'arrow' : 'shot'));
     if (RW.R) RW.R.fx.muzzle(src.x, src.y, dx / dd, dy / dd, w.proj);
   }
   C.spawnProjectile = spawnProjectile;
