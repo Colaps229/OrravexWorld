@@ -33,6 +33,7 @@
   D.thoughts.private_room = { l: 'Затишна особиста кімната', v: 3, dur: DAY * 1.2, stack: 1 };
   D.thoughts.favorite_room = { l: 'Улюблена прикраса в кімнаті', v: 2, dur: DAY * 1.2, stack: 1 };
   D.thoughts.learned_today = { l: 'Дізнався(лась) щось нове', v: 3, dur: DAY, stack: 1 };
+  D.thoughts.friendly_visit = { l: 'Гостювання у друзів', v: 4, dur: DAY * 2, stack: 1 };
   D.illnesses.animal_fever = { l: 'Зоонозна гарячка', sev: 0.000025, imm: 0.00007, lethal: false, cons: 0.15, move: 0.12, pain: 0.08 };
   D.items.energy_cell = { id: 'energy_cell', name: 'Енергоблок зброї', cat: 'resource', stack: 20, value: 50, color: '#8fcdb9' };
   D.recipes.energy_cell = { name: 'Енергоблок зброї', bench: ['machining'], skill: 'crafting', work: 1200, ing: [{ item: 'steel', n: 15 }, { item: 'components', n: 3 }], out: 'energy_cell', n: 1, research: 'rifles' };
@@ -181,29 +182,36 @@
   RW.Life.tick = function (g) { lifeTick(g); if (g.tick % DAY === 1301) daily(g); };
 
   // Великий караван перевозить вантаж, людей і тварин як серіалізовані дані.
-  const draft = { pawns: [], animals: [], cargo: 'cloth', n: 50, destination: '' };
+  const draft = { pawns: [], animals: [], cargo: 'cloth', n: 50, destination: '', mode: 'trade' };
   const resetUI = UI.reset;
   UI.reset = function () {
-    draft.pawns = []; draft.animals = []; draft.cargo = 'cloth'; draft.n = 50; draft.destination = '';
+    draft.pawns = []; draft.animals = []; draft.cargo = 'cloth'; draft.n = 50; draft.destination = ''; draft.mode = 'trade';
     return resetUI.apply(this, arguments);
   };
   function launch() {
     const g = G(), s = state(g), world = W.ensure(g);
-    const target = world.settlements.find(t => t.id === draft.destination && W.FAC[t.fac] && W.get(t.fac).gw >= 0);
+    const visiting = draft.mode === 'visit';
+    const target = world.settlements.find(t => t.id === draft.destination && W.FAC[t.fac] && W.get(t.fac).gw >= (visiting ? 10 : 0));
     const people = g.pawns.filter(p => draft.pawns.includes(p.id) && ready(p));
     const beasts = g.animals.filter(a => draft.animals.includes(a.id) && packAnimal(a));
     const cargo = D.items[draft.cargo], n = Math.floor(Number(draft.n));
     if (!target || !people.length || people.length !== draft.pawns.length || beasts.length !== draft.animals.length || g.pawns.filter(ready).length <= people.length || g.threat > 0) return UI.toast('Оберіть доступних дорослих і мирне поселення. На базі має залишитись дорослий. Під час нападу караван не вирушає.', 'bad');
+    if (visiting && people.some(p => AI.bedWanted(p) || p.sleeping || p.carriedBy)) return UI.toast('Для візиту оберіть дорослих, які не сплять і не потребують постільного лікування.', 'bad');
+    const faction = W.get(target.fac);
+    if (visiting && (faction.visitUntil || 0) > g.tick) return UI.toast('Наступний візит до цієї фракції через ' + ((faction.visitUntil - g.tick) / DAY).toFixed(1) + ' д.', 'info');
     const capacity = people.length * 75 + beasts.length * 100;
-    if (!cargo || cargo.cat !== 'resource' || !Number.isFinite(n) || n < 1 || n > capacity || count(draft.cargo) < n) return UI.toast('Перевірте вантаж і місткість каравану.', 'bad');
+    if (!visiting && (!cargo || cargo.cat !== 'resource' || !Number.isFinite(n) || n < 1 || n > capacity || count(draft.cargo) < n)) return UI.toast('Перевірте вантаж і місткість каравану.', 'bad');
     const home = world.settlements.find(t => t.id === 'me');
     const duration = DAY * (0.7 + Math.hypot(home.x - target.x, home.y - target.y) * 3);
-    const meals = Math.ceil(duration / DAY * 2 * people.length * 2);
+    const meals = Math.ceil((duration / DAY * 2 + (visiting ? 1 : 0)) * people.length * 2);
     if (count('pemmican') < meals) return UI.toast('Для походу потрібно ' + meals + ' пемікану на складі.', 'bad');
-    const cargoValue = n * RW.Events.sellPrice(draft.cargo);
-    take(draft.cargo, n); take('pemmican', meals);
+    if (visiting && count('silver') < people.length * 20) return UI.toast('На гостювання потрібно по 20 срібла на людину зі складу.', 'bad');
+    const cargoValue = visiting ? 0 : n * RW.Events.sellPrice(draft.cargo);
+    if (visiting) { take('silver', people.length * 20); faction.visitUntil = g.tick + duration * 2 + DAY * 6; }
+    else take(draft.cargo, n);
+    take('pemmican', meals);
     for (const p of people) AI.endJob(p);
-    const trip = { id: U.nextId(), sid: target.id, fac: target.fac, people: people.map(p => p.serialize()), animals: beasts.map(a => a.serialize()), value: Math.round(cargoValue * 1.15), depart: g.tick, duration, cargo: draft.cargo, n, phase: 'out' };
+    const trip = { id: U.nextId(), sid: target.id, fac: target.fac, people: people.map(p => p.serialize()), animals: beasts.map(a => a.serialize()), value: Math.round(cargoValue * 1.15), depart: g.tick, duration, cargo: draft.cargo, n: visiting ? 0 : n, phase: 'out', visiting };
     s.trips.push(trip);
     g.pawns = g.pawns.filter(p => !people.includes(p)); g.animals = g.animals.filter(a => !beasts.includes(a));
     g.sel = null; if (RW.Group && RW.Group.clear) RW.Group.clear();
@@ -212,8 +220,18 @@
   }
   const arrive = W.arrive;
   W.arrive = function (g, c) {
-    if (!['settlement_out', 'settlement_back'].includes(c.kind)) return arrive(g, c);
+    if (!['settlement_out', 'settlement_back', 'settlement_stay'].includes(c.kind)) return arrive(g, c);
     const s = state(g), trip = s.trips.find(t => t.id === c.tripId); if (!trip) return;
+    if (trip.visiting && c.kind === 'settlement_out' && trip.phase === 'out') {
+      if (W.get(trip.fac).gw < 10) { trip.phase = 'back'; trip.cancelled = true; W.sendCaravan(g, trip.sid, 'me', 'settlement_back', trip.duration, { tripId: trip.id, ico: '🚶' }); }
+      else { trip.phase = 'stay'; W.sendCaravan(g, trip.sid, trip.sid, 'settlement_stay', DAY, { tripId: trip.id, ico: '🏠' }); }
+      return;
+    }
+    if (trip.visiting && c.kind === 'settlement_stay' && trip.phase === 'stay') {
+      trip.phase = 'back'; trip.cancelled = W.get(trip.fac).gw < 10;
+      if (!trip.cancelled) W.change(trip.fac, Math.max(0, Math.min(2, 50 - W.get(trip.fac).gw)));
+      W.sendCaravan(g, trip.sid, 'me', 'settlement_back', trip.duration, { tripId: trip.id, ico: '🚶' }); return;
+    }
     if (c.kind === 'settlement_out' && trip.phase === 'out') {
       const armed = trip.people.filter(p => p.equip && p.equip.weapon).length;
       const risk = Math.max(0.02, 0.16 - armed * 0.035 - Math.max(0, s.trust[trip.fac] || 0) * 0.0005);
@@ -223,14 +241,17 @@
     }
     if (c.kind !== 'settlement_back' || trip.phase !== 'back') return;
     const spot = g.tradeSpot || g.home;
-    for (const data of trip.people) { const p = RW.Pawn.deserialize(data); p.x = spot.x + 0.5; p.y = spot.y + 0.5; p.needs.food = 0.75; p.needs.rest = 0.65; p.bed = g.map.buildings.find(b => b.owner === p.id) || null; g.pawns.push(p); }
+    for (const data of trip.people) { const p = RW.Pawn.deserialize(data); p.x = spot.x + 0.5; p.y = spot.y + 0.5; p.needs.food = 0.75; p.needs.rest = 0.65; p.bed = g.map.buildings.find(b => b.owner === p.id) || null; if (trip.visiting && !trip.cancelled) { p.gainXp('social', 40); p.addThought('friendly_visit'); } g.pawns.push(p); }
     for (const data of trip.animals) { const a = RW.Animal.deserialize(data); a.x = spot.x + 0.5; a.y = spot.y + 0.5; g.animals.push(a); }
-    const reward = Math.round(trip.value * (1 - trip.loss)); g.map.addItem('silver', reward, spot.x, spot.y);
+    const reward = trip.visiting ? 0 : Math.round(trip.value * (1 - trip.loss)); if (reward) g.map.addItem('silver', reward, spot.x, spot.y);
     trip.phase = 'done'; s.trips = s.trips.filter(t => t !== trip);
-    UI.letter('Караван повернувся', 'Люди й тварини повернулися. Отримано ' + reward + ' срібла.' + (trip.loss ? ' Засідка коштувала 20% виручки.' : ' Дорога минула спокійно.'), 'good');
+    UI.letter(trip.visiting ? 'Делегація повернулася' : 'Караван повернувся', trip.visiting ? (trip.cancelled ? 'Через погіршення відносин візит завершився достроково. Учасники повернулися додому.' : 'Учасники повернулися з гостин. Візит дав досвід спілкування та добрий настрій, а дружба зміцнилася до межі +50.') : 'Люди й тварини повернулися. Отримано ' + reward + ' срібла.' + (trip.loss ? ' Засідка коштувала 20% виручки.' : ' Дорога минула спокійно.'), 'good');
   };
 
   UI.actions.settlementOpen = () => UI.openWin('settlement');
+  RW.SettlementVisit = true;
+  UI.actions.wmVisit = el => { const town = W.ensure(G()).settlements.find(t => t.id === el.dataset.id); if (!town || !W.FAC[town.fac] || W.get(town.fac).gw < 10) return; draft.mode = 'visit'; draft.destination = town.id; draft.animals = []; UI.openWin('settlement'); };
+  UI.actions.settlementMode = el => { draft.mode = el.dataset.mode === 'visit' ? 'visit' : 'trade'; draft.animals = []; };
   UI.actions.settlementPick = el => { const list = draft[el.dataset.kind]; const id = +el.dataset.id; const i = list.indexOf(id); if (i < 0) list.push(id); else list.splice(i, 1); };
   UI.actions.settlementField = el => { draft[el.dataset.field] = el.value; };
   UI.actions.settlementLaunch = launch;
@@ -242,25 +263,27 @@
   };
   function html() {
     const g = G(), s = state(g), world = W.ensure(g);
-    const decorations = ['Кімнатний вазон', 'Пейзаж у рамі', 'Тканий килим'];
-    let h = '<div class="settlement-grid"><section><h3>Великий караван</h3><p class="sub">75 одиниць вантажу на дорослого та 100 на тварину. Харчування — пемікан на весь шлях. Озброєна охорона знижує ризик засідки. На базі залишається щонайменше один дорослий.</p>';
+    const decorations = ['Кімнатний вазон', 'Пейзаж у рамі', 'Тканий килим'], visiting = draft.mode === 'visit';
+    let h = '<div class="settlement-grid"><section><div class="btnrow"><button class="btn xs" data-act="settlementMode" data-mode="trade">Торгівля</button><button class="btn xs" data-act="settlementMode" data-mode="visit">Дружній візит</button></div><h3>' + (visiting ? 'Дружній візит' : 'Великий караван') + '</h3><p class="sub">' + (visiting ? 'Ставлення +10 відкриває гостювання. У поселенні делегація проводить добу. Витрати — 20 срібла на людину та пемікан на весь шлях. Винагорода — до +2 ставлення (межа +50), 40 досвіду спілкування та +4 настрою на 2 доби. Пауза між поверненням і новим візитом — 5 діб на всю фракцію.' : '75 одиниць вантажу на дорослого та 100 на тварину. Харчування — пемікан на весь шлях. Озброєна охорона знижує ризик засідки.') + ' На базі залишається щонайменше один дорослий.</p>';
     h += '<div class="settlement-roster">' + g.pawns.filter(ready).map(p => `<button class="settlement-person ${draft.pawns.includes(p.id) ? 'on' : ''}" data-act="settlementPick" data-kind="pawns" data-id="${p.id}"><img src="${UI.portrait(p)}"><span>${UI.esc(U.shortName(p))}<small>${p.equip.weapon ? UI.esc(D.items[p.equip.weapon].name) : 'Без зброї'}</small></span></button>`).join('') + '</div>';
-    h += '<p class="sub">Вантажні тварини — здорові дорослі корови, олені та кабани.</p><div class="btnrow">' + g.animals.filter(packAnimal).map(a => `<button class="btn xs ${draft.animals.includes(a.id) ? 'on' : ''}" data-act="settlementPick" data-kind="animals" data-id="${a.id}">${name(a)}</button>`).join('') + '</div>';
-    const options = world.settlements.filter(t => W.FAC[t.fac] && W.get(t.fac).gw >= 0);
+    if (!visiting) h += '<p class="sub">Вантажні тварини — здорові дорослі корови, олені та кабани.</p><div class="btnrow">' + g.animals.filter(packAnimal).map(a => `<button class="btn xs ${draft.animals.includes(a.id) ? 'on' : ''}" data-act="settlementPick" data-kind="animals" data-id="${a.id}">${name(a)}</button>`).join('') + '</div>';
+    const options = world.settlements.filter(t => W.FAC[t.fac] && W.get(t.fac).gw >= (visiting ? 10 : 0));
     if (!options.some(t => t.id === draft.destination)) draft.destination = options.length ? options[0].id : '';
     h += '<label>Поселення <select data-chg="settlementField" data-field="destination">' + options.map(t => `<option value="${t.id}" ${t.id === draft.destination ? 'selected' : ''}>${UI.esc(t.name)}</option>`).join('') + '</select></label>';
     const cargoOptions = Object.keys(D.items).filter(k => D.items[k].cat === 'resource' && count(k) > 0);
     if (!cargoOptions.includes(draft.cargo)) draft.cargo = cargoOptions[0] || '';
-    h += '<label>Вантаж <select data-chg="settlementField" data-field="cargo">' + cargoOptions.map(k => `<option value="${k}" ${k === draft.cargo ? 'selected' : ''}>${UI.esc(D.items[k].name)} · ${count(k)}</option>`).join('') + '</select></label>';
-    h += `<label>Кількість <input type="number" min="1" max="9999" value="${Number(draft.n) || 1}" data-chg="settlementField" data-field="n"></label><button class="btn" data-act="settlementLaunch">Відправити караван</button>`;
+    if (!visiting) h += '<label>Вантаж <select data-chg="settlementField" data-field="cargo">' + cargoOptions.map(k => `<option value="${k}" ${k === draft.cargo ? 'selected' : ''}>${UI.esc(D.items[k].name)} · ${count(k)}</option>`).join('') + '</select></label>';
+    if (!visiting) h += `<label>Кількість <input type="number" min="1" max="9999" value="${Number(draft.n) || 1}" data-chg="settlementField" data-field="n"></label>`;
+    h += `<button class="btn" data-act="settlementLaunch">${visiting ? 'Вирушити в гості' : 'Відправити караван'}</button>`;
     const destination = options.find(t => t.id === draft.destination), home = world.settlements.find(t => t.id === 'me');
     if (destination && home) {
       const duration = 0.7 + Math.hypot(home.x - destination.x, home.y - destination.y) * 3;
       const members = g.pawns.filter(p => draft.pawns.includes(p.id) && ready(p));
       const capacity = members.length * 75 + g.animals.filter(a => draft.animals.includes(a.id) && packAnimal(a)).length * 100;
-      h += `<p class="sub">Шлях туди й назад — ${(duration * 2).toFixed(1)} д. · пемікану потрібно ${Math.ceil(duration * 4 * members.length)} / на складі ${count('pemmican')} · місткість ${capacity} шт.</p>`;
+      h += `<p class="sub">Тривалість — ${(duration * 2 + (visiting ? 1 : 0)).toFixed(1)} д. · пемікану потрібно ${Math.ceil((duration * 4 + (visiting ? 2 : 0)) * members.length)} / на складі ${count('pemmican')} · ${visiting ? 'гостювання ' + members.length * 20 + ' срібла' : 'місткість ' + capacity + ' шт.'}</p>`;
+      if (visiting && W.get(destination.fac).visitUntil > g.tick) h += '<p class="sub">Наступний візит до цієї фракції через ' + ((W.get(destination.fac).visitUntil - g.tick) / DAY).toFixed(1) + ' д.</p>';
     }
-    h += s.trips.map(t => `<p class="settlement-trip">${UI.esc(D.items[t.cargo].name)} ×${t.n} · ${t.people.length} людей · ${t.animals.length} тварин · ${t.phase === 'out' ? 'До поселення' : 'Повертається'}</p>`).join('') + '</section><section><h3>Життя колонії</h3>';
+    h += s.trips.map(t => `<p class="settlement-trip">${t.visiting ? 'Дружній візит' : UI.esc(D.items[t.cargo].name) + ' ×' + t.n} · ${t.people.length} людей · ${t.animals.length} тварин · ${t.phase === 'out' ? 'До поселення' : t.phase === 'stay' ? 'Гостювання' : 'Повертається'}</p>`).join('') + '</section><section><h3>Життя колонії</h3>';
     h += g.pawns.filter(living).map(p => `<div class="settlement-life"><img src="${UI.portrait(p)}"><span><b>${UI.esc(U.shortName(p))}</b><small>${p.isChild ? 'Навчання за партою раз на добу' : 'Особиста кімната'} · улюблена прикраса — ${decorations[p.id % 3]}</small></span></div>`).join('');
     h += '<p class="sub">Для особистої кімнати призначте колоністу єдине ліжко в кімнаті. Гарний інтер’єр дає +3 настрою, улюблена прикраса додає ще +2. Діти навчаються у вільний час. Дорослий із навичкою 8+ поруч дає +40% досвіду.</p><h3>Обіцянки та довіра</h3>';
     h += Object.keys(W.FAC).map(f => `<p>${UI.esc(W.FAC[f].name)} <b>${s.trust[f] || 0}</b></p>`).join('');

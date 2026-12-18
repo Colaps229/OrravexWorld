@@ -147,8 +147,7 @@
   const logw = (w, s) => { w.log.unshift({ t: G().tick, s }); if (w.log.length > 14) w.log.pop(); };
   W.change = (f, d) => { const x = W.get(f); x.gw = U.clamp(x.gw + d, -100, 100); };
   W.sendCaravan = function (g, from, to, kind, dur, data) { const w = W.ensure(g); w.caravans.push(Object.assign({ id: U.nextId(), from, to, kind, start: g.tick, dur: dur || DY * 0.9 }, data || {})); };
-  const silverHave = () => E.colonyStock().silver || 0;
-  const takeSilver = n => { const map = G().map; const s = map.byDef.get('silver'); if (!s) return; let left = n; for (const it of Array.from(s)) { if (left <= 0) break; if (it.forbid || it.res) continue; const t = Math.min(left, it.n); map.takeItem(it, t); left -= t; } };
+  const takeSilver = n => { const map = G().map; const stacks = Array.from(map.byDef.get('silver') || []).filter(it => !it.dead && !it.forbid && !it.res); if (stacks.reduce((sum, it) => sum + it.n, 0) < n) return false; let left = n; for (const it of stacks) { const t = Math.min(left, it.n); map.takeItem(it, t); left -= t; if (!left) break; } return true; };
   // ---- Події на карті ----
   W.arrive = function (g, c) {
     if (c.mp) { if (RW.MP && c.to === 'me') RW.MP.arrive(g, c); return; }
@@ -187,10 +186,19 @@
   const cool = (x, k, ticks) => G().tick >= (x[k] || 0) ? (x[k] = G().tick + ticks, true) : false;
   const A = {
     wmSel: el => { W.ensure(G()).sel = el.dataset.id; },
-    wmGift: el => { const g = G(), w = W.ensure(g); const s = stOf(w, w.sel); if (!s || s.fac === 'me') return; if (silverHave() < 100) return RW.UI.toast('Потрібно 100 срібла', 'bad'); takeSilver(100); const d = s.fac === 'pirates' ? 6 : 10; W.change(s.fac, d); logw(w, 'Подарунок «' + s.name + '»: +' + d + ' до ставлення.'); RW.A.sfx('coin'); RW.UI.toast('Подарунок надіслано (+' + d + ')', 'good'); },
+    wmGift: el => {
+      const g = G(), w = W.ensure(g), s = stOf(w, w.sel); if (!s || !FAC[s.fac]) return;
+      const f = W.get(s.fac);
+      if (f.gift > g.tick) return RW.UI.toast('Наступний подарунок цій фракції через ' + ((f.gift - g.tick) / DY).toFixed(1) + ' д.', 'info');
+      if (f.gw >= 25) return RW.UI.toast('Для подальшого зміцнення дружби виконуйте замовлення або відвідуйте поселення.', 'info');
+      if (!takeSilver(100)) return RW.UI.toast('Потрібно 100 доступного срібла', 'bad');
+      const gain = Math.min(f.gw < 0 ? 6 : 3, 25 - f.gw);
+      f.gift = g.tick + 5 * DY; W.change(s.fac, gain);
+      logw(w, 'Подарунок «' + s.name + '»: +' + gain + ' до ставлення.'); RW.A.sfx('coin'); RW.UI.toast('Подарунок надіслано (+' + gain + ')', 'good');
+    },
     wmTrade: el => { const g = G(), w = W.ensure(g); const s = stOf(w, w.sel); if (!s || s.fac === 'me') return; const f = W.get(s.fac); if (f.gw < 0) return RW.UI.toast('Вони не хочуть торгувати з вами', 'bad'); if (g.trader || w.caravans.some(c => c.kind === 'trade')) return RW.UI.toast('Торговець уже в дорозі', 'info'); if (!cool(f, 'trade', DY * 3)) return RW.UI.toast('Занадто часто — зачекайте', 'info'); W.sendCaravan(g, s.id, 'me', 'trade', DY * 0.6); logw(w, 'Запрошено торговця з «' + s.name + '».'); },
     wmAid: el => { const g = G(), w = W.ensure(g); const s = stOf(w, w.sel); if (!s || s.fac === 'me') return; const f = W.get(s.fac); if (f.gw < 35) return RW.UI.toast('Потрібне ставлення 35+', 'bad'); if (!cool(f, 'aid', DY * 8)) return RW.UI.toast('Допомогу вже просили нещодавно', 'info'); W.change(s.fac, -12); W.sendCaravan(g, s.id, 'me', 'aid', DY * 0.8); logw(w, 'Попрошено допомогу в «' + s.name + '».'); },
-    wmTruce: el => { const g = G(), w = W.ensure(g); const s = stOf(w, w.sel); if (!s || s.fac === 'me') return; const f = W.get(s.fac); if (f.truce > g.tick) return RW.UI.toast('Перемир\'я вже діє', 'info'); if (silverHave() < 250) return RW.UI.toast('Потрібно 250 срібла', 'bad'); takeSilver(250); f.truce = g.tick + 6 * DY; W.change(s.fac, 8); logw(w, 'Перемир\'я з ' + FAC[s.fac].name + ' на 6 діб.'); RW.A.sfx('good'); RW.UI.toast('Перемир\'я укладено на 6 діб', 'good'); }
+    wmTruce: el => { const g = G(), w = W.ensure(g); const s = stOf(w, w.sel); if (!s || !FAC[s.fac]) return; const f = W.get(s.fac); if (f.truce > g.tick) return RW.UI.toast('Перемир\'я вже діє', 'info'); if (!takeSilver(250)) return RW.UI.toast('Потрібно 250 доступного срібла', 'bad'); f.truce = g.tick + 6 * DY; W.change(s.fac, 8); logw(w, 'Перемир\'я з ' + FAC[s.fac].name + ' на 6 діб.'); RW.A.sfx('good'); RW.UI.toast('Перемир\'я укладено на 6 діб', 'good'); }
   };
   W.html = function () {
     const g = G(), w = W.ensure(g); const UI = RW.UI; const sel = stOf(w, w.sel) || null;
@@ -204,7 +212,9 @@
       const F = FAC[sel.fac], f = W.get(sel.fac); const att = W.attitude(f.gw); const truce = f.truce > g.tick;
       h += '<div class="wcard" style="--c:' + F.col + '"><div class="wh"><span class="wi">' + F.ico + '</span><div><b>' + esc(sel.name) + '</b><div class="sub">' + F.name + ' · населення ~' + sel.pop + '</div></div></div><p class="sub">' + F.desc + '</p>';
       h += '<div class="gwbar"><div class="gwf" style="width:' + ((f.gw + 100) / 2).toFixed(0) + '%;background:' + att[1] + '"></div><i></i></div><div class="sub">Ставлення: <b style="color:' + att[1] + '">' + att[0] + ' (' + Math.round(f.gw) + ')</b>' + (truce ? ' · перемир\'я ' + Math.ceil((f.truce - g.tick) / DY) + ' д.' : '') + '</div>';
-      h += '<div class="wbtns"><button class="btn xs" data-act="wmGift">🎁 Подарунок (100 ◎)</button><button class="btn xs" data-act="wmTrade">🐪 Запросити торговця</button><button class="btn xs" data-act="wmAid">📦 Попросити допомогу</button>' + (f.gw < -20 ? '<button class="btn xs" data-act="wmTruce">🕊 Перемир\'я (250 ◎)</button>' : '') + '</div></div>';
+      h += '<div class="wbtns"><button class="btn xs" data-act="wmGift" ' + (f.gift > g.tick || f.gw >= 25 ? 'disabled' : '') + '>🎁 Подарунок (100 ◎)</button><button class="btn xs" data-act="wmTrade">🐪 Запросити торговця</button><button class="btn xs" data-act="wmAid">📦 Попросити допомогу</button>' + (f.gw < -20 ? '<button class="btn xs" data-act="wmTruce">🕊 Перемир\'я (250 ◎)</button>' : '') + '</div></div>';
+      h += '<p class="sub">Подарунок — раз на 5 діб для всієї фракції: +6 за від’ємного ставлення, інакше +3, до межі +25.' + (f.gift > g.tick ? ' Наступний через ' + ((f.gift - g.tick) / DY).toFixed(1) + ' д.' : '') + '</p>';
+      if (RW.SettlementVisit) h += '<button class="btn" data-act="wmVisit" data-id="' + sel.id + '" ' + (f.gw < 10 ? 'disabled' : '') + '>Відвідати поселення' + (f.gw < 10 ? ' · ставлення +10' : '') + '</button>';
     } else if (sel) h += '<div class="wcard"><div class="wh"><span class="wi">🏠</span><div><b>Ваша колонія</b><div class="sub">' + g.pawns.filter(p => p.faction === 'colony').length + ' колоністів · день ' + (D.relDay(g.tick) + 1) + '</div></div></div></div>';
     else h += '<div class="wcard"><p class="sub">Оберіть поселення на карті, щоб побачити фракцію й дипломатичні дії.</p></div>';
     h += '<h4>Фракції</h4>'; for (const k in FAC) { const f = w.fac[k]; const att = W.attitude(f.gw); h += '<div class="frow"><span style="color:' + FAC[k].col + '">' + FAC[k].ico + '</span><span class="fn">' + FAC[k].name + '</span><b style="color:' + att[1] + '">' + att[0] + '</b></div>'; }
