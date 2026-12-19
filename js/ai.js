@@ -586,6 +586,8 @@
     if (p.needs.rest < 0.18 || (sched === 'sleep' && p.needs.rest < 0.85)) { return sleepJob(p); }
     // Не відкладати екіпірування нескінченно, коли роботи багато.
     if (g.tick >= (p.nextEquipCheck || 0)) { p.nextEquipCheck = g.tick + 900 + (p.id % 90); const eq = equipJob(p); if (eq) return eq; }
+    // Коротка розмова під час відпочинку перед поверненням до роботи.
+    if (sched==='joy' && !p.isChild) { const chat=socialJob(p); if(chat) return chat; }
     // 4. виробничі роботи
     if (sched !== 'joy' || p.needs.joy > 0.9) {
       const j = (sched === 'sleep' && p.needs.rest >= 0.85 && false) ? null : findWork(p);
@@ -640,17 +642,21 @@
     if (best) { reserve(p, best); return { type: 'joy', b: best }; }
     return { type: 'stargaze' };
   }
+  function socialJob(p) {
+    const g=G(), map=g.map;
+    if (g.tick-(p.lastSocial || 0)<=350) return null;
+    let best=null, score=Infinity;
+    for (const o of g.pawns) {
+      if (o===p || o.dead || o.faction!=='colony' || o.downed || o.sleeping || o.mental || o.drafted || o.isChild || g.tick-(o.lastSocial || 0)<=350) continue;
+      if (o.job && !['wander','chat','stargaze','joy','pet'].includes(o.job.type)) continue;
+      const d=Math.hypot(o.x-p.x,o.y-p.y);
+      if (d<18 && d<score && map.reachable(p.tx,p.ty,o.tx,o.ty,true)) { best=o; score=d; }
+    }
+    return best ? {type:'chat',who:best} : null;
+  }
   function idleJob(p) {
     const g = G(), map = g.map;
-    // розмова
-    if (g.tick - p.lastSocial > 500 && Math.random() < 0.6) {
-      let best = null, bd = 9;
-      for (const o of g.pawns) {
-        if (o === p || o.faction !== 'colony' || o.downed || o.sleeping || o.mental) continue;
-        const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd && (!o.job || ['wander', 'chat', 'stargaze'].includes(o.job.type) || Math.random() < 0.3) && map.reachable(p.tx, p.ty, o.tx, o.ty, true)) { bd = d; best = o; }
-      }
-      if (best) return { type: 'chat', who: best };
-    }
+    const chat=socialJob(p); if (chat) return chat;
     // блукання біля дому
     const cx = g.home.x, cy = g.home.y;
     for (let k = 0; k < 6; k++) {
@@ -675,7 +681,7 @@
   };
   RUN.stargaze = function (p, j) { p.moving = false; p.needs.joy = Math.min(1, p.needs.joy + 0.0009); if (++j.t > 400 + U.hashStr(p.id) % 200) return DONE; };
   RUN.chat = function (p, j) {
-    const o = j.who; if (!o || o.dead || o.downed) return FAIL;
+    const o = j.who; if (!o || o.dead || o.downed || o.sleeping || o.mental || o.drafted) return FAIL;
     if (j.stage === 0) {
       if (Math.hypot(o.x - p.x, o.y - p.y) < 1.7) { j.stage = 1; j.t = 0; resetMove(p); p.moving = false; faceTo(p, o.x, o.y); return; }
       const r = moveTo(p, o.tx, o.ty, { adj: true }); if (r === 'fail') return FAIL; if (r === 'arrived') { if (Math.hypot(o.x - p.x, o.y - p.y) > 2.2) { resetMove(p); } else j.stage = 1; }

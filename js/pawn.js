@@ -465,7 +465,7 @@
       // романтика
       const oa = this.op(a, b), ob = this.op(b, a);
       if (!a.rel[b.id] || a.rel[b.id] === 'friend') {
-        if (oa > 55 && ob > 55 && a.age >= 18 && b.age >= 18 && !Object.values(a.rel).includes('lover') && !Object.values(b.rel).includes('lover') && Math.random() < 0.08) {
+        if (oa > 45 && ob > 45 && a.age >= 18 && b.age >= 18 && !['lover','spouse','fiance'].some(t=>Object.values(a.rel).includes(t) || Object.values(b.rel).includes(t)) && Math.random() < 0.12) {
           a.rel[b.id] = 'lover'; b.rel[a.id] = 'lover';
           a.addThought('in_love'); b.addThought('in_love');
           a.addLog('Закохався/лась у ' + U.shortName(b)); b.addLog('Закохався/лась у ' + U.shortName(a));
