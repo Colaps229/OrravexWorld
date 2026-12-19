@@ -60,6 +60,7 @@
     }
     if(key==='large_battery') {
       if(!sprites.has(key)) sprites.set(key,GFX.texture(64,64,c=>{
+        c.save(); c.translate(12,12); c.scale(.625,.625);
         const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
         box(4,9,56,51,'#202b31');box(6,7,52,48,'#627b80');box(8,9,48,42,'#324b53');
         const metal=c.createLinearGradient(0,0,50,50);metal.addColorStop(0,'#a6b6b4');metal.addColorStop(.4,'#587276');metal.addColorStop(1,'#344950');
@@ -68,6 +69,7 @@
         box(12,12,10,4,'#d18a43');box(42,12,10,4,'#7ac8d3');
         for(const x of [8,54])for(const y of [9,49]){box(x,y,3,3,'#1c3038');box(x,y,2,1,'#b2c0be');}
         for(let i=0;i<8;i++)box(13+i*5,56,3,2,i%2?'#384c51':'#d3a658');
+        c.restore();
       }));return sprites.get(key);
     }
     const index=models.indexOf(key);

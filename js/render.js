@@ -632,7 +632,7 @@
     else if (d.id === 'wind' && RW.Energy) RW.Energy.drawWind(ctx, b, px, py, t, g);
     else if (d.id === 'grow_stove' && RW.Energy) RW.Energy.drawStove(ctx, b, px, py, t, flame);
     else if (d.id === 'research_bench' && g.research.current && b.res) { ctx.fillStyle = 'rgba(80,255,255,0.3)'; ctx.fillRect(px + 8, py + 8, 26, 14); }
-    else if (d.id === 'large_battery') { const fr = Math.max(0, Math.min(1, b.charge / d.battery)); ctx.fillStyle = '#172c34'; ctx.fillRect(px + 12, py + 55, 40, 3); ctx.fillStyle = '#68d4ae'; ctx.fillRect(px + 12, py + 55, 40 * fr, 3); }
+    else if (d.id === 'large_battery') { const fr = Math.max(0, Math.min(1, b.charge / d.battery)); ctx.fillStyle = '#172c34'; ctx.fillRect(px + 20, py + 46, 24, 2); ctx.fillStyle = '#68d4ae'; ctx.fillRect(px + 20, py + 46, 24 * fr, 2); }
     else if (d.id === 'battery') { const fr = d.battery ? b.charge / d.battery : 0; ctx.fillStyle = '#6f6'; ctx.fillRect(px + 8, py + 24, 16 * fr, 2); }
     if (d.bed && b.owner != null) { /* власник показується в UI */ }
     if (b.decon) { /* намальовано окремо */ }
