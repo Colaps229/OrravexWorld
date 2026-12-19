@@ -1345,6 +1345,11 @@
     if (hailShelter(p)) return;
     if (p.drafted) return RW.Combat.draftThink(p);
     if (toxicShelter(p)) return;
+    // Голод перериває поточну роботу, щойно доступна їжа.
+    if (p.needs.food < 0.3 && p.job?.type !== 'eat' && p.job?.type !== 'feed') {
+      const food = findFood(p);
+      if (food) { endJob(p); reserve(p, food); setJob(p, { type: 'eat', item: food }); }
+    }
     // загроза
     if (p.combatTarget && !p.combatTarget.dead) {
       if (p.noViolence) { if (!p.job || p.job.type !== 'flee') { setJob(p, { type: 'flee' }); } }
