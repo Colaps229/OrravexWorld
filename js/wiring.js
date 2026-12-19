@@ -47,6 +47,9 @@
     }));return wallCache.get(mask);
   };
   const sprites=new Map(), previous=GFX.bldSprite;
+  const amenities=new Image(); let amenitiesReady=false;
+  const amenityKeys=['sandbag','horseshoes','chess','tv','campfire','torch','lamp','heater','cooler'];
+  amenities.onload=()=>{amenitiesReady=true;sprites.clear()}; amenities.src='assets/amenities.png';
   const atlas=new Image(); let ready=false;
   const models=['solar','wood_gen','battery','wind','heater','cooler','lamp','turret','tv','machining','grow_lamp'];
   atlas.onload=()=>{ready=true;sprites.clear()}; atlas.src='assets/electrical.png';
@@ -71,6 +74,15 @@
         for(let i=0;i<8;i++)box(13+i*5,56,3,2,i%2?'#384c51':'#d3a658');
         c.restore();
       }));return sprites.get(key);
+    }
+    const ai=amenityKeys.indexOf(key);
+    if(ai>=0 && amenitiesReady) {
+      const cache='amenity:'+key+':'+w+':'+h;
+      if(!sprites.has(cache)) sprites.set(cache,GFX.texture(w*32,h*32,c=>{
+        const size=Math.min(w*32,h*32)*.94;
+        c.drawImage(amenities,(ai%3)*256,Math.floor(ai/3)*256,256,256,(w*32-size)/2,(h*32-size)/2,size,size);
+      }));
+      return sprites.get(cache);
     }
     const detailKeys=new Set(['bed','double_bed','hospital_bed','sleeping_spot','table','chair','room_planter','sandbag','horseshoes','chess','tv','campfire','torch','lamp','heater','cooler']);
     if (detailKeys.has(key)) {
