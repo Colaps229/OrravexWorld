@@ -136,17 +136,15 @@
   function isPreparedFood(def) {
     return Object.values(D.recipes).some(r => r.out === def && r.bench && r.bench.includes('stove') && D.items[def] && D.items[def].cat === 'meal');
   }
-  function findFood(p) {
-    const g = G(), map = g.map;
-    let it = pickItem(p, MEAL_ORDER, null);
-    if (it) { // найкращий найближчий
-      const a = pickItem(p, ['meal_fine'], null);
-      const b = pickItem(p, ['meal_simple'], null);
-      if (a && b) return manh(p.tx, p.ty, a.i % map.w, (a.i / map.w) | 0) <= manh(p.tx, p.ty, b.i % map.w, (b.i / map.w) | 0) + 12 ? a : b;
-      return a || b;
-    }
-    return pickItem(p, Object.keys(D.items).filter(isPreparedFood), null);
+  function edibleFood(def) {
+    const d=D.items[def]; return !!d && d.nutr>0 && (d.cat==='meal' || d.cat==='rawfood');
   }
+  function findFood(p) {
+    const g=G(), defs=Object.keys(D.items).filter(edibleFood);
+    const valid=it=>it.n>0 && (it.bad||0)<=g.tick && itemReachable(p,it.i);
+    return pickItem(p,defs.filter(k=>D.items[k].cat==='meal'),valid) || pickItem(p,defs.filter(k=>D.items[k].cat==='rawfood'),valid);
+  }
+
   function eatSpot(p) {
     const map = G().map; let best = null, bestScore = Infinity;
     const region = map.regionOf(p.ty * map.w + p.tx); if (!region) return null;
@@ -746,7 +744,7 @@
   RUN.eat = function (p, j) {
     const g = G(), map = g.map; const it = j.item;
     if (j.stage === 0) {
-      if (!it || it.dead || it.forbid || it.n <= 0 || !D.items[it.def] || !isPreparedFood(it.def)) return FAIL;
+      if (!it || it.dead || it.forbid || it.n <= 0 || !D.items[it.def] || !edibleFood(it.def)) return FAIL;
       const x = it.i % map.w, y = (it.i / map.w) | 0;
       const r = moveToItem(p, it); if (r === 'fail') return FAIL;
       if (r === 'arrived') {
