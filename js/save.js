@@ -70,7 +70,7 @@
     for (const bp of o.bps) { const b = m.addBlueprint(bp.def, bp.x, bp.y, bp.rot); b.have = bp.have; b.work = bp.work; }
     for (const zd of o.zones) { const z = new RW.Zone(zd.type); z.filter = zd.filter; z.crop = zd.crop; z.sow = zd.sow; z.priority = zd.pv === 2 ? zd.priority : [1, 2, 3][zd.priority == null ? 1 : zd.priority]; z.name = zd.name || ''; z.fert = zd.fert; z.cull = zd.cull; z.corpse = zd.corpse; z.spoiled = zd.spoiled; for (const i of zd.cells) { z.cells.add(i); m.zoneAt[i] = z; } m.zones.push(z); }
     m.desig = new Map(o.desig); m.decals = o.decals || [];
-    for (const po of o.pawns) { const p = RW.Pawn.deserialize(po); p.bed = po.bedId != null ? byId[po.bedId] || null : null; if (p.bed) p.bed.owner = p.id; g.pawns.push(p); }
+    for (const po of o.pawns) { const p = RW.Pawn.deserialize(po); p.bed = po.bedId != null ? byId[po.bedId] || null : null; if (p.bed && p.bed.owner == null) p.bed.owner = p.id; g.pawns.push(p); }
     for (const ao of o.animals) g.animals.push(RW.Animal.deserialize(ao));
     if (o.trader) g.trader = o.trader;
     m.allDirty = true; m.regionDirty = true; m.roomsDirty = true; m.powerDirty = true; m.lightDirty = true;

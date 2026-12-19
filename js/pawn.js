@@ -323,7 +323,7 @@
     // ----- Збереження -----
     serialize() {
       const o = {};
-      const keys = ['id', 'faction', 'name', 'gender', 'age', 'bio', 'traits', 'skills', 'look', 'x', 'y', 'needs', 'tol', 'thoughts', 'parts', 'injuries', 'ill', 'blood', 'equip', 'carry', 'work', 'sched', 'drafted', 'downed', 'opinion', 'rel', 'log', 'disabled', 'noViolence', 'kills', 'bedId', 'title', 'aiKind', 'raidId', 'leaveAt', 'face', 'bd', 'gd', 'inspire', 'kinT', 'scars', 'chronic', 'immune', 'prost', 'moodHist', 'proposeCool', 'psy', 'siege', 'bounty', 'thief', 'hire'];
+      const keys = ['id', 'faction', 'name', 'gender', 'age', 'bio', 'traits', 'skills', 'look', 'x', 'y', 'needs', 'tol', 'thoughts', 'parts', 'injuries', 'ill', 'blood', 'equip', 'carry', 'work', 'sched', 'drafted', 'downed', 'opinion', 'rel', 'log', 'disabled', 'noViolence', 'kills', 'bedId', 'title', 'aiKind', 'raidId', 'leaveAt', 'face', 'bd', 'gd', 'inspire', 'kinT', 'scars', 'chronic', 'immune', 'prost', 'moodHist', 'proposeCool', 'pregnancy', 'psy', 'siege', 'bounty', 'thief', 'hire'];
       for (const k of keys) if (this[k] !== undefined) o[k] = this[k];
       o.bedId = this.bed ? this.bed.id : null;
       return JSON.parse(JSON.stringify(o));
@@ -438,6 +438,7 @@
     change(a, b, d) { a.opinion[b.id] = U.clamp((a.opinion[b.id] || 0) + d, -100, 100); this.updateRel(a, b); },
     updateRel(a, b) {
       const o = a.opinion[b.id] || 0; const cur = a.rel[b.id];
+      if (cur === 'spouse' || cur === 'fiance' || cur === 'kin') return;
       if (cur === 'lover') { if (o < 20) { delete a.rel[b.id]; a.addThought('heartbreak'); } return; }
       if (o >= 40 && cur !== 'friend') { a.rel[b.id] = 'friend'; a.addLog(U.shortName(b) + ' тепер друг.'); }
       else if (o <= -40 && cur !== 'rival') { a.rel[b.id] = 'rival'; a.addLog(U.shortName(b) + ' тепер ворог.'); }

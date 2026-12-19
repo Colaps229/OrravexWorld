@@ -170,6 +170,29 @@
   // ---- Щоденні події ----
   Rel.daily = function (g) {
     const cs = cols(g);
+    for (const mother of cs) {
+      if (mother.pregnancy && g.tick >= mother.pregnancy.due) {
+        const father = byId(g, mother.pregnancy.father);
+        const child = RW.Pawn.generate({ age: 1 });
+        child.age = 1; child.gd = 0; child.faction = 'colony'; child.noViolence = true;
+        child.name.last = mother.name.last; child.x = mother.x; child.y = mother.y;
+        child.needs.food = .85; child.needs.rest = .9; child.equip.weapon = null;
+        for (const k in child.skills) { child.skills[k].lvl = 0; child.skills[k].xp = 0; }
+        child.rel[mother.id] = 'kin'; mother.rel[child.id] = 'kin';
+        child.kinT = { [mother.id]: 'parent' }; (mother.kinT || (mother.kinT = {}))[child.id] = 'child';
+        if (father && !father.dead) { child.rel[father.id] = 'kin'; father.rel[child.id] = 'kin'; child.kinT[father.id] = 'parent'; (father.kinT || (father.kinT = {}))[child.id] = 'child'; }
+        g.pawns.push(child); mother.pregnancy = null;
+        RW.UI.letter('Народження дитини', U.fullName(mother) + ' народила дитину — ' + U.fullName(child) + '.', 'good', mother);
+      }
+    }
+    for (const mother of cs) {
+      if (mother.gender !== 'f' || mother.age < 18 || mother.age > 45 || mother.pregnancy || mother.downed || !mother.sleeping || !mother.bed?.def.bed?.double) continue;
+      const partner = cs.find(p => p.gender === 'm' && p.age >= 18 && !p.downed && p.sleeping && p.bed === mother.bed && ['lover','spouse','fiance'].includes(mother.rel[p.id]));
+      if (partner && Math.random() < .12) {
+        mother.pregnancy = { due: g.tick + 270 * DY, father: partner.id };
+        RW.UI.letter('Вагітність', U.fullName(mother) + ' очікує дитину. Термін — 270 діб.', 'good', mother);
+      }
+    }
     for (const a of cs) {
       if ((a.proposeCool || 0) > g.tick) continue;
       const pid = null; for (const k in a.rel) {

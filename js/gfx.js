@@ -557,7 +557,7 @@
     const col = d.color; const rr = (X, Y, ww, hh, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + ww, Y, X + ww, Y + hh, r); x.arcTo(X + ww, Y + hh, X, Y + hh, r); x.arcTo(X, Y + hh, X, Y, r); x.arcTo(X, Y, X + ww, Y, r); x.closePath(); };
     const shadow = (px, py, pw, ph) => { x.fillStyle = 'rgba(0,0,0,0.22)'; rr(px + 2, py + 3, pw, ph, 3); x.fill(); };
     switch (key) {
-      case 'bed': case 'hospital_bed': case 'sleeping_spot': {
+      case 'bed': case 'double_bed': case 'hospital_bed': case 'sleeping_spot': {
         const medical = key === 'hospital_bed', ground = key === 'sleeping_spot', horizontal = W > H;
         // Зберігаємо габарити клітинки, лишаючи чистий простір навколо меблів.
         x.save(); if (horizontal) { x.translate(W, 0); x.rotate(Math.PI / 2); }
@@ -570,7 +570,9 @@
         x.fillStyle = ground ? '#9d8d69' : medical ? '#718c88' : '#78906d'; rr(left+2,top+height*.36,width-4,height*.57,1); x.fill();
         x.fillStyle = 'rgba(255,250,220,.18)'; x.fillRect(left+3,top+height*.39,width-6,1);
         x.fillStyle = 'rgba(31,39,29,.16)'; x.fillRect(left+3,top+height*.79,width-6,1);
-        x.fillStyle = '#efe9d7'; rr(left+3,top+3,width-6,Math.max(4,height*.23),1.5); x.fill();
+        x.fillStyle = '#efe9d7';
+        if (key === 'double_bed') { for (const dx of [0,(width-6)/2+1]) { rr(left+3+dx,top+3,(width-8)/2,Math.max(4,height*.23),1.5); x.fill(); } }
+        else { rr(left+3,top+3,width-6,Math.max(4,height*.23),1.5); x.fill(); }
         if (!ground) { x.fillStyle = medical ? '#6c7977' : '#6e472b'; x.fillRect(left,top-1,width,2); x.fillRect(left,top+height-1,width,2); }
         x.restore(); break;
       }

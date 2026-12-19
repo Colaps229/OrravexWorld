@@ -91,7 +91,7 @@
   const think = AI.think;
   AI.think = function (p) {
     const g = G(), j = p.job;
-    if (p.faction === 'colony' && !p.dead && !p.downed && !p.drafted && !p.mental && !p.sleeping && !p.inBed && !p.carriedBy && !p.carry && !p.carrying && p.work.haul > 0 && p.canDo('haul') && p.needs.food > 0.3 && p.needs.rest > 0.2 && !g.threat && !p._hailActive && !p._toxicSheltering && (g.tick + p.id) % 30 === 0 && (!j || (!['eat', 'feed', 'feedp', 'capture', 'tend', 'rescue', 'sleep', 'rest', 'dump', 'veterinary'].includes(j.type) && !['doctor', 'firefight', 'warden'].includes(j.wt)))) {
+    if (p.faction === 'colony' && !p.dead && !p.downed && !p.drafted && !p.mental && !p.carriedBy && !p.carry && !p.carrying && p.work.haul > 0 && p.canDo('haul') && p.needs.food > 0.12 && p.needs.rest > 0.1 && !g.threat && !p._hailActive && !p._toxicSheltering && (g.tick + p.id) % 10 === 0 && (!j || (!['eat', 'feed', 'feedp', 'capture', 'tend', 'rescue', 'dump', 'veterinary'].includes(j.type) && !['doctor', 'firefight', 'warden'].includes(j.wt)))) {
       const urgent = dumpJob(p, true, true);
       if (urgent) { AI.endJob(p); urgent.wt = 'haul'; AI.reserve(p, urgent.item); g.tileRes.set(urgent.dest, p.id); (p.resTiles || (p.resTiles = [])).push(urgent.dest); AI.setJob(p, urgent); }
     }

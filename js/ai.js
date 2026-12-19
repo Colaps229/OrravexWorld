@@ -116,13 +116,15 @@
     let best = null, bs = -1e9;
     for (const b of map.buildings) {
       if (!isBedBuilding(b) || b.prison) continue;
-      if (b.res != null && b.res !== p.id) continue;
-      if (b.owner != null && b.owner !== p.id) continue;
+      const partner = b.def.bed.double && b.owner != null && ['lover','spouse','fiance'].includes(p.rel[b.owner]);
+      if (b.res != null && b.res !== p.id && !partner) continue;
+      if (b.owner != null && b.owner !== p.id && !partner) continue;
       if (b.def.bed.med && !patient) continue;
       if (!reachTile(p, b.y * map.w + b.x)) continue;
       let sc = -manh(p.tx, p.ty, b.x, b.y) * 0.5 + b.def.bed.q * 10;
       if (patient && b.def.bed.med) sc += 30;
-      if (b.owner === p.id) sc += 100;
+      if (b.owner === p.id || partner) sc += 100;
+      if (b.def.bed.double && Object.values(p.rel).some(v => ['lover','spouse','fiance'].includes(v))) sc += 25;
       if (sc > bs) { bs = sc; best = b; }
     }
     return best;
@@ -598,7 +600,7 @@
   }
   function sleepJob(p) {
     const bed = findBed(p, false);
-    if (bed) { reserve(p, bed); return { type: 'sleep', bed }; }
+    if (bed) { if (!bed.def.bed.double) reserve(p, bed); return { type: 'sleep', bed }; }
     return { type: 'sleep', ground: true };
   }
   function equipJob(p) {
@@ -721,11 +723,11 @@
       if (j.ground) { j.stage = 1; j.t = 0; j.q = 0.65; return; }
       const bed = j.bed; if (!bed || bed.dead) return FAIL;
       const r = moveTo(p, bed.x, bed.y); if (r === 'fail') return FAIL;
-      if (r === 'arrived') { j.stage = 1; j.t = 0; j.q = bed.def.bed.rest; p.bedDef = bed.def.bed; if (bed.owner == null && !bed.def.bed.med) { bed.owner = p.id; p.bed = bed; } }
+      if (r === 'arrived') { j.stage = 1; j.t = 0; j.q = bed.def.bed.rest; p.bedDef = bed.def.bed; if (bed.def.bed.double) p.bed = bed; if (bed.owner == null && !bed.def.bed.med) { bed.owner = p.id; p.bed = bed; } }
       return;
     }
     if (!p.sleeping) { p.sleeping = true; p.updateCap(); p.moving = false; }
-    if (j.bed) { p.x = j.bed.x + 0.5; p.y = j.bed.y + 0.5; }
+    if (j.bed) { p.x = j.bed.x + (j.bed.def.bed.double ? (j.bed.owner === p.id ? .3 : .7) : .5); p.y = j.bed.y + .5; }
     p.needs.rest = Math.min(1, p.needs.rest + 0.0003 * j.q);
     j.t++;
     const hr = D.hour(g.tick);
