@@ -43,16 +43,16 @@
     }
     return best;
   }
-  function dumpJob(p, withCorpses, stockCorpsesOnly) {
+  function dumpJob(p, withCorpses, urgentStockOnly) {
     const g = G(), map = g.map, zs = dumps(map); if (!zs.length) return null;
     let best = null, bd = 1e9, dest = null;
     for (const [i, arr] of map.items) {
       const inD = map.zoneAt[i] && map.zoneAt[i].type === 'dump'; if (inD) continue;
-      if (stockCorpsesOnly && (!map.zoneAt[i] || map.zoneAt[i].type !== 'stock') && !(map.bld[i] && map.bld[i].def.bed)) continue;
+      if (urgentStockOnly && (!map.zoneAt[i] || map.zoneAt[i].type !== 'stock') && !(map.bld[i] && map.bld[i].def.bed)) continue;
       for (const it of arr) {
-        if ((it.forbid && !stockCorpsesOnly) || it.res || it.dead || (it.bad || 0) > g.tick) continue;
+        if ((it.forbid && !urgentStockOnly) || it.res || it.dead || (it.bad || 0) > g.tick) continue;
         const d0 = D.items[it.def]; if (!d0) continue; if (d0.cat === 'corpse' && !withCorpses) continue;
-        if (stockCorpsesOnly && d0.cat !== 'corpse') continue;
+        if (urgentStockOnly && d0.cat !== 'corpse' && !isSpoiled(it)) continue;
         if (p._hailSheltered && !map.isRoofed(i)) continue;
         if (!zs.some(z => wants(z, it))) continue;
         const x = i % map.w, y = (i / map.w) | 0; const d = Math.abs(p.tx - x) + Math.abs(p.ty - y); if (d >= bd) continue;
@@ -62,7 +62,7 @@
       }
     }
     if (!best) return null;
-    if (stockCorpsesOnly) best.forbid = false;
+    if (urgentStockOnly) best.forbid = false;
     best.res = p.id; (p.resList || (p.resList = [])).push(best); g.tileRes.set(dest, p.id); (p.resTiles || (p.resTiles = [])).push(dest);
     return { type: 'dump', item: best, dest };
   }

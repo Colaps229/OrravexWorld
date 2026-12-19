@@ -543,6 +543,12 @@
   }
   function zonePanel(z) {
     let h = `<div class="ihead"><div class="it"><b>${z.type === 'stock' ? 'Склад' : z.type === 'dump' ? 'Смітник' : z.type === 'pen' ? 'Загін для тварин' : 'Ферма'}</b><div class="sub">${z.cells.size} клітин</div></div><button class="btn" data-act="zoneDel">Видалити зону</button></div><div class="ibody">`;
+    if (z.type === 'stock' && z.cells.size) {
+      const g = G(); let sum = 0, min = Infinity, max = -Infinity;
+      for (const i of z.cells) { const t = g.map.tempAt(i, g.outTemp); sum += t; min = Math.min(min, t); max = Math.max(max, t); }
+      const varied = U.fmt(min, 1) !== U.fmt(max, 1);
+      h += `<p>🌡 Температура складу: <b>${U.fmt(sum / z.cells.size, 1)}°C</b>${varied ? ` у середньому<br><span class="sub">Від ${U.fmt(min, 1)}°C до ${U.fmt(max, 1)}°C у різних клітинках</span>` : ''}</p>`;
+    }
     if (z.type === 'grow') {
       const g = G(); const crops = Object.keys(D.plants).filter(k => D.plants[k].crop);
       h += `<p>Культура: <select data-chg="zoneCrop">${crops.map(k => { const pd = D.plants[k]; const lk = pd.research && !g.research.done.has(pd.research); return `<option value="${k}" ${z.crop === k ? 'selected' : ''} ${lk ? 'disabled' : ''}>${pd.name}${lk ? ' (🔒)' : ''}</option>`; }).join('')}</select> <label><input type="checkbox" data-chg="zoneSow" ${z.sow ? 'checked' : ''}> Сіяти</label></p>`;
