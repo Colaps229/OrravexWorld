@@ -35,9 +35,9 @@
       c.strokeStyle='#c6c9c1'; c.lineWidth=1.1;
       for(const [x,y] of ends){ const xx=(x+16)/2, yy=(y+16)/2; c.beginPath(); if(x===16){c.moveTo(xx-2,yy);c.lineTo(xx+2,yy)}else{c.moveTo(xx,yy-2);c.lineTo(xx,yy+2)} c.stroke(); }
     } else if (ends.length>2) { c.fillStyle='#b6a37c'; c.fillRect(14.5,14.5,3,3); }
-    if(customReady){
-      const ci=b.def.buried?6:b.def.wallCable?7:0;
-      const size=b.def.buried?26:12;
+    if(customReady && !b.def.buried){
+      const ci=b.def.wallCable?7:0;
+      const size=12;
       c.drawImage(custom,(ci%3)*256,Math.floor(ci/3)*256,256,256,16-size/2,16-size/2,size,size);
     }
     c.restore();
