@@ -137,12 +137,12 @@
     return Object.values(D.recipes).some(r => r.out === def && r.bench && r.bench.includes('stove') && D.items[def] && D.items[def].cat === 'meal');
   }
   function edibleFood(def) {
-    const d=D.items[def]; return !!d && d.nutr>0 && (d.cat==='meal' || d.cat==='rawfood');
+    const d=D.items[def]; return !!d && d.nutr>0 && d.cat==='meal';
   }
   function findFood(p) {
-    const g=G(), defs=Object.keys(D.items).filter(edibleFood);
-    const valid=it=>it.n>0 && (it.bad||0)<=g.tick && itemReachable(p,it.i);
-    return pickItem(p,defs.filter(k=>D.items[k].cat==='meal'),valid) || pickItem(p,defs.filter(k=>D.items[k].cat==='rawfood'),valid);
+    const g=G(),map=g.map,defs=Object.keys(D.items).filter(edibleFood);
+    // Food under an impassable object can be collected from an adjacent tile.
+    return map.findItem(defs,p.tx,p.ty,it=>it.n>0 && (it.bad||0)<=g.tick && itemReachable(p,it.i));
   }
 
   function eatSpot(p) {
@@ -749,8 +749,7 @@
       const r = moveToItem(p, it); if (r === 'fail') return FAIL;
       if (r === 'arrived') {
         const d = D.items[it.def]; let n = 1;
-        if (d.cat === 'rawfood') n = Math.min(it.n, Math.max(1, Math.ceil((1 - p.needs.food) * 0.85 / d.nutr)));
-        else n = (1 - p.needs.food > 0.9 && it.n > 1 && p.has('gourmand')) ? 2 : 1;
+        n = (1 - p.needs.food > 0.9 && it.n > 1 && p.has('gourmand')) ? 2 : 1;
         const def = it.def; j.age = it.age || 0; const got = map.takeItem(it, n); giveCarry(p, def, got); j.def = def; j.n = got; j.stage = 1; resetMove(p);
         j.spot = j.toxicShelter ? null : eatSpot(p);
       }
