@@ -513,7 +513,18 @@
 
   AI.GIVERS = GIVERS;
 
-  function pendingChop(p) {
+  function pendingExtraction(p) {
+    const map = G().map;
+    if (p.work.construct > 0 && p.canDo('construct') && !(p.wcool && p.wcool.construct > G().tick)) {
+      const b = map.buildings.find(b => b.decon && (!b.res || b.res === p.id) && canReachRect(p, b.x, b.y, b.w, b.h));
+      if (b) return { type: 'decon', b, wt: 'construct' };
+    }
+    if (p.work.mine > 0 && p.canDo('mine') && !(p.wcool && p.wcool.mine > G().tick)) {
+      for (const [i, kind] of map.desig) if (kind === 'mine' && map.blk[i] && tileFree(p, i) && map.reachable(p.tx, p.ty, i % map.w, Math.floor(i / map.w), true)) return { type: 'mine', i, wt: 'mine' };
+    }
+    return pendingTree(p);
+  }
+  function pendingTree(p) {
     const g = G(), map = g.map;
     if (!(p.work.grow > 0) || !p.canDo('grow') || (p.wcool && p.wcool.grow > g.tick)) return null;
     let best = null, distance = Infinity;
@@ -523,13 +534,13 @@
       const x = i % map.w, y = Math.floor(i / map.w), d = manh(p.tx, p.ty, x, y);
       if (d < distance && map.reachable(p.tx, p.ty, x, y, true)) { best = i; distance = d; }
     }
-    return best;
+    return best == null ? null : { type: 'chop', i: best, wt: 'grow' };
   }
   function findWork(p) {
     const order = D.workTypes.map((w, idx) => ({ w, idx, pr: p.work[w.id] || 0 })).filter(o => o.pr > 0 && p.canDo(o.w.id));
     order.sort((a, b) => a.pr - b.pr || ((a.w.id === 'haul' ? 1 : a.w.id === 'firefight' || a.w.id === 'doctor' ? 0 : 2) - (b.w.id === 'haul' ? 1 : b.w.id === 'firefight' || b.w.id === 'doctor' ? 0 : 2)) || a.idx - b.idx);
     const tk = G().tick;
-    const tree = p.work.haul > 0 ? pendingChop(p) : null;
+    const tree = p.work.haul > 0 ? pendingExtraction(p) : null;
     // захист від «голодування» перенесення: якщо давно не носили, а є що — носимо навіть при низькому пріоритеті
     if (tree == null && p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {
       const hj = GIVERS.haul(p); p.lastHaul = hj ? tk : tk - 300;
@@ -537,7 +548,7 @@
     }
     for (const o of order) {
       if (p.wcool && p.wcool[o.w.id] > tk) continue;
-      if (o.w.id === 'haul' && tree != null) { reserveTile(p, tree); return { type: 'chop', i: tree, wt: 'grow' }; }
+      if (o.w.id === 'haul' && tree != null) { if (tree.b) reserve(p, tree.b); else reserveTile(p, tree.i); return tree; }
       const gv = GIVERS[o.w.id]; if (!gv) continue;
       const j = gv(p); if (j) { j.wt = o.w.id; if (o.w.id === 'haul') p.lastHaul = tk; return j; }
     }
@@ -1037,16 +1048,24 @@
   RUN.bill = function (p, j) {
     const g = G(), map = g.map; const b = j.b, bill = j.bill; if (!b || b.dead || !bill) return FAIL;
     const r = D.recipes[bill.recipe];
+    if (!r || !b.bills.includes(bill) || !billActive(b, bill, g)) return DONE;
     if (bill.paused || (b.def.power < 0 && !b.on) || (b.def.salt_site && !map.nearRock(b.x, b.y))) return FAIL;
     if (j.stage === 0) {
-      // чого не вистачає?
+      if (!j.batchLeft) {
+        let count = 10;
+        if (bill.mode === 'count') count = Math.min(count, bill.left);
+        if (bill.mode === 'until') count = Math.min(count, Math.ceil((bill.n - map.count(r.out)) / r.n));
+        for (const spec of r.ing) count = Math.min(count, Math.floor(availableCount(b, spec, map, p) / spec.n), Math.max(1, Math.floor(150 / spec.n)));
+        j.batchLeft = Math.max(1, count);
+      }
+      // Запас інгредієнтів на партію.
       let miss = null;
-      for (const s of r.ing) { const have = bufCount(b, s); if (have < s.n) { miss = { s, n: s.n - have }; break; } }
+      for (const s of r.ing) { const have = bufCount(b, s); if (have < s.n * j.batchLeft) { miss = { s, n: s.n * j.batchLeft - have }; break; } }
       if (!miss) { j.stage = 3; resetMove(p); return; }
       let defs;
       if (miss.s.item) defs = [miss.s.item]; else defs = Object.keys(D.items).filter(k => matchesGroup(k, miss.s.group));
-      const it = map.findItem(defs, p.tx, p.ty, item => (item.bad || 0) <= g.tick && itemReachable(p, item.i)); if (!it) return FAIL;
-      reserve(p, it); j.item = it; j.need = miss.n; j.stage = 1; resetMove(p); return;
+      const it = map.findItem(defs, p.tx, p.ty, item => (item.bad || 0) <= g.tick && itemReachable(p, item.i)); if (!it) { if (j.batchLeft > 1) { j.batchLeft = 1; return; } return FAIL; }
+      reserve(p, it); j.item = it; j.need = Math.min(150, miss.n); j.stage = 1; resetMove(p); return;
     }
     if (j.stage === 1) {
       const it = j.item; if (!it || it.dead || it.forbid) { j.stage = 0; return; }
@@ -1082,6 +1101,7 @@
         if (bill.left <= 0) { const index = b.bills.indexOf(bill); if (index >= 0) b.bills.splice(index, 1); }
       }
       bill.done = (bill.done || 0) + 1; g.stats.crafted++;
+      if (--j.batchLeft > 0 && billActive(b, bill, g)) { j.stage = 0; j.prog = 0; resetMove(p); return; }
       b.working = false; p.workBench = null;
       return DONE;
     }
@@ -1315,7 +1335,7 @@
     // Перенесення з пріоритетом 1 перериває дозвілля або менш пріоритетну роботу.
     if (p.job && p.work.haul === 1 && p.canDo('haul') && !p.carry && !p.carrying && !p.sleeping && !p.inBed && (g.tick + p.id) % 90 === 0 && !(p.wcool && p.wcool.haul > g.tick)) {
       const j = p.job, leisure = ['wander', 'stargaze', 'chat', 'pet', 'joy'].includes(j.type);
-      const lower = j.wt && j.type !== 'chop' && !['haul', 'doctor', 'firefight'].includes(j.wt) && !(j.type === 'bill' && j.b && j.b.key === 'salvage_bench') && (p.work[j.wt] || 0) > 1;
+      const lower = j.wt && !['chop', 'mine', 'decon', 'bill'].includes(j.type) && !['haul', 'doctor', 'firefight'].includes(j.wt) && !(j.type === 'bill' && j.b && j.b.key === 'salvage_bench') && (p.work[j.wt] || 0) > 1;
       const hr = D.hour(g.tick);
       if ((leisure || lower) && p.sched[hr] !== 'sleep' && p.sched[hr] !== 'joy' && map.zones.some(z => z.type === 'stock' && z.cells.size)) {
         let pending = false;
