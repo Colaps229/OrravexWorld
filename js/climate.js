@@ -9,6 +9,9 @@
     const draw = d.drawX;
     d.drawX = function(c,b,px,py,t,g) {
       if(draw) draw(c,b,px,py,t,g);
+      const state = C.state(g.map,b);
+      c.save(); c.beginPath(); c.arc(px+25,py+6,3,0,Math.PI*2);
+      c.fillStyle=state.color; c.fill(); c.strokeStyle='#152027'; c.lineWidth=1; c.stroke(); c.restore();
       const room = C.room(g.map,b);
       if(g.sel?.b !== b || !room)return;
       const [dx,dy]=dirs[room.side];
@@ -50,11 +53,23 @@
     if((C.target(b)-entry.room.temp)*sign<-.05)return;
     entry.room.heat+=sign*Math.max(0,(b.climateWatts||5)-5)/100*U.clamp(b.net.sat,0,1);
   };
+  C.state = function(map,b) {
+    const needed=C.demand(map,b,RW.G.outTemp),sat=b.net?U.clamp(b.net.sat,0,1):0;
+    const powered=!!b.net&&!map.flare&&map.isActive(b)&&sat>0;
+    const actual=powered?needed*sat:0;
+    let label,color='#ef7770';
+    if(!C.room(map,b)) label='Не працює — немає замкненої кімнати';
+    else if(!b.net) label='Не працює — не підключено до мережі';
+    else if(!powered) label='Не працює — немає достатнього живлення';
+    else if(needed<=5.1) { label='Очікування — задану температуру досягнуто'; color='#e4c86c'; }
+    else { label=b.key==='heater'?'Працює — обігріває':'Працює — охолоджує'; color=b.key==='heater'?'#ffad59':'#72dfff'; if(sat<.99)label+=' (обмежене живлення)'; }
+    return {label,color,actual,needed};
+  };
   C.panel = function(map,b) {
     const entry=C.room(map,b),rooms=C.rooms(map,b),target=C.target(b),needed=C.demand(map,b,RW.G.outTemp);
-    const actual=b.net&&!map.flare?needed*U.clamp(b.net.sat,0,1):0;
-    const status=!entry?'Немає замкненої кімнати':!b.net?'Не підключено до мережі':!b.on||map.flare?'Немає достатнього живлення':needed<=5.1?'Очікування':b.key==='heater'?'Обігрів':'Охолодження';
-    return `<div class="btnrow"><b>Температура:</b><button class="btn" data-act="climateTemp" data-delta="-1" aria-label="Зменшити температуру">−</button><b>${target} °C</b><button class="btn" data-act="climateTemp" data-delta="1" aria-label="Збільшити температуру">+</button></div><p>${entry?'Кімната: '+entry.room.size+' клітин · зараз '+entry.room.temp.toFixed(1)+' °C':'Прилад працює лише для замкненої кімнати.'} ${rooms.length&&(!entry||rooms.length>1)?'<button class="btn xs" data-act="climateRoom">Інша кімната</button>':''}</p><p class="sub">${status} · споживання ${Math.round(actual)} / ${Math.round(needed)} Вт (отримано / потрібно). Максимум 600 Вт.<br>Вища температура обігрівача або нижча температура охолоджувача потребує більше енергії. Велика кімната прогрівається чи охолоджується повільніше.</p>`;
+    const state=C.state(map,b),actual=state.actual;
+    const status=state.label;
+    return `<div class="btnrow"><b>Температура:</b><button class="btn" data-act="climateTemp" data-delta="-1" aria-label="Зменшити температуру">−</button><b>${target} °C</b><button class="btn" data-act="climateTemp" data-delta="1" aria-label="Збільшити температуру">+</button></div><p>${entry?'Кімната: '+entry.room.size+' клітин · зараз '+entry.room.temp.toFixed(1)+' °C':'Прилад працює лише для замкненої кімнати.'} ${rooms.length&&(!entry||rooms.length>1)?'<button class="btn xs" data-act="climateRoom">Інша кімната</button>':''}</p><p class="sub"><b style="color:${state.color}">● ${status}</b> · споживання ${Math.round(actual)} / ${Math.round(needed)} Вт (отримано / потрібно). Максимум 600 Вт.<br>Вища температура обігрівача або нижча температура охолоджувача потребує більше енергії. Велика кімната прогрівається чи охолоджується повільніше.</p>`;
   };
   UI.actions.climateTemp = el => {
     const b=UI.selBld();if(!b?.def.climate)return;

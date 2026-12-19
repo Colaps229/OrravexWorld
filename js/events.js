@@ -141,6 +141,8 @@
       p.growth = Math.min(1, p.growth + rate * lf * fert * tf);
     }
   };
+  // +20 C is the baseline; each 10 C of cooling halves food decay. Frozen food does not age.
+  E.foodDecayRate = t => t <= 0 ? 0 : Math.min(4, Math.pow(2, (t - 20) / 10));
   E.tickItems = function (dt) {
     const g = G(), map = g.map;
     for (const [i, arr] of map.items) {
@@ -152,7 +154,9 @@
           it.dumpAge = (it.dumpAge || 0) + dt;
           if (it.dumpAge >= 5 * D.DAY) { map.removeItem(it); continue; }
         } else if (it.dumpAge) it.dumpAge = 0;
-        if (t > 0) it.age += dt * (t > 28 ? 1.4 : t < 10 ? 0.4 : 1) * (d.cat === 'medicine' || it.def === 'healroot' ? 0.25 : 1);
+        const isFood = d.cat === 'rawfood' || d.cat === 'meal' || d.cat === 'drink';
+        const decay = isFood ? E.foodDecayRate(t) : t <= 0 ? 0 : t > 28 ? 1.4 : t < 10 ? 0.4 : 1;
+        it.age += dt * decay * (d.cat === 'medicine' || it.def === 'healroot' ? 0.25 : 1);
         if (d.cat === 'corpse') {
           if (it.age > 5 * D.DAY) { map.removeItem(it); }
           continue;
