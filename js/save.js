@@ -25,7 +25,7 @@
     o.decals = m.decals.slice(-80);
     o.pawns = g.pawns.map(p => p.serialize());
     o.animals = g.animals.filter(a => !a.dead).map(a => a.serialize());
-    o.trader = g.trader ? { ids: g.trader.ids, name: g.trader.name, silver: g.trader.silver, stock: g.trader.stock, leaveAt: g.trader.leaveAt } : null;
+    o.trader = g.trader ? { ...g.trader } : null;
     o.cam = { x: RW.R.cam.x, y: RW.R.cam.y, zoom: RW.R.cam.zoom };
     return o;
   }
@@ -72,7 +72,11 @@
     m.desig = new Map(o.desig); m.decals = o.decals || [];
     for (const po of o.pawns) { const p = RW.Pawn.deserialize(po); p.bed = po.bedId != null ? byId[po.bedId] || null : null; if (p.bed && p.bed.owner == null) p.bed.owner = p.id; g.pawns.push(p); }
     for (const ao of o.animals) g.animals.push(RW.Animal.deserialize(ao));
-    if (o.trader) g.trader = o.trader;
+    if (o.trader) {
+      g.trader = o.trader;
+      if (g.trader.pawnId == null) g.trader.pawnId = g.trader.ids[0];
+      const leader=g.pawns.find(p=>p.id===g.trader.pawnId); if(leader) leader.isTrader=true;
+    }
     m.allDirty = true; m.regionDirty = true; m.roomsDirty = true; m.powerDirty = true; m.lightDirty = true;
     g.outTemp = RW.Events.computeOutTemp(); g.daylight = RW.Events.daylight(g.tick);
     m.rebuildRooms(g.outTemp); m.rebuildLights();

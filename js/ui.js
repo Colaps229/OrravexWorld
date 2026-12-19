@@ -803,7 +803,12 @@
     showCtx(x, y, options);
   }
   function rightClick(m) {
-    const g = G(), map = g.map; const p = UI.selPawn(); if (!p || p.faction !== 'colony') return;
+    const g = G(), map = g.map;
+    const target=pickAt(m.fx,m.fy);
+    if(target?.p && g.trader && target.p.id===g.trader.pawnId) {
+      showCtx(m.x,m.y,[{label:'Торгувати з '+U.shortName(target.p),fn:()=>A.tradeOpen()}]); return;
+    }
+    const p = UI.selPawn(); if (!p || p.faction !== 'colony') return;
     const tx = Math.floor(m.fx), ty = Math.floor(m.fy); if (!map.inb(tx, ty)) return;
     const o = pickAt(m.fx, m.fy);
     if (o && o.p && o.p.faction === 'enemy' && o.p.downed && !o.p.dead && RW.Prisoners) {

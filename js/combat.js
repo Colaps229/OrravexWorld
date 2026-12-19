@@ -292,8 +292,52 @@
   };
 
   // Відвідувачі (торговці)
+  function caravanThink(p,g,map) {
+    const ai=RW.AI, now=g.tick;
+    if (now >= p.leaveAt || !g.trader) {
+      if (!p.caravanExit) { p.caravanExit=nearestEdge(p); ai.resetMove(p); }
+      const r=ai.moveTo(p,p.caravanExit[0],p.caravanExit[1]);
+      if (r==='arrived'||r==='fail') C.removePawn(p);
+      return;
+    }
+    const spot=g.tradeSpot || g.home;
+    if (p.caravanMealUntil && now < p.caravanMealUntil) {
+      p.moving=false; return;
+    }
+    if (p.caravanMealUntil) { p.caravanMealUntil=0; p.caravanNextMeal=now+RW.D.DAY*.45; }
+    if (now >= (p.caravanNextMeal || p.caravanBorn || 0) && (p.rations == null || p.rations>0)) {
+      let seat=null,dist=Infinity;
+      for (const b of map.buildings) if (b.def.table && !b.dead) for (const t of map.adjTiles(b.x,b.y,b.w,b.h)) {
+        const d=Math.hypot(t[0]-p.tx,t[1]-p.ty);
+        if(d<dist && d<24 && map.reachable(p.tx,p.ty,t[0],t[1],false) && !g.pawns.some(o=>o!==p && o.caravanSeat===t[1]*map.w+t[0])) { seat=t; dist=d; }
+      }
+      if (seat) {
+        p.caravanSeat=seat[1]*map.w+seat[0];
+        const r=ai.moveTo(p,seat[0],seat[1]);
+        if(r==='arrived') { p.rations=(p.rations==null?4:p.rations)-1; p.caravanMealUntil=now+120; p.moving=false; ai.resetMove(p); }
+        else if(r==='fail') { p.caravanSeat=null; p.caravanNextMeal=now+300; }
+        return;
+      }
+      p.rations=(p.rations==null?4:p.rations)-1; p.caravanMealUntil=now+120; p.caravanSeat=null; ai.resetMove(p); return;
+    }
+    p.caravanSeat=null;
+    if (!p.caravanDest || now >= (p.caravanUntil || 0)) {
+      ai.resetMove(p); p.caravanDest=null;
+      const leader=g.pawns.find(o=>o.id===g.trader.pawnId);
+      if (leader && leader!==p && !leader.dead && Math.hypot(leader.x-p.x,leader.y-p.y)>8 && Math.random()<.65) {
+        if(map.reachable(p.tx,p.ty,leader.tx,leader.ty,true)) p.caravanDest=[leader.tx,leader.ty];
+      }
+      for(let n=0;!p.caravanDest && n<12;n++) {
+        const x=Math.round(spot.x+(Math.random()-.5)*28),y=Math.round(spot.y+(Math.random()-.5)*28);
+        if(map.inb(x,y) && map.cost[y*map.w+x]>0 && map.reachable(p.tx,p.ty,x,y,false)) p.caravanDest=[x,y];
+      }
+      p.caravanUntil=now+300+Math.random()*400;
+    }
+    if(p.caravanDest) { const r=ai.moveTo(p,p.caravanDest[0],p.caravanDest[1],{adj:!!(p.id!==g.trader.pawnId)}); if(r==='arrived') p.moving=false; else if(r==='fail') {p.caravanDest=null;ai.resetMove(p);} }
+  }
   C.visitorThink = function (p) {
     const g = G(), map = g.map;
+    if (p.faction==='trader' && g.trader && g.trader.ids.includes(p.id)) return caravanThink(p,g,map);
     if (p.vstate == null) p.vstate = 'arrive';
     if (p.vstate === 'arrive') {
       const spot = g.tradeSpot;

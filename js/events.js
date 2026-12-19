@@ -411,7 +411,8 @@
       for (const it of Array.from(s)) { if (left <= 0) break; if (it.forbid || it.res) continue; const take = Math.min(left, it.n); map.takeItem(it, take); left -= take; }
     };
     for (const k in sell) { if (k === 'silver' || sell[k] <= 0) continue; removeFromMap(k, sell[k]); tr.stock[k] = (tr.stock[k] || 0) + sell[k]; }
-    const spot = g.tradeSpot;
+    const leader=g.pawns.find(p=>p.id===tr.pawnId && !p.dead);
+    const spot = leader ? {x:leader.tx,y:leader.ty} : g.tradeSpot;
     for (const k in buy) { if (buy[k] <= 0) continue; tr.stock[k] -= buy[k]; if (tr.stock[k] <= 0) delete tr.stock[k]; map.addItem(k, buy[k], spot.x, spot.y); }
     if (net > 0) { map.addItem('silver', Math.floor(net), spot.x, spot.y); tr.silver -= Math.floor(net); }
     else if (net < 0) { removeFromMap('silver', Math.ceil(-net)); tr.silver += Math.ceil(-net); }
