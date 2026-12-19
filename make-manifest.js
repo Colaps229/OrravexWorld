@@ -1,7 +1,7 @@
 // Створює files.json (список файлів і версія гри) для лаунчера.
 // Запуск: node make-manifest.js   (з папки гри; перед кожним оновленням на GitHub)
 const fs = require('fs'), path = require('path');
-const root = __dirname, skip = new Set(['.git', '.github', 'node_modules', 'files.json', 'make-manifest.js']);
+const root = __dirname, skip = new Set(['.git', '.github', 'art', 'node_modules', 'files.json', 'make-manifest.js']);
 const out = [];
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {

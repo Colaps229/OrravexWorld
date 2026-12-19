@@ -1,0 +1,67 @@
+'use strict';
+(function () {
+  const D = RW.D, GFX = RW.GFX;
+  const wire = D.bld.conduit;
+  wire.desc = 'Тонкий ізольований кабель. Не заважає ходити. Приєднується до сусіднього обладнання та кабелів.';
+  D.bld.conduit_buried = { ...wire, id: 'conduit_buried', name: 'Підземний кабель', desc: 'Під землею та підлогою, зокрема під меблями. Видимий і доступний для демонтажу в шарі ⚡ Енергомережа.', cost: { steel: 3 }, work: 65, hp: 80, cableLayer: true, buried: true, flam: 0 };
+  D.bld.conduit_wall = { ...wire, id: 'conduit_wall', name: 'Настінний кабель', desc: 'Акуратно кріпиться до готової стіни. Вибір і демонтаж кабелю — у шарі ⚡. Якщо знести стіну, кабель теж буде знято.', cost: { steel: 2 }, work: 35, cableLayer: true, wallCable: true };
+  D.bld.wall_cable = { ...D.bld.wall_stone, id: 'wall_cable', cat: 'power', name: 'Стіна з кабельним вводом', desc: 'Міцна стіна з ізольованим отвором і вбудованим кабелем. Знесіть стару стіну, поставте цю й підведіть дріт з обох боків. Зберігає тепло кімнати.', cost: { stone_block: 5, steel: 3 }, work: 205, conduit: true, research: 'electricity' };
+  const E = RW.Wiring = {};
+  E.visible = b => !b.def.buried || RW.Layers?.mode === 'power' || RW.UI.tool?.type === 'build' && D.bld[RW.UI.tool.def]?.conduit;
+  E.draw = function (c, b, g, overlay) {
+    if (!overlay && !E.visible(b)) return;
+    const map = g.map, px = b.x * 32, py = b.y * 32;
+    const ends = [];
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      if (!map.inb(b.x+dx,b.y+dy)) continue;
+      const i = (b.y+dy)*map.w+b.x+dx;
+      if ([map.bld[i],map.wires[i]].some(o => o && (o.def.conduit || o.def.power || o.def.battery))) ends.push([16+dx*16,16+dy*16]);
+    }
+    if (!ends.length) ends.push([23,16],[9,16]);
+    const powered = !b.net || b.net.sat >= .99 || b.net.prod >= b.net.cons;
+    c.save(); c.translate(px,py); c.lineCap='round'; c.lineJoin='round';
+    if (b.def.buried) c.setLineDash([3,3]);
+    for (const [width,color,offset] of [[3.2,'#18242c',.65],[2.1,overlay?(powered?'#65d9ba':'#eb785c'):b.def.buried?'#75abc5':'#716850',0],[.65,overlay?(powered?'#d4fff0':'#ffd5b5'):'#d3bea0',-.5]]) {
+      c.strokeStyle=color; c.lineWidth=width; c.beginPath();
+      for (const [x,y] of ends) { c.moveTo(16,16+offset); c.lineTo(x,y+offset); } c.stroke();
+    }
+    c.setLineDash([]);
+    if (b.def.wall) {
+      c.fillStyle='#b6bdba'; c.beginPath(); c.roundRect(11,11,10,10,2); c.fill();
+      c.fillStyle='#202b2d'; c.beginPath(); c.arc(16,16,3.4,0,Math.PI*2); c.fill();
+      c.fillStyle='#bd9062'; c.fillRect(14.7,14.7,2.6,2.6);
+      c.fillStyle='#5b6565'; c.fillRect(12,12,1,1); c.fillRect(19,19,1,1);
+    } else if (b.def.wallCable) {
+      c.strokeStyle='#c6c9c1'; c.lineWidth=1.1;
+      for(const [x,y] of ends){ const xx=(x+16)/2, yy=(y+16)/2; c.beginPath(); if(x===16){c.moveTo(xx-2,yy);c.lineTo(xx+2,yy)}else{c.moveTo(xx,yy-2);c.lineTo(xx,yy+2)} c.stroke(); }
+    } else if (ends.length>2) { c.fillStyle='#b6a37c'; c.fillRect(14.5,14.5,3,3); }
+    c.restore();
+  };
+  const wallSprite=GFX.wallSprite, wallCache=new Map();
+  GFX.wallSprite=function(key,mask){
+    if(key!=='wall_cable')return wallSprite.apply(this,arguments);
+    if(!wallCache.has(mask))wallCache.set(mask,GFX.texture(32,32,c=>{
+      c.drawImage(wallSprite.call(this,'wall_stone',mask),0,0,32,32);
+      c.fillStyle='#b6bdba';c.beginPath();c.roundRect(11,11,10,10,2);c.fill();
+      c.fillStyle='#202b2d';c.beginPath();c.arc(16,16,3.4,0,Math.PI*2);c.fill();
+    }));return wallCache.get(mask);
+  };
+  const sprites=new Map(), previous=GFX.bldSprite;
+  const atlas=new Image(); let ready=false;
+  const models=['solar','wood_gen','battery','wind','heater','cooler','lamp','turret','tv','machining','grow_lamp'];
+  atlas.onload=()=>{ready=true;sprites.clear()}; atlas.src='assets/electrical.png';
+  GFX.bldSprite=function(key,w,h){
+    const d=D.bld[key];
+    if (d?.conduit && !d.wall) {
+      if(!sprites.has(key))sprites.set(key,GFX.texture(32,32,c=>{
+        c.strokeStyle=d.buried?'#79b8d2':'#d0b998';c.lineWidth=2;c.setLineDash(d.buried?[4,3]:[]);c.beginPath();c.moveTo(3,16);c.lineTo(29,16);c.stroke();
+        if(d.wallCable){c.fillStyle='#afb5b4';c.fillRect(8,13,2,6);c.fillRect(22,13,2,6)}
+      }));return sprites.get(key);
+    }
+    const index=models.indexOf(key);
+    if(!ready || index<0)return previous.apply(this,arguments);
+    const cache=key+':'+w+':'+h;
+    if(!sprites.has(cache))sprites.set(cache,GFX.texture(w*32,h*32,c=>c.drawImage(atlas,(index%4)*300,Math.floor(index/4)*300,300,300,1,1,w*32-2,h*32-2)));
+    return sprites.get(cache);
+  };
+})();

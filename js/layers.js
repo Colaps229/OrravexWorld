@@ -86,7 +86,7 @@
         const ok = net.sat >= 0.99 || net.prod >= net.cons; const col = ok ? '60,255,150' : '255,90,60';
         for (const b of net.members) {
           const cx = (b.x + b.w / 2) * TS, cy = (b.y + b.h / 2) * TS; if (b.x < x0 - 1 || b.x > x1 + 1 || b.y < y0 - 1 || b.y > y1 + 1) continue;
-          if (b.def.conduit) { c.fillStyle = 'rgba(' + col + ',.55)'; c.fillRect(cx - 4, cy - 4, 8, 8); const ph = (t * 0.06 + b.x * 0.7 + b.y * 0.7) % 1; const gr = c.createRadialGradient(cx, cy, 0, cx, cy, 14); gr.addColorStop(0, 'rgba(' + col + ',' + (0.5 * (0.5 + 0.5 * Math.sin(ph * TAU))).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = gr; c.fillRect(cx - 14, cy - 14, 28, 28); }
+          if (b.def.conduit && RW.Wiring) { RW.Wiring.draw(c, b, g, true); }
           else { const prod = b.def.power > 0; c.strokeStyle = prod ? 'rgba(255,230,90,.95)' : b.def.battery ? 'rgba(120,200,255,.95)' : 'rgba(' + col + ',.9)'; c.lineWidth = 2; c.strokeRect(b.x * TS + 1, b.y * TS + 1, b.w * TS - 2, b.h * TS - 2); c.font = '12px "Segoe UI Emoji",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(prod ? '⚡' : b.def.battery ? '🔋' : (b.on === false ? '⛔' : '🔌'), cx, b.y * TS - 3); }
         }
       }

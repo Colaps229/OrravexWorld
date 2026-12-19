@@ -632,7 +632,7 @@
     for (const p of g.pawns) { const d = Math.hypot(p.x - fx, p.y - fy - 0.1); if (d < bd) { bd = d; best = { p }; } }
     for (const a of g.animals) { const d = Math.hypot(a.x - fx, a.y - fy); if (d < bd) { bd = d; best = { a }; } }
     if (best) return best;
-    const i = ty * map.w + tx; const b = map.bld[i]; if (b) return { b };
+    const i = ty * map.w + tx; if (RW.Layers?.mode === 'power' && map.wires[i]) return { b: map.wires[i] }; const b = map.bld[i]; if (b) return { b };
     const bp = map.bp[i]; if (bp) return { bp };
     const items = map.items.get(i); if (items && items.length) return { item: items[items.length - 1] };
     const pl = map.plant[i]; if (pl) return { pl };
@@ -725,13 +725,13 @@
         else if (k === 'chop') { const pl = map.plant[i]; if (pl && !map.desig.has(i)) { map.desig.set(i, 'chop'); n++; } }
         else if (k === 'harvest') { const pl = map.plant[i]; if (pl && !D.plants[pl.def].tree && (D.plants[pl.def].wild || D.plants[pl.def].crop)) { map.desig.set(i, 'harvest'); n++; } }
         else if (k === 'hunt') { for (const a of g.animals) if (a.faction !== 'colony' && Math.floor(a.x) === x && Math.floor(a.y) === y && !a.hunt) { a.hunt = true; n++; } }
-        else if (k === 'decon') { const b = map.bld[i]; if (b && !b.decon && !b.def.wreck || b && b.def.wreck && !b.decon) { b.decon = true; n++; } }
+        else if (k === 'decon') { const b = RW.Layers?.mode === 'power' && map.wires[i] || map.bld[i]; if (b && !b.decon && !b.def.wreck || b && b.def.wreck && !b.decon) { b.decon = true; n++; } }
         else if (k === 'forbid') { const arr = map.items.get(i); if (arr) for (const it of arr) { it.forbid = !it.forbid; n++; } }
         else if (k === 'allow') { const arr = map.items.get(i); if (arr) for (const it of arr) { if (it.forbid) { it.forbid = false; n++; } } }
         else if (k === 'cancel') {
           if (map.desig.delete(i)) n++;
           const bp = map.bp[i]; if (bp) { for (const kk in bp.have) map.addItem(kk, bp.have[kk], bp.x, bp.y); map.removeBlueprint(bp); n++; }
-          const b = map.bld[i]; if (b && b.decon) { b.decon = false; n++; }
+          const b = RW.Layers?.mode === 'power' && map.wires[i] || map.bld[i]; if (b && b.decon) { b.decon = false; n++; }
           for (const a of g.animals) if (a.hunt && Math.floor(a.x) === x && Math.floor(a.y) === y) { a.hunt = false; n++; }
         }
       }

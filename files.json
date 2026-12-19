@@ -1,9 +1,10 @@
 {
- "version": "0.9.86",
- "build": "mxu6cj33",
- "date": "2026-12-19T08:47:54.783Z",
+ "version": "0.9.87",
+ "build": "mxug7ik8",
+ "date": "2026-12-19T13:23:56.984Z",
  "files": [
   "README.md",
+  "assets/electrical.png",
   "assets/grove.png",
   "assets/interior.png",
   "assets/items-resources.png",
@@ -77,6 +78,7 @@
   "js/uiext.js",
   "js/util.js",
   "js/version.js",
+  "js/wiring.js",
   "js/world.js",
   "js/worldmap.js"
  ]

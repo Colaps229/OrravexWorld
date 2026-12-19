@@ -427,6 +427,7 @@
       }
       const b = map.bld[i];
       if (b && !seen.has(b)) { seen.add(b); if (b.def.wall) drawWall(map, b); else if (b.def.door) drawDoor(map, b); else if (b.def.pass === 0 && b.def.turret || b.def.solar || b.def.wood_gen || b.def.id === 'ship_engine' || b.def.wreck) ents.push({ y: b.y + b.h - 0.2, k: 'b', b }); else drawBuilding(b, g); }
+      if (map.wires[i] && RW.Wiring) RW.Wiring.draw(ctx, map.wires[i], g);
       const bp = map.bp[i];
       if (bp && !seen.has(bp)) { seen.add(bp); drawBlueprint(bp, map); }
     }
@@ -591,6 +592,7 @@
     floorUnderWall(map, b);
     // Стіни не відкидають окремі тіні для кожної клітинки.
     ctx.drawImage(GFX.wallSprite(b.key, m), x * TS, y * TS, TS, TS);
+    if (b.def.conduit && RW.Wiring) RW.Wiring.draw(ctx, b, RW.G);
     if (b.hp < b.maxhp * 0.6) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x * TS + 12, y * TS + 9); ctx.lineTo(x * TS + 16, y * TS + 15); ctx.lineTo(x * TS + 14, y * TS + 22); ctx.stroke(); }
   }
   function drawDoor(map, b) {
@@ -612,6 +614,7 @@
     ctx.fillStyle = 'rgba(255,255,255,0.2)'; if (horiz) { ctx.fillRect(x * TS, y * TS + 7, 3, 1); ctx.fillRect(x * TS + TS - 3, y * TS + 7, 3, 1); } else { ctx.fillRect(x * TS + 7, y * TS, 1, 3); ctx.fillRect(x * TS + 7, y * TS + TS - 3, 1, 3); }
   }
   function drawBuilding(b, g) {
+    if (b.def.conduit && RW.Wiring) { RW.Wiring.draw(ctx, b, g); return; }
     const spr = GFX.bldSprite(b.key, b.w, b.h); const px = b.x * TS, py = b.y * TS; const d = b.def; const t = R.time;
     GFX.drawSprite(ctx, spr, px, py);
     const cx = px + b.w * TS / 2, cy = py + b.h * TS / 2; const active = g.map.isActive(b);
@@ -630,7 +633,6 @@
     else if (d.id === 'grow_stove' && RW.Energy) RW.Energy.drawStove(ctx, b, px, py, t, flame);
     else if (d.id === 'research_bench' && g.research.current && b.res) { ctx.fillStyle = 'rgba(80,255,255,0.3)'; ctx.fillRect(px + 8, py + 8, 26, 14); }
     else if (d.id === 'battery') { const fr = d.battery ? b.charge / d.battery : 0; ctx.fillStyle = '#6f6'; ctx.fillRect(px + 8, py + 24, 16 * fr, 2); }
-    else if (d.id === 'conduit') { const w = g.map.w; const nb = (dx, dy) => { const o = g.map.bld[(b.y + dy) * w + b.x + dx]; return o && (o.def.conduit || o.def.power || o.def.battery); }; ctx.fillStyle = '#9a5a1a'; if (nb(1, 0)) ctx.fillRect(px + 16, py + 13, 16, 6); if (nb(-1, 0)) ctx.fillRect(px, py + 13, 16, 6); if (nb(0, 1)) ctx.fillRect(px + 13, py + 16, 6, 16); if (nb(0, -1)) ctx.fillRect(px + 13, py, 6, 16); }
     if (d.bed && b.owner != null) { /* власник показується в UI */ }
     if (b.decon) { /* намальовано окремо */ }
     if (b.hp < b.maxhp * 0.85 && !d.wall) { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(px + 2, py + b.h * TS - 5, b.w * TS - 4, 3); ctx.fillStyle = '#e44'; ctx.fillRect(px + 2, py + b.h * TS - 5, (b.w * TS - 4) * b.hp / b.maxhp, 3); }

@@ -50,6 +50,7 @@
       this.floor = new Uint8Array(n);
       this.mroof = new Uint8Array(n);
       this.bld = new Array(n).fill(null);
+      this.wires = new Array(n).fill(null);
       this.bp = new Array(n).fill(null);
       this.plant = new Array(n).fill(null);
       this.items = new Map();
@@ -425,7 +426,11 @@
         if (this.bp[i] && !opts.ignoreBp) return 'Вже є креслення';
         if (d.floor) { const b = this.bld[i]; if (b && b.def.floor) return 'Вже підлога'; if (this.floor[i] === FLOORS.indexOf(defKey)) return 'Така підлога вже є'; }
         else {
-          if (this.bld[i]) return 'Зайнято будівлею';
+          if (d.cableLayer) {
+            if (this.wires[i] || this.bld[i]?.def.conduit) return 'Тут уже є кабель';
+            if (d.wallCable && !this.bld[i]?.def.wall) return 'Потрібна готова стіна';
+          } else if (this.bld[i]) return 'Зайнято будівлею';
+          else if (d.conduit && this.wires[i]) return 'Тут уже є кабель';
           if (d.door || d.wall) { /* можна на підлозі */ }
         }
         if (d.door && !d.floor) {
@@ -466,11 +471,21 @@
         for (let dy = 0; dy < f.h; dy++) for (let dx = 0; dx < f.w; dx++) { const i = (y + dy) * this.w + x + dx; this.floor[i] = fi; this.markDirty(i); }
         this.roomsDirty = true; return b;
       }
-      for (let dy = 0; dy < f.h; dy++) for (let dx = 0; dx < f.w; dx++) { const i = (y + dy) * this.w + x + dx; this.bld[i] = b; const pl = this.plant[i]; if (pl && !D.plants[pl.def].tree) this.plant[i] = null; this.touch(i); }
+      for (let dy = 0; dy < f.h; dy++) for (let dx = 0; dx < f.w; dx++) { const i = (y + dy) * this.w + x + dx; (d.cableLayer ? this.wires : this.bld)[i] = b; const pl = this.plant[i]; if (pl && !D.plants[pl.def].tree) this.plant[i] = null; this.touch(i); }
       this.buildings.push(b); this.powerDirty = true; this.lightDirty = true;
       return b;
     }
     removeBuilding(b) {
+      if (b.def.wall) {
+        const wire = this.wires[b.y * this.w + b.x];
+        if (wire?.def.wallCable) { this.removeBuilding(wire); this.addItem('steel', 1, b.x, b.y); }
+        const bp = this.bp[b.y * this.w + b.x];
+        if (bp && D.bld[bp.def]?.wallCable) {
+          for (const [item,n] of Object.entries(bp.have)) if (n > 0) this.addItem(item, n, b.x, b.y);
+          this.removeBlueprint(bp);
+        }
+      }
+      if (b.def.cableLayer && this.wires[b.y * this.w + b.x] === b) this.wires[b.y * this.w + b.x] = null;
       for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) { const i = (b.y + dy) * this.w + b.x + dx; if (this.bld[i] === b) { this.bld[i] = null; this.touch(i); } }
       const k = this.buildings.indexOf(b); if (k >= 0) this.buildings.splice(k, 1);
       b.dead = true; this.powerDirty = true; this.lightDirty = true; this.roomsDirty = true;
@@ -604,15 +619,21 @@
       const parent = nodes.map((_, k) => k);
       const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
       const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[a] = b; };
-      const w = this.w;
+      const w = this.w, cells = new Map();
+      for (const b of nodes) for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+        const i = (b.y + dy) * w + b.x + dx;
+        if (!cells.has(i)) cells.set(i, []);
+        cells.get(i).push(b);
+      }
       for (const b of nodes) {
-        // сусіди по периметру
+        // Same tile connects buried cables to equipment; cardinal neighbours only.
         const nbs = new Set();
-        for (let dx = 0; dx < b.w; dx++) { nbs.add((b.y - 1) * w + b.x + dx); nbs.add((b.y + b.h) * w + b.x + dx); }
-        for (let dy = 0; dy < b.h; dy++) { nbs.add((b.y + dy) * w + b.x - 1); nbs.add((b.y + dy) * w + b.x + b.w); }
-        for (const t of nbs) {
-          if (t < 0 || t >= this.n) continue; const o = this.bld[t]; if (!o || o === b || !id.has(o)) continue;
-          if (b.def.conduit || o.def.conduit) uni(id.get(b), id.get(o));
+        for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) {
+          const x = b.x + dx, y = b.y + dy;
+          for (const [xx, yy] of [[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) if (this.inb(xx,yy)) nbs.add(yy*w+xx);
+        }
+        for (const i of nbs) for (const o of cells.get(i) || []) {
+          if (o !== b && (b.def.conduit || o.def.conduit)) uni(id.get(b), id.get(o));
         }
       }
       const groups = new Map();
