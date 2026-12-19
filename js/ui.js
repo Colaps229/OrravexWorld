@@ -792,7 +792,15 @@
     cv.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', e => { UI.keys[e.code] = false; });
-    window.addEventListener('blur', () => { UI.keys = {}; });
+    const clearCameraInput = () => { UI.keys = {}; UI.mouse.overCanvas = false; UI.mouse.pan = null; };
+    window.addEventListener('blur', clearCameraInput);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearCameraInput(); });
+    document.addEventListener('pointermove', e => {
+      UI.mouse.x=e.clientX; UI.mouse.y=e.clientY;
+      UI.mouse.overCanvas=e.target===cv;
+    }, true);
+    $('ui').addEventListener('pointerdown', clearCameraInput, true);
+    $('ui').addEventListener('pointermove', () => { UI.mouse.overCanvas=false; }, true);
   };
   UI.pickAt = (fx, fy) => pickAt(fx, fy);
   function weaponMenu(p, it, x, y) {
@@ -856,7 +864,7 @@
     const c = R().cam, k = UI.keys, m = UI.mouse; let dx = 0, dy = 0; const sp = 0.28 / c.zoom * (k.ShiftLeft ? 2 : 1);
     if (k.KeyA || k.ArrowLeft) dx -= sp; if (k.KeyD || k.ArrowRight) dx += sp; if ((k.KeyW && false) || k.ArrowUp) dy -= sp; if (k.ArrowDown) dy += sp;
     if (k.KeyS && !k.ControlLeft) dy += sp; if (k.KeyW) dy -= sp;
-    if (RW.S.game.edgeScroll && m.overCanvas && !m.pan && !m.drag) { const mg = 6; if (m.x < mg) dx -= sp; else if (m.x > innerWidth - mg) dx += sp; if (m.y < mg) dy -= sp; else if (m.y > innerHeight - mg) dy += sp; }
+    if (RW.S.game.edgeScroll && m.overCanvas && document.hasFocus() && document.elementFromPoint(m.x, m.y) === $('game') && !m.pan && !m.drag && !Object.values(UI.win).some(Boolean)) { const mg = 6; if (m.x < mg) dx -= sp; else if (m.x > innerWidth - mg) dx += sp; if (m.y < mg) dy -= sp; else if (m.y > innerHeight - mg) dy += sp; }
     if (dx || dy) { c.x += dx; c.y += dy; R().clampCam(); }
   };
 
