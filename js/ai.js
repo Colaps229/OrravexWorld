@@ -348,10 +348,11 @@
     if (bill.mode === 'until') return g.map.count(r.out) < bill.n;
     return true;
   }
-  function billJob(p, skill) {
+  function billJob(p, skill, benchKey) {
     const g = G(), map = g.map;
     let best = null, bd = 1e9;
     for (const b of map.buildings) {
+      if (benchKey && b.key !== benchKey) continue;
       if (!b.def.bench || !b.bills.length || (b.res && b.res !== p.id)) continue;
       if (b.def.salt_site && !map.nearRock(b.x, b.y)) continue;
       if (b.def.power < 0 && !b.on) continue;
@@ -540,6 +541,12 @@
     const order = D.workTypes.map((w, idx) => ({ w, idx, pr: p.work[w.id] || 0 })).filter(o => o.pr > 0 && p.canDo(o.w.id));
     order.sort((a, b) => a.pr - b.pr || ((a.w.id === 'haul' ? 1 : a.w.id === 'firefight' || a.w.id === 'doctor' ? 0 : 2) - (b.w.id === 'haul' ? 1 : b.w.id === 'firefight' || b.w.id === 'doctor' ? 0 : 2)) || a.idx - b.idx);
     const tk = G().tick;
+    // Невідкладна допомога, потім їжа й переробка предметів.
+    for (const wt of ['firefight', 'doctor', 'cook', 'craft']) {
+      if (!(p.work[wt] > 0) || !p.canDo(wt) || (p.wcool && p.wcool[wt] > tk)) continue;
+      const j = wt === 'cook' ? billJob(p, 'cooking') : wt === 'craft' ? billJob(p, 'crafting', 'salvage_bench') : GIVERS[wt](p);
+      if (j) { j.wt = wt; return j; }
+    }
     const tree = p.work.haul > 0 ? pendingExtraction(p) : null;
     // захист від «голодування» перенесення: якщо давно не носили, а є що — носимо навіть при низькому пріоритеті
     if (tree == null && p.work.haul > 0 && p.canDo('haul') && tk - (p.lastHaul || 0) > 450 && !(p.wcool && p.wcool.haul > tk)) {

@@ -9,3 +9,19 @@ for(const left of [1,3,10,12]){
 }
 console.log('PASS: 1, 3, 10, 12 cycles, exact output and ingredient consumption, completed orders removed');
 
+// Exercise the actual scheduler with available bench orders and competing hauling.
+vm.runInContext(fs.readFileSync('js/ai.js','utf8').replace('AI.GIVERS = GIVERS;', 'AI.GIVERS = GIVERS; AI.testFindWork = findWork;'),c);
+c.RW.D.workTypes=['firefight','doctor','cook','craft','haul'].map(id=>({id}));
+c.RW.D.recipes.cook={ing:[{item:'meat',n:2}],out:'food',n:1,skill:'cooking'};
+c.RW.D.recipes.salvage={ing:[{item:'cloth',n:1}],out:'cloth',n:1,skill:'crafting'};
+const cook={key:'salting_table',def:{bench:true},bills:[{recipe:'cook',mode:'count',left:3}],buf:{meat:6},x:1,y:0,w:1,h:1};
+const salvage={key:'salvage_bench',def:{bench:true},bills:[{recipe:'salvage',mode:'count',left:3}],buf:{cloth:3},x:2,y:0,w:1,h:1};
+const map={w:10,buildings:[cook,salvage],byDef:new Map(),adjTiles:()=>[[0,0]],regionOf:()=>1,desig:new Map()};
+c.RW.G={map,tick:1000};const p={id:1,tx:0,ty:0,x:.5,y:.5,work:{cook:3,craft:3,haul:1,doctor:1,firefight:1},canDo:()=>true};
+c.RW.AI.GIVERS.firefight=()=>null;c.RW.AI.GIVERS.doctor=()=>null;c.RW.AI.GIVERS.haul=()=>({type:'haul'});
+assert.equal(c.RW.AI.testFindWork(p).b,cook);
+cook.bills[0].paused=true;assert.equal(c.RW.AI.testFindWork(p).b,salvage);
+p.work.craft=0;assert.equal(c.RW.AI.testFindWork(p).type,'haul');
+p.work.craft=3;c.RW.AI.GIVERS.doctor=()=>({type:'tend'});assert.equal(c.RW.AI.testFindWork(p).type,'tend');
+c.RW.AI.GIVERS.firefight=()=>({type:'firefight'});assert.equal(c.RW.AI.testFindWork(p).type,'firefight');
+console.log('PASS: food and salvage precede hauling, paused/disabled work skipped, medical/fire emergencies first');
