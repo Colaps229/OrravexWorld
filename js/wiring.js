@@ -72,6 +72,25 @@
         c.restore();
       }));return sprites.get(key);
     }
+    const detailKeys=new Set(['bed','double_bed','hospital_bed','sleeping_spot','table','chair','room_planter','sandbag','horseshoes','chess','tv','campfire','torch','lamp','heater','cooler']);
+    if (detailKeys.has(key)) {
+      const cache='detail:'+key+':'+w+':'+h;
+      if(!sprites.has(cache)) {
+        const index=models.indexOf(key), source=index>=0 && ready ? null : previous.apply(this,arguments);
+        sprites.set(cache,GFX.texture(w*32,h*32,c=>{
+          const W=w*32,H=h*32,pad=2;
+          c.save();c.translate(pad,pad);c.scale((W-2*pad)/W,(H-2*pad)/H);
+          if(source)c.drawImage(source,0,0,W,H);
+          else c.drawImage(atlas,(index%4)*300,Math.floor(index/4)*300,300,300,0,0,W,H);
+          c.globalCompositeOperation='source-atop';
+          const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'rgba(255,235,190,.24)');g.addColorStop(.48,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,27,33,.25)');c.fillStyle=g;c.fillRect(0,0,W,H);
+          let seed=0;for(const ch of key)seed=(seed*31+ch.charCodeAt(0))>>>0;
+          for(let i=0;i<W*H/13;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%W;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const y=seed%H;c.fillStyle=i%2?'rgba(255,231,192,.15)':'rgba(27,25,25,.16)';c.fillRect(x,y,1,.6);}
+          c.restore();
+        }));
+      }
+      return sprites.get(cache);
+    }
     const index=models.indexOf(key);
     if(!ready || index<0)return previous.apply(this,arguments);
     const cache=key+':'+w+':'+h;

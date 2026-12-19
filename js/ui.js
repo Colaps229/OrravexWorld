@@ -79,7 +79,7 @@
   const A = UI.actions = {};
   function onClick(e) {
     const t = e.target.closest('[data-act]'); if (!t) { const dc = e.target.closest('#ctxmenu'); if (!dc) hideCtx(); return; }
-    const act = t.dataset.act; if (A[act]) { RW.A && RW.A.init(); RW.A.sfx('click'); A[act](t, e); UI.dirty = true; }
+    const act = t.dataset.act; if (A[act]) { RW.A && RW.A.init(); RW.A.sfx('click'); A[act](t, e); if (t.closest('#win-world') && UI.win.world) UI.renderWin('world', true); UI.dirty = true; }
   }
   function onCtx(e) { const t = e.target.closest('[data-ctx]'); if (t && A[t.dataset.ctx]) { e.preventDefault(); A[t.dataset.ctx](t, e); UI.dirty = true; } }
   function onChange(e) { const t = e.target.closest('[data-chg]'); if (t && A[t.dataset.chg]) { A[t.dataset.chg](t, e); UI.dirty = true; } }
@@ -222,6 +222,21 @@
     let html; try { html = w.fn(); } catch (err) { html = '<p>Помилка: ' + esc(err.message) + '</p>'; console.error(err); }
     if (!e) { e = document.createElement('div'); e.id = 'win-' + id; e.className = 'win panel ' + w.cls; e.innerHTML = `<div class="wintitle">${(RW.ICO.win[id] || '') + ' '}${esc(w.title)}<button class="x" data-act="closeWin" data-id="${id}">✕</button></div><div class="winbody" id="wb-${id}"></div>`; $('windows').appendChild(e); }
     const body = $('wb-' + id); if (!body) return;
+    if (id === 'world' && body.querySelector('.wmap')) {
+      const tmp=document.createElement('div'); tmp.innerHTML=html;
+      const oldMap=body.querySelector('.wmap'), newMap=tmp.querySelector('.wmap');
+      const side=body.querySelector('.wside'), nextSide=tmp.querySelector('.wside');
+      if (newMap && side && nextSide) {
+        for (const b of oldMap.querySelectorAll('.wm-s')) {
+          const next=Array.from(newMap.querySelectorAll('.wm-s')).find(n=>n.dataset.id===b.dataset.id);
+          if(next) b.className=next.className;
+        }
+        for (const el of oldMap.querySelectorAll('.wm-line,.wm-c')) el.remove();
+        for (const el of newMap.querySelectorAll('.wm-line,.wm-c')) oldMap.insertBefore(el,oldMap.querySelector('.wm-s'));
+        if ((force || !side.matches(':hover')) && side.innerHTML!==nextSide.innerHTML) side.innerHTML=nextSide.innerHTML;
+        cache['win-'+id]=html; return;
+      }
+    }
     if (cache['win-' + id] !== html) { const sc = body.scrollTop; const tree = body.querySelector('.research-scroll'); const tx = tree ? tree.scrollLeft : 0, ty = tree ? tree.scrollTop : 0; body.innerHTML = html; body.scrollTop = sc; const nextTree = body.querySelector('.research-scroll'); if (nextTree) { nextTree.scrollLeft = tx; nextTree.scrollTop = ty; } cache['win-' + id] = html; }
   };
 
