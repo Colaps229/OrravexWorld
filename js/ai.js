@@ -537,12 +537,23 @@
     }
     return best == null ? null : { type: 'chop', i: best, wt: 'grow' };
   }
+  function emptyGeneratorJob(p) {
+    const g=G(),map=g.map;
+    if (!(p.work.haul>0) || !p.canDo('haul') || (p.wcool && p.wcool.haul>g.tick)) return null;
+    for (const b of map.buildings) {
+      if (b.key!=='wood_gen' || b.dead || b.decon || b.fuel>0 || (b.res && b.res!==p.id) || !canReachRect(p,b.x,b.y,b.w,b.h)) continue;
+      const item=pickItem(p,['wood'],it=>(it.bad||0)<=g.tick && itemReachable(p,it.i));
+      if (item) return {type:'refuel',b,item,wt:'haul'};
+    }
+    return null;
+  }
   function findWork(p) {
     const order = D.workTypes.map((w, idx) => ({ w, idx, pr: p.work[w.id] || 0 })).filter(o => o.pr > 0 && p.canDo(o.w.id));
     order.sort((a, b) => a.pr - b.pr || ((a.w.id === 'haul' ? 1 : a.w.id === 'firefight' || a.w.id === 'doctor' ? 0 : 2) - (b.w.id === 'haul' ? 1 : b.w.id === 'firefight' || b.w.id === 'doctor' ? 0 : 2)) || a.idx - b.idx);
     const tk = G().tick;
     // Невідкладна допомога, потім їжа й переробка предметів.
-    for (const wt of ['firefight', 'doctor', 'cook', 'craft']) {
+    for (const wt of ['firefight', 'doctor', 'fuel', 'cook', 'craft']) {
+      if (wt === 'fuel') { const j=emptyGeneratorJob(p); if(j) { reserve(p,j.b); reserve(p,j.item); return j; } continue; }
       if (!(p.work[wt] > 0) || !p.canDo(wt) || (p.wcool && p.wcool[wt] > tk)) continue;
       const j = wt === 'cook' ? billJob(p, 'cooking') : wt === 'craft' ? billJob(p, 'crafting', 'salvage_bench') : GIVERS[wt](p);
       if (j) { j.wt = wt; return j; }
@@ -1339,6 +1350,11 @@
       if (p.noViolence) { if (!p.job || p.job.type !== 'flee') { setJob(p, { type: 'flee' }); } }
       else return RW.Combat.autoFight(p);
     } else p.combatTarget = null;
+    // Порожній генератор терміново поповнюємо, не перериваючи допомогу та основні потреби.
+    if (!g.threat && !p.combatTarget && !p.dead && !p.carry && !p.carrying && !p.sleeping && !p.inBed && p.needs.food>0.3 && p.needs.rest>0.2 && (g.tick+p.id)%30===0 && p.job && !['eat','feed','feedp','capture','tend','rescue','sleep','rest','dump','refuel','veterinary'].includes(p.job.type) && !['doctor','firefight','warden'].includes(p.job.wt)) {
+      const urgent=emptyGeneratorJob(p);
+      if(urgent) { endJob(p); reserve(p,urgent.b); reserve(p,urgent.item); setJob(p,urgent); }
+    }
     // Перенесення з пріоритетом 1 перериває дозвілля або менш пріоритетну роботу.
     if (p.job && p.work.haul === 1 && p.canDo('haul') && !p.carry && !p.carrying && !p.sleeping && !p.inBed && (g.tick + p.id) % 90 === 0 && !(p.wcool && p.wcool.haul > g.tick)) {
       const j = p.job, leisure = ['wander', 'stargaze', 'chat', 'pet', 'joy'].includes(j.type);

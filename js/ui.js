@@ -500,7 +500,7 @@
     const extra = [];
     if (d.fuel) extra.push(bar('⛽ Паливо (' + D.items[d.fuel.item].name + ')', b.fuel / d.fuel.cap, '#e08a2a') + `<p class="sub">Колоністи дозаправляють автоматично (робота «Перенесення»).</p>`);
     if (d.climate && RW.Climate) extra.push(RW.Climate.panel(g.map, b));
-    if (d.power && !d.climate) extra.push(`<p class="sub">Енергія: ${d.power > 0 ? '+' : ''}${d.power} Вт · ${b.net ? 'підключено' : '<b class="neg">не підключено до мережі</b>'} · ${b.on ? 'працює' : '<b class="neg">вимкнено</b>'}</p>`);
+    if (d.power && !d.climate) extra.push(`<p class="sub">Енергія: ${d.power > 0 ? '+' : ''}${d.solar ? (D.seasonOf(g.tick) === 3 ? 80 : g.daylight > 0 ? 200 : 100) : d.power} Вт · ${b.net ? 'підключено' : '<b class="neg">не підключено до мережі</b>'} · ${b.on ? 'працює' : '<b class="neg">вимкнено</b>'}</p>`);
     if (d.battery) extra.push(bar('🔋 Заряд', b.charge / d.battery, '#6fd46f'));
     if (d.bed) {
       const owner = b.owner != null ? g.pawns.find(p => p.id === b.owner) : null;

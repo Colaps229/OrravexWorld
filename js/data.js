@@ -308,7 +308,7 @@
   bld('research_bench', { cat: 'production', name: 'Дослідницький стіл', desc: 'Тут дослідники вивчають технології.', w: 2, h: 1, cost: { wood: 40, steel: 30 }, work: 320, hp: 90, pass: 2, research_bench: true, color: '#5a7a9a' });
   // енергія
   bld('conduit', { cat: 'power', name: 'Провід', desc: 'З\'єднує енергомережу.', cost: { steel: 1 }, work: 20, hp: 30, pass: 1, conduit: true, research: 'electricity', color: '#a06a30' });
-  bld('solar', { cat: 'power', name: 'Сонячна панель', desc: '+170 Вт вдень.', w: 2, h: 2, cost: { steel: 30, components: 3 }, work: 400, hp: 80, pass: 0, power: 170, solar: true, research: 'solar', color: '#2a4a8a' });
+  bld('solar', { cat: 'power', name: 'Сонячна панель', desc: '200 Вт удень, 100 Вт уночі. Узимку — 80 Вт цілодобово.', w: 2, h: 2, cost: { steel: 30, components: 3 }, work: 400, hp: 80, pass: 0, power: 200, solar: true, research: 'solar', color: '#2a4a8a' });
   bld('wood_gen', { cat: 'power', name: 'Дров\'яний генератор', desc: '+420 Вт, спалює деревину.', w: 1, h: 2, cost: { steel: 40, components: 1 }, work: 350, hp: 90, pass: 0, power: 420, fuel: { item: 'wood', cap: 12, burn: 1 / 700 }, research: 'electricity', heat: 0.5, light: { r: 3, c: '#ff9a40', a: 0.5 }, color: '#7a5a3a' });
   bld('battery', { cat: 'power', name: 'Акумулятор', desc: 'Накопичує енергію.', cost: { steel: 20, components: 1 }, work: 200, hp: 60, pass: 0, battery: 800, research: 'electricity', color: '#4a6a4a' });
   // світло/тепло

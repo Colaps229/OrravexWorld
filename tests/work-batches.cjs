@@ -25,3 +25,12 @@ p.work.craft=0;assert.equal(c.RW.AI.testFindWork(p).type,'haul');
 p.work.craft=3;c.RW.AI.GIVERS.doctor=()=>({type:'tend'});assert.equal(c.RW.AI.testFindWork(p).type,'tend');
 c.RW.AI.GIVERS.firefight=()=>({type:'firefight'});assert.equal(c.RW.AI.testFindWork(p).type,'firefight');
 console.log('PASS: food and salvage precede hauling, paused/disabled work skipped, medical/fire emergencies first');
+// Empty generators must take priority over ordinary production, with exclusive reservations.
+c.RW.AI.GIVERS.firefight=()=>null;c.RW.AI.GIVERS.doctor=()=>null;
+const generator={key:'wood_gen',def:{fuel:{item:'wood',cap:12}},fuel:0,x:1,y:1,w:1,h:2};
+const wood={def:'wood',i:0,n:12};map.buildings.push(generator);map.cost=[1];map.findItem=(defs,x,y,pred)=>!wood.res&&pred(wood)?wood:null;
+const fuelJob=c.RW.AI.testFindWork(p);assert.equal(fuelJob.type,'refuel');assert.equal(fuelJob.b,generator);assert.equal(wood.res,p.id);assert.equal(generator.res,p.id);
+const other={...p,id:2,resList:[]};assert.notEqual(c.RW.AI.testFindWork(other).type,'refuel');
+generator.res=null;wood.res=null;generator.fuel=1;assert.notEqual(c.RW.AI.testFindWork(p).type,'refuel');
+generator.fuel=0;p.work.haul=0;assert.notEqual(c.RW.AI.testFindWork(p).type,'refuel');
+console.log('PASS: empty generator priority, fuel and generator reservations, nonempty generator and disabled hauling skipped');
