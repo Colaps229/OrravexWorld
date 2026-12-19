@@ -185,14 +185,7 @@
         RW.UI.letter('Народження дитини', U.fullName(mother) + ' народила дитину — ' + U.fullName(child) + '.', 'good', mother);
       }
     }
-    for (const mother of cs) {
-      if (mother.gender !== 'f' || mother.age < 18 || mother.age > 45 || mother.pregnancy || mother.downed || !mother.sleeping || !mother.bed?.def.bed?.double) continue;
-      const partner = cs.find(p => p.gender === 'm' && p.age >= 18 && !p.downed && p.sleeping && p.bed === mother.bed && ['lover','spouse','fiance'].includes(mother.rel[p.id]));
-      if (partner && Math.random() < .12) {
-        mother.pregnancy = { due: g.tick + 270 * DY, father: partner.id };
-        RW.UI.letter('Вагітність', U.fullName(mother) + ' очікує дитину. Термін — 270 діб.', 'good', mother);
-      }
-    }
+
     for (const a of cs) {
       if ((a.proposeCool || 0) > g.tick) continue;
       const pid = null; for (const k in a.rel) {
@@ -203,7 +196,20 @@
       for (const k in a.rel) if (a.rel[k] === 'spouse') { const b = byId(g, +k); if (b && RW.Social.op(a, b) < -20 && RW.Social.op(b, a) < -10 && Math.random() < 0.3) Rel.divorce(a, b); }
     }
   };
-  Rel.tick = function (g) { if (g.tick % 30 === 0) Rel.tickParty(g); if (g.tick % DY === 600) Rel.daily(g); };
+  Rel.checkConception = function (g) {
+    const cs=cols(g), night=Math.floor((g.tick+DY/2)/DY);
+    for (const mother of cs) {
+      if (mother.gender !== 'f' || mother.age < 18 || mother.age > 45 || mother.pregnancy || mother.downed || !mother.sleeping || !mother.bed?.def.bed?.double || mother.conceptionNight === night) continue;
+      const partner=cs.find(p=>p.gender==='m' && p.age>=18 && !p.downed && p.sleeping && p.bed===mother.bed && ['lover','spouse','fiance'].includes(mother.rel[p.id]));
+      if (!partner) continue;
+      mother.conceptionNight=night;
+      if (Math.random()<.08) {
+        mother.pregnancy={due:g.tick+270*DY,father:partner.id};
+        RW.UI.letter('Вагітність',U.fullName(mother)+' очікує дитину. Термін — 270 діб.','good',mother);
+      }
+    }
+  };
+  Rel.tick = function (g) { if (g.tick % 30 === 0) Rel.checkConception(g); if (g.tick % 30 === 0) Rel.tickParty(g); if (g.tick % DY === 600) Rel.daily(g); };
   const lt = L.tick; L.tick = function (g) { lt(g); Rel.tick(g); };
   // смерть чоловіка/дружини
   Rel.onDeath = function (dead, o) { const t = dead.rel[o.id] || o.rel[dead.id]; if (t === 'spouse' || t === 'fiance') o.addThought('spouse_died'); else if (t === 'kin') o.addThought('kin_died'); };
