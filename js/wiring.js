@@ -35,6 +35,11 @@
       c.strokeStyle='#c6c9c1'; c.lineWidth=1.1;
       for(const [x,y] of ends){ const xx=(x+16)/2, yy=(y+16)/2; c.beginPath(); if(x===16){c.moveTo(xx-2,yy);c.lineTo(xx+2,yy)}else{c.moveTo(xx,yy-2);c.lineTo(xx,yy+2)} c.stroke(); }
     } else if (ends.length>2) { c.fillStyle='#b6a37c'; c.fillRect(14.5,14.5,3,3); }
+    if(customReady){
+      const ci=b.def.buried?6:b.def.wallCable?7:0;
+      const size=b.def.buried?26:12;
+      c.drawImage(custom,(ci%3)*256,Math.floor(ci/3)*256,256,256,16-size/2,16-size/2,size,size);
+    }
     c.restore();
   };
   const wallSprite=GFX.wallSprite, wallCache=new Map();
@@ -42,6 +47,7 @@
     if(key!=='wall_cable')return wallSprite.apply(this,arguments);
     if(!wallCache.has(mask))wallCache.set(mask,GFX.texture(32,32,c=>{
       c.drawImage(wallSprite.call(this,'wall_stone',mask),0,0,32,32);
+      if(customReady){c.drawImage(custom,512,512,256,256,3,2,26,28);return;}
       c.fillStyle='#b6bdba';c.beginPath();c.roundRect(11,11,10,10,2);c.fill();
       c.fillStyle='#202b2d';c.beginPath();c.arc(16,16,3.4,0,Math.PI*2);c.fill();
     }));return wallCache.get(mask);
@@ -51,6 +57,7 @@
   const amenityKeys=['sandbag','horseshoes','chess','tv','campfire','torch','lamp','heater','cooler'];
   amenities.onload=()=>{amenitiesReady=true;sprites.clear()}; amenities.src='assets/amenities.png';
   const civic=new Image(); let civicReady=false; const civicKeys=['moat','drawbridge','alarm_bell','alarm_lantern']; civic.onload=()=>{civicReady=true;sprites.clear()}; civic.src='assets/civic.png';
+  const custom=new Image(); let customReady=false; const customKeys=['conduit','solar','wood_gen','battery','large_battery','wind','conduit_buried','conduit_wall','wall_cable']; custom.onload=()=>{customReady=true;sprites.clear();wallCache.clear()}; custom.src='assets/energy-custom.png';
   const atlas=new Image(); let ready=false;
   const models=['solar','wood_gen','battery','wind','heater','cooler','lamp','turret','tv','machining','grow_lamp'];
   atlas.onload=()=>{ready=true;sprites.clear()}; atlas.src='assets/electrical.png';
@@ -61,6 +68,14 @@
         c.strokeStyle=d.buried?'#79b8d2':'#d0b998';c.lineWidth=2;c.setLineDash(d.buried?[4,3]:[]);c.beginPath();c.moveTo(3,16);c.lineTo(29,16);c.stroke();
         if(d.wallCable){c.fillStyle='#afb5b4';c.fillRect(8,13,2,6);c.fillRect(22,13,2,6)}
       }));return sprites.get(key);
+    }
+    const customIndex=customKeys.indexOf(key);
+    if(customReady && customIndex>=0 && !d?.conduit){
+      const ck='custom:'+key+':'+w+':'+h;
+      if(!sprites.has(ck)) sprites.set(ck,GFX.texture(w*32,h*32,c=>{
+        const W=w*32,H=h*32, side=Math.min(W,H); const size=key==='solar'?side*.88:side;
+        c.drawImage(custom,(customIndex%3)*256,Math.floor(customIndex/3)*256,256,256,(W-size)/2,(H-size)/2,size,size);
+      }));return sprites.get(ck);
     }
     if(key==='large_battery') {
       if(!sprites.has(key)) sprites.set(key,GFX.texture(64,64,c=>{

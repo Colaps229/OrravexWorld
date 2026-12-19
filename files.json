@@ -1,12 +1,13 @@
 {
- "version": "0.9.107",
- "build": "mxv032it",
- "date": "2026-12-19T22:40:21.893Z",
+ "version": "0.9.108",
+ "build": "mxv0c0iv",
+ "date": "2026-12-19T22:47:19.207Z",
  "files": [
   "README.md",
   "assets/amenities.png",
   "assets/civic.png",
   "assets/electrical.png",
+  "assets/energy-custom.png",
   "assets/grove.png",
   "assets/interior.png",
   "assets/items-resources.png",

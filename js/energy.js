@@ -82,7 +82,7 @@
 
   // ---------- анімації ----------
   EN.drawWind = function (c, b, px, py, t, g) {
-    const cx = px + 32, cy = py + 32; const w = EN.wind; const on = g.map.isActive(b) !== false;
+    const cx = px + 29, cy = py + 28; const w = EN.wind; const on = g.map.isActive(b) !== false;
     const base = w < EN.CUT_IN ? 0.01 : 0.02 + (Math.min(w, 14) - EN.CUT_IN) * 0.0145; const brake = w > EN.BRAKE ? 0.55 : 1;
     const dt = Math.min(4, t - (b._lt == null ? t : b._lt)); b._lt = t; b._tw = (b._tw == null ? base : b._tw + (base * brake - b._tw) * 0.03); b._a = (b._a || (b.x * 1.3)) + b._tw * dt;
     const spd = b._tw;
