@@ -121,18 +121,10 @@
   // ---------- Малювання протезів, бинтів ----------
   H.bodyOverlay = function (c, p, px, py) {
     if (p.downed || p.sleeping || p.dead) return;
-    const pr = p.prost; const front = true;
     c.save(); c.translate(px, py);
-    if (pr) {
-      const leg = (x, id) => { const bi = D.items[id].prost.bionic; if (bi) { c.fillStyle = '#9fb4c0'; c.fillRect(x, 1.6, 2.8, 5.2); c.fillStyle = '#6ad0e8'; c.fillRect(x + 1.2, 2, 0.5, 4.4); c.fillStyle = '#4a5a64'; c.fillRect(x - 0.2, 6.4, 3.2, 1.4); c.strokeStyle = 'rgba(10,20,30,.8)'; c.lineWidth = 0.6; c.strokeRect(x, 1.6, 2.8, 5.2); } else { c.fillStyle = '#9a6a38'; c.fillRect(x + 0.7, 1.6, 1.5, 5.4); c.fillStyle = '#5a3a1a'; c.fillRect(x + 0.4, 7, 2.1, 0.9); c.fillStyle = '#6a4220'; c.fillRect(x, 1.4, 2.8, 1.2); } };
-      if (p.part('lleg').missing) { c.fillStyle = 'rgba(0,0,0,0.0)'; leg(-3.4, pr.lleg || 'prost_leg'); if (!pr.lleg) { c.fillStyle = p.look.pants; c.fillRect(-3.8, 1, 3.4, 2); } }
-      if (p.part('rleg').missing) { leg(0.6, pr.rleg || 'prost_leg'); }
-      const arm = (x, id) => { const bi = D.items[id].prost.bionic; c.fillStyle = bi ? '#9fb4c0' : '#8a5a2a'; c.fillRect(x, -4.5, 2.2, 5.5); if (bi) { c.fillStyle = '#6ad0e8'; c.fillRect(x + 0.8, -4, 0.5, 4.5); c.fillStyle = '#4a5a64'; c.fillRect(x - 0.2, 0.6, 2.6, 1.3); } else { c.fillStyle = '#5a3a1a'; c.beginPath(); c.arc(x + 1.1, 1.8, 1.2, 0.2, 3); c.stroke(); } };
-      if (pr.larm && p.part('larm').missing) arm(-7, pr.larm); if (pr.rarm && p.part('rarm').missing) arm(4.8, pr.rarm);
-    }
     // бинти на лікованих ранах
     let k = 0; for (const i of p.injuries) { if (i.type === 'missing' || i.perm) continue; const tended = i.tended > 0;
-      const pos = { head: [0, -9, 4, 2], torso: [-3, -3, 6, 2], larm: [-7, -3, 2.4, 2], rarm: [4.6, -3, 2.4, 2], lleg: [-3.6, 2, 3, 2], rleg: [0.6, 2, 3, 2] }[i.part]; if (!pos) continue;
+      const pos = { head: [0, -9, 4, 2], torso: [-3, -3, 6, 2], larm: [-5.1, -3, 2.1, 2], rarm: [3, -3, 2.1, 2], lleg: [-3.6, 2, 3, 2], rleg: [0.6, 2, 3, 2] }[i.part]; if (!pos) continue;
       if (tended) { c.fillStyle = 'rgba(240,240,235,0.95)'; c.fillRect(pos[0], pos[1], pos[2], pos[3]); c.fillStyle = 'rgba(190,40,40,0.8)'; c.fillRect(pos[0] + pos[2] / 2 - 0.5, pos[1] + 0.4, 1, pos[3] - 0.8); }
       else if (i.bleed > 0.00003 || i.amt > 2) { c.fillStyle = 'rgba(170,20,20,0.85)'; c.beginPath(); c.arc(pos[0] + pos[2] / 2, pos[1] + pos[3] / 2, 1.3 + Math.min(1.2, i.amt / 12), 0, TAU); c.fill(); }
     }

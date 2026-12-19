@@ -1,7 +1,7 @@
 {
- "version": "0.9.85",
- "build": "mxu5bjks",
- "date": "2026-12-19T08:19:09.148Z",
+ "version": "0.9.86",
+ "build": "mxu6cj33",
+ "date": "2026-12-19T08:47:54.783Z",
  "files": [
   "README.md",
   "assets/grove.png",
@@ -20,6 +20,7 @@
   "js/build2.js",
   "js/care.js",
   "js/chat.js",
+  "js/colonists.js",
   "js/combat.js",
   "js/combat2.js",
   "js/cooking.js",

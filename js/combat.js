@@ -36,6 +36,7 @@
   const PROJ = { bullet: 0.95, arrow: 0.6, turret: 1.0 };
   function spawnProjectile(src, t, w, extra) {
     const g = G(); const d = dist(src, t);
+    if (src.kind === 'pawn') { src.attackTick = g.tick; src.attackAngle = Math.atan2(t.y-src.y, t.x-src.x); }
     let acc = w.acc;
     if (src.kind === 'pawn') acc = acc * (0.55 + 0.045 * src.skillLvl('shooting')) * src.tmul('shoot') + src.tadd('acc');
     acc = U.clamp(acc - d * 0.011 - (src.cap ? (1 - src.cap.manip) * 0.2 : 0), 0.1, 0.96);
@@ -158,6 +159,7 @@
     const dodge = t.kind === 'pawn' ? t.tadd('dodge') : 0.08;
     const hit = U.clamp(0.64 + 0.03 * (skill - tskill) + (w.acc - 0.75) - dodge, 0.2, 0.95);
     p.cool = w.cd * (p.kind === 'pawn' ? 1 / U.clamp(p.cap.manip, 0.3, 1.2) : 1);
+    p.attackTick = G().tick; p.attackAngle = Math.atan2(t.y-p.y, t.x-p.x);
     if (RW.R) RW.R.fx.swing(p.x, p.y, t.x, t.y);
     if (Math.random() < hit) {
       let dm = w.dmg * (0.75 + 0.035 * skill) * (p.kind === 'pawn' ? p.tmul('melee') : 1) * (0.85 + Math.random() * 0.3);

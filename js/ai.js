@@ -43,7 +43,7 @@
     const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
     let sp = p.moveSpeed();
     const c = map.cost[ni] || 1; if (c > 1.3) sp /= Math.max(1, c * 0.62);
-    if (d <= sp) { p.x = tx; p.y = ty; p.pi++; p.phase += sp * 3.2; p.moving = true; if (p.pi >= p.path.length) return true; return false; }
+    if (d <= sp) { p.x = tx; p.y = ty; p.pi++; p.phase += d * 3.2; p.moving = true; if (p.pi >= p.path.length) return true; return false; }
     p.x += dx / d * sp; p.y += dy / d * sp;
     if (Math.abs(dx) > Math.abs(dy)) p.face = dx > 0 ? 1 : 3; else p.face = dy > 0 ? 0 : 2;
     p.phase += sp * 3.2; p.moving = true;
@@ -887,6 +887,10 @@
   };
 
   // --- Будівництво ---
+  function impact(j) {
+    j.stroke = ((j.stroke || 0) + 1) % 32;
+    return j.stroke === 26;
+  }
   RUN.build = function (p, j) {
     const g = G(), map = g.map; const bp = j.bp; if (!bp || bp.dead) return FAIL;
     const d = D.bld[bp.def];
@@ -919,8 +923,10 @@
     p.moving = false; faceTo(p, bp.x + bp.w / 2, bp.y + bp.h / 2);
     const rate = p.workSpeed('construction') * (RW.D.BUILD_MUL || 1);
     bp.work += rate; p.gainXp('construction', 0.09);
-    if ((G().tick & 15) === 0 && RW.R) RW.R.fx.spark(bp.x + bp.w / 2, bp.y + bp.h / 2);
-    if ((G().tick & 31) === 0 && RW.A) RW.A.buildSound(d);
+    if (impact(j)) {
+      RW.R?.fx.spark(U.clamp(p.x,bp.x,bp.x+bp.w), U.clamp(p.y,bp.y,bp.y+bp.h));
+      RW.A?.buildSound(d);
+    }
     if (bp.work >= bp.total) {
       map.removeBlueprint(bp);
       const b = map.addBuilding(bp.def, bp.x, bp.y, bp.rot); if (b) b.own = 1;
@@ -937,7 +943,7 @@
     if (j.stage === 0) { const r = moveTo(p, spot[0], spot[1]); if (r === 'fail') return FAIL; if (r === 'arrived') { j.stage = 1; p.moving = false; } return; }
     p.moving = false; faceTo(p, b.x + b.w / 2, b.y + b.h / 2);
     b.dprog = (b.dprog || 0) + p.workSpeed('construction') * (RW.D.BUILD_MUL || 1); p.gainXp('construction', 0.05);
-    if ((g.tick & 31) === 0 && RW.A) RW.A.buildSound(b.def);
+    if (impact(j)) { RW.A?.buildSound(b.def); RW.R?.fx.dust(b.x + b.w / 2, b.y + b.h / 2, 2); }
     if (b.dprog >= Math.max(40, b.def.work * 0.5)) {
       const refund = b.def.refund || b.def.cost;
       for (const k in refund) { const n = Math.floor(refund[k] * 0.5); if (n > 0) map.addItem(k, n, b.x, b.y); }
@@ -954,8 +960,10 @@
     p.moving = false; faceTo(p, x + 0.5, y + 0.5);
     const blkId = map.blk[i]; const bd = D.blocks[blkId];
     const prog = (g.mineProg.get(i) || 0) + 2 * p.workSpeed('mining'); g.mineProg.set(i, prog); p.gainXp('mining', 0.1);
-    if ((g.tick & 15) === 0) { RW.R && RW.R.fx.dust(x + 0.5, y + 0.5, 2); }
-    if ((g.tick & 23) === 0 && RW.A) RW.A.sfx(blkId === 1 ? 'mine_stone' : 'mine_ore');
+    if (impact(j)) {
+      RW.R?.fx.dust(U.clamp(p.x,x+.05,x+.95), U.clamp(p.y,y+.05,y+.95), 3);
+      RW.A?.sfx(blkId === 1 ? 'mine_stone' : 'mine_ore');
+    }
     if (prog >= bd.hp) {
       g.mineProg.delete(i); const fogB = RW.Fog ? RW.Fog.before(map, i) : null; map.blk[i] = 0; map.desig.delete(i);
       if (bd.drop) map.addItem(bd.drop, Math.round(bd.n * (0.85 + Math.random() * 0.3)), x, y);
@@ -974,7 +982,7 @@
     if (j.stage === 0) { const r = moveTo(p, x, y, { adj: true }); if (r === 'fail') { map.desig.delete(i); return FAIL; } if (r === 'arrived') { j.stage = 1; j.t = 0; p.moving = false; } return; }
     p.moving = false; faceTo(p, x + 0.5, y + 0.5);
     j.t += p.workSpeed('plants'); p.gainXp('plants', 0.07);
-    if ((g.tick & 23) === 0 && RW.A) RW.A.sfx('chop');
+    if (impact(j)) { RW.A?.sfx('chop'); RW.R?.fx.dust(x + .5, y + .7, 2); }
     if (j.t >= (pd.work || 150)) {
       map.desig.delete(i); map.removePlant(i);
       if (pd.wood) map.addItem('wood', Math.round(pd.wood * (0.9 + Math.random() * 0.2)), x, y);
@@ -1057,7 +1065,7 @@
     p.moving = false; faceTo(p, b.x + b.w / 2, b.y + b.h / 2);
     b.working = true; p.workBench = b;
     j.prog += p.workSpeed(r.skill); p.gainXp(r.skill, 0.08);
-    if ((g.tick & 31) === 0 && RW.A) { if (r.skill === 'crafting') RW.A.sfx('craft'); else if (b.def.salt_site) RW.A.sfx('mine_stone'); }
+    if (impact(j) && RW.A) { if (r.skill === 'crafting') RW.A.sfx('craft'); else if (b.def.salt_site) RW.A.sfx('mine_stone'); }
     if (j.prog >= r.work) {
       // споживання
       for (const s of r.ing) {

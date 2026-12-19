@@ -537,6 +537,23 @@
   }
   function drawDesig(x, y, t) {
     const px = x * TS, py = y * TS;
+    if (t === 'mine') {
+      const g=G(), i=y*g.map.w+x, work=g.mineProg?.get(i);
+      if (work && g.map.blk[i]) {
+        const progress=Math.min(1,work/D.blocks[g.map.blk[i]].hp);
+        ctx.save(); ctx.translate(px+16,py+16);
+        ctx.rotate(U.hash2(x,y,29)*Math.PI);
+        const cracks=new Path2D();
+        for(let k=0;k<2+Math.floor(progress*5);k++){
+          const a=k*2.4, dx=Math.cos(a), dy=Math.sin(a);
+          cracks.moveTo(0,0);cracks.lineTo(dx*4-dy,dy*4+dx);cracks.lineTo(dx*6+dy,dy*6-dx);
+          cracks.lineTo(dx*(6+progress*9),dy*(6+progress*9));
+        }
+        ctx.lineWidth=1.5;ctx.strokeStyle='#181923';ctx.stroke(cracks);
+        ctx.translate(.7,.7);ctx.lineWidth=.5;ctx.strokeStyle='#ecd8aa';ctx.stroke(cracks);
+        ctx.restore();
+      }
+    }
     if (t === 'mine') { ctx.fillStyle = 'rgba(80,200,255,0.28)'; ctx.fillRect(px, py, TS, TS); ctx.strokeStyle = '#6fd4ff'; ctx.lineWidth = 1.5; ctx.strokeRect(px + 2, py + 2, TS - 4, TS - 4); ctx.beginPath(); ctx.moveTo(px + 8, py + 24); ctx.lineTo(px + 24, py + 8); ctx.moveTo(px + 20, py + 6); ctx.lineTo(px + 26, py + 12); ctx.stroke(); }
     else if (t === 'chop') { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 1.6; ctx.strokeRect(px + 3, py + 3, TS - 6, TS - 6); ctx.fillStyle = 'rgba(255,196,106,0.15)'; ctx.fillRect(px, py, TS, TS); ctx.beginPath(); ctx.moveTo(px + 9, py + 23); ctx.lineTo(px + 23, py + 9); ctx.moveTo(px + 23, py + 23); ctx.lineTo(px + 9, py + 9); ctx.stroke(); }
     else if (t === 'harvest') { ctx.strokeStyle = '#9aff7a'; ctx.lineWidth = 1.4; ctx.strokeRect(px + 3, py + 3, TS - 6, TS - 6); ctx.beginPath(); ctx.moveTo(px + 10, py + 16); ctx.lineTo(px + 15, py + 22); ctx.lineTo(px + 24, py + 9); ctx.stroke(); }
@@ -648,10 +665,11 @@
   function drawPawnEnt(p, g, c) {
     const px = p.x * TS, py = p.y * TS; const sel = g.sel && g.sel.p === p;
     // положення при сні — лежить у ліжку
-    if (p.carriedBy) { GFX.drawPawn(c, p, px, py - 4, 1, { time: R.time }); return; }
+    if (p.carriedBy?.carrying === p) return;
     if (p.hurtT > 0) p.hurtT--;
     let aim = null;
-    const tgt = p.target || p.combatTarget; if (tgt && !tgt.dead && (p.aim > 0 || p.cool > 0 || p.drafted)) aim = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+    const tgt = p.target || p.combatTarget || (p.job?.type === 'hunt' && p.job.target);
+    if (tgt && !tgt.dead && (p.aim > 0 || p.cool > 0 || p.drafted || p.burstLeft > 0)) aim = Math.atan2(tgt.y - p.y, tgt.x - p.x);
     if (p.drafted && p.isColonist) { c.strokeStyle = 'rgba(255,90,70,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py + 6, 11, 5, 0, 0, 6.3); c.stroke(); }
     if (p.faction === 'enemy') { c.strokeStyle = 'rgba(255,40,40,0.55)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(px, py + 6, 10, 4.5, 0, 0, 6.3); c.stroke(); }
     if (p.hurtT > 0) { c.save(); c.globalAlpha = 0.25; c.fillStyle = '#f33'; c.beginPath(); c.arc(px, py - 2, 11, 0, 6.3); c.fill(); c.restore(); }
