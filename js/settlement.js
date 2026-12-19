@@ -297,6 +297,7 @@
   const spriteCache = new Map(), buildingSprite = RW.GFX.bldSprite, itemIcon = RW.GFX.itemIcon;
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   RW.GFX.bldSprite = function (id, w, h) {
+    if (id === 'room_planter' && RW.GFX.materials) return buildingSprite.apply(this, arguments);
     if (!['school_desk', 'veterinary_table', 'room_planter', 'room_painting', 'room_carpet'].includes(id)) return buildingSprite.apply(this, arguments);
     const key = id + ':' + w + ':' + h; if (spriteCache.has(key)) return spriteCache.get(key);
     const cv = canvas(w * 32, h * 32), c = cv.getContext('2d');

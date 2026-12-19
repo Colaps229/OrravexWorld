@@ -7,7 +7,13 @@
   const OUT = 'rgba(32,22,14,.62)';
   function smooth(c, pts) { const n = pts.length; const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.beginPath(); const m0 = mid(pts[n - 1], pts[0]); c.moveTo(m0[0], m0[1]); for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n], m = mid(p, q); c.quadraticCurveTo(p[0], p[1], m[0], m[1]); } c.closePath(); }
   function poly(c, pts, fill, stroke, lw) { smooth(c, pts); c.fillStyle = fill; c.fill(); if (stroke !== false) { c.strokeStyle = stroke || OUT; c.lineWidth = lw || 0.8; c.stroke(); } }
-  function ell(c, x, y, rx, ry, fill, stroke, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke === true ? OUT : stroke; c.lineWidth = 0.8; c.stroke(); } }
+  function ell(c, x, y, rx, ry, fill, stroke, rot) { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU);
+    if (rx >= 2 && ry >= 1.5 && typeof fill === 'string' && /^#[a-f0-9]{6}$/i.test(fill)) {
+      const light = c.createRadialGradient(x-rx*.3,y-ry*.4,0,x,y,Math.max(rx,ry));
+      light.addColorStop(0,sh(fill,.19)); light.addColorStop(.6,fill); light.addColorStop(1,sh(fill,-.23));
+      fill = light;
+    }
+    c.fillStyle = fill; c.fill(); if (stroke) { c.strokeStyle = stroke === true ? OUT : stroke; c.lineWidth = 0.8; c.stroke(); } }
   function lg(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
   function lgx(c, x0, x1, a, b, m) { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, a); g.addColorStop(0.5, m || a); g.addColorStop(1, b); return g; }
   function line(c, pts, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
@@ -177,7 +183,10 @@
     const o = { col: base, dk: pal[1], lt: pal[2], g1, g2, t, a, bob };
     c.save(); c.translate(px, py); c.scale(s * sz, s * sz); if (a.dead) { c.rotate(1.5); }
     // тінь
-    c.fillStyle = 'rgba(0,0,0,.24)'; c.beginPath(); c.ellipse(0, 8.4, sp === 'cow' ? 13 : sp === 'chicken' ? 6 : 10, 3.2, 0, 0, TAU); c.fill();
+    c.save(); c.translate(0,8.4); c.scale(sp === 'cow' ? 15 : sp === 'chicken' ? 7 : 12,4);
+    const shade = c.createRadialGradient(0,0,0,0,0,1);
+    shade.addColorStop(0,'rgba(13,15,20,.55)'); shade.addColorStop(1,'rgba(13,15,20,0)');
+    c.fillStyle=shade; c.fillRect(-1,-1,2,2); c.restore();
     const bounce = mv ? -Math.abs(Math.sin(ph * 1.8)) * 0.9 : 0; c.translate(0, bounce);
     if (side) { c.scale(dir * 1, 1); c.scale(1, breathe); drawSide(c, a, o); }
     else vert(c, a, o, face);

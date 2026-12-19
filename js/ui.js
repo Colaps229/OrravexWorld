@@ -23,7 +23,7 @@
     if (d.floor) return GFX.floorTex[D.FLOORS.indexOf(def)][0];
     return GFX.bldSprite(def, d.w, d.h);
   });
-    UI.portrait = p => { const k = p.id + ':' + (p.equip.apparel || '') + p.look.shirt; let u = portraitCache.get(k); if (!u) { u = GFX.portrait(p, 44).toDataURL(); portraitCache.set(k, u); } return u; };
+    UI.portrait = p => { const k = p.id + ':' + (p.equip.apparel || '') + p.look.shirt; let u = portraitCache.get(k); if (!u) { u = GFX.portrait(p, 112).toDataURL(); portraitCache.set(k, u); } return u; };
 
   // ============================ Побудова каркасу ============================
   UI.init = function () {

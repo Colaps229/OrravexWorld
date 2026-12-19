@@ -14,7 +14,7 @@
     return r;
   };
   const mkc = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const mkSmooth = () => { const c = mkc(TS * 2, TS * 2); c.getContext('2d').scale(2, 2); return c; };
+  const mkSmooth = () => { const c = mkc(TS * 4, TS * 4); c.getContext('2d').scale(4, 4); return c; };
   // Маска з продовженням за межі тайла: на з'єднаннях не виникають шви.
   function wallEdge(mask, rects, dx, dy, color) {
     const size = TS * 3, scale = 2;
@@ -35,7 +35,7 @@
   const ow = GFX.wallSprite; GFX.thinCache = {};
   GFX.wallSprite = function (defKey, mask) {
     const key = defKey + ':' + mask; if (GFX.thinCache[key]) return GFX.thinCache[key];
-    const full = ow(defKey, 15); const rects = GFX.wallShape(mask);
+    const full = GFX.materials?.[defKey.slice(5)] || ow(defKey, 15); const rects = GFX.wallShape(mask);
     const c = mkSmooth(), x = c.getContext('2d');
     x.save(); x.beginPath(); for (const r of rects) x.rect(r[0], r[1], r[2], r[3]); x.clip();
     const horizontal = !!(mask & 10), vertical = !!(mask & 5);
@@ -55,7 +55,7 @@
     } else x.drawImage(full, 0, 0, TS, TS);
     x.restore();
     // Світла верхня і темніша нижня грані йдуть уздовж силуету, а не кожного тайла.
-    for (const [dx, dy, color] of [[0, .75, 'rgba(255,225,170,.20)'], [0, -.9, 'rgba(35,20,10,.34)'], [.65, 0, 'rgba(50,30,16,.22)'], [-.65, 0, 'rgba(255,225,170,.10)']]) {
+    for (const [dx, dy, color] of [[0, -3, 'rgba(29,16,10,.26)'], [0, 1, 'rgba(255,225,170,.32)'], [0, -.9, 'rgba(35,20,10,.46)'], [.85, 0, 'rgba(50,30,16,.28)'], [-.85, 0, 'rgba(255,225,170,.16)']]) {
       const e = wallEdge(mask, rects, dx, dy, color);
       x.drawImage(e, TS * 2, TS * 2, TS * 2, TS * 2, 0, 0, TS, TS);
     }
@@ -70,7 +70,7 @@
     x.save(); if (!horiz) { x.translate(TS / 2, TS / 2); x.rotate(Math.PI / 2); x.translate(-TS / 2, -TS / 2); }
     const y0 = A, h = B - A; // 16 px
     // основа
-    const tex = GFX.groundTile ? GFX.groundTile(base, { low: 10, mid: 8, fine: 8, warm: 2 }, steel ? 71 : 29) : null;
+    const tex = GFX.materials?.[steel ? 'steel' : 'wood'] || GFX.groundTile?.(base, { low: 10, mid: 8, fine: 8, warm: 2 }, steel ? 71 : 29);
     x.save(); x.beginPath(); x.rect(1, y0, TS - 2, h); x.clip(); if (tex) x.drawImage(tex, 0, 0, TS, TS); else { x.fillStyle = base; x.fillRect(0, 0, TS, TS); } x.restore();
     if (!steel) {
       // дошки вздовж полотна

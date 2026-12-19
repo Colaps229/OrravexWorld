@@ -138,8 +138,10 @@
   const GS = RW.GFX.plantSprite; const psp = {};
   RW.GFX.plantSprite = function (def, growth, hp) {
     if (def !== 'wild_mushroom' && def !== 'nightshade') return GS.apply(this, arguments);
-    const ripe = growth >= 1 ? 1 : 0; const key = def + ripe; if (psp[key]) return psp[key];
+    const ripe = growth >= 1 ? 1 : 0, season = RW.GFX.season ?? 0;
+    const key = def + ripe + season; if (psp[key]) return psp[key];
     return psp[key] = cv(32, 32, c => {
+      c.filter = ['brightness(1.15) saturate(1.2)', 'none', 'sepia(.55) saturate(1.6)', 'grayscale(.7) brightness(1.5)'][season];
       if (def === 'wild_mushroom') { if (!ripe) { c.fillStyle = '#5a4a38'; c.fillRect(14, 22, 3, 3); return; } for (const [x, y, r] of [[10, 22, 5], [19, 18, 6.5], [23, 25, 4]]) { c.fillStyle = '#e8dcc8'; c.fillRect(x - 1.2, y, 2.4, 5); c.fillStyle = '#b4623a'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, Math.PI, 0); c.fill(); c.fillStyle = 'rgba(255,240,220,.7)'; c.beginPath(); c.arc(x - r * .3, y - r * .3, 1, 0, 6.3); c.fill(); } }
       else { c.strokeStyle = '#2a4a2a'; c.lineWidth = 1.6; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(16, 26); c.quadraticCurveTo(16 + (i - 2.5) * 4, 16, 16 + (i - 2.5) * 6, 8 + (i % 2) * 4); c.stroke(); } if (ripe) { for (const [x, y] of [[8, 10], [14, 7], [22, 11], [25, 17], [10, 19], [19, 15]]) { c.fillStyle = '#2a1a4a'; c.beginPath(); c.arc(x, y, 2.6, 0, 6.3); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - 0.8, y - 0.8, 0.8, 0, 6.3); c.fill(); } } }
     });

@@ -128,6 +128,11 @@
       for (let k = 0; k < tufts; k++) {
         const bx = px + 4 + r() * 24, by = py + 12 + r() * 17, nb = 4 + ((r() * 4) | 0), tone = r();
         x.fillStyle = 'rgba(0,0,0,0.13)'; x.beginPath(); x.ellipse(bx + 1, by + 0.5, 3.2, 1.1, 0, 0, 6.3); x.fill();
+        if (GFX.grassTuft) {
+          const size = 6 + tone * 6;
+          x.drawImage(GFX.grassTuft, bx - size / 2, by - size * .78, size, size);
+          continue;
+        }
         for (let b = 0; b < nb; b++) {
           const hh = 4 + r() * 6, lean = (b - nb / 2) * 0.8 + (r() - 0.5) * 1.6, ox = bx + (b - nb / 2) * 0.9;
           const c1 = U.shade(base, -0.28 + tone * 0.1), c2 = U.shade(base, 0.22 + r() * 0.2 + (arid ? 0.1 : 0));
@@ -136,7 +141,7 @@
         }
       }
       // квіти
-      if (!arid && !tund && r() < (trop ? 0.1 : 0.075)) {
+      if (!arid && !tund && GFX.season < 2 && r() < (GFX.season === 0 ? .14 : trop ? 0.1 : 0.075)) {
         const fc = U.pick ? ['#f4e04a', '#ffffff', '#e8798f', '#9fb4f4', '#c88af0', '#ff9a4a'][(r() * 6) | 0] : '#fff'; const fx0 = px + 5 + r() * 20, fy0 = py + 9 + r() * 17;
         for (let k = 0; k < 3 + ((r() * 3) | 0); k++) { const fx = fx0 + (r() - 0.5) * 8, fy = fy0 + (r() - 0.5) * 6; x.strokeStyle = '#2f6a2a'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(fx, fy + 3); x.lineTo(fx, fy); x.stroke(); x.fillStyle = fc; for (let q = 0; q < 5; q++) { const a = q * 1.256; x.beginPath(); x.arc(fx + Math.cos(a) * 1.3, fy + Math.sin(a) * 1.3, 0.9, 0, 6.3); x.fill(); } x.fillStyle = '#e8a020'; x.fillRect(fx - 0.5, fy - 0.5, 1.2, 1.2); }
       }
@@ -356,9 +361,17 @@
       const i = y * map.w + x; const t = map.terrain[i];
       if (t <= 1 && map.blk[i] === 0) {
         const a = (Math.sin(tm + x * 1.3 + y * 0.7) + 1) * 0.5; const q = (a * 7.99) | 0;
-        ctx.fillStyle = WSTY[t === 0 ? 0 : 1][q];
-        ctx.fillRect(x * TS + 4 + Math.sin(tm * 0.6 + y) * 4, y * TS + 8 + a * 8, 16, 2);
-        if (!((x + y) & 1)) ctx.fillRect(x * TS + 12 + Math.cos(tm * 0.5 + x) * 5, y * TS + 20 - a * 6, 12, 1.5);
+        const rx = x * TS + 13 + Math.sin(tm * .6 + y) * 5;
+        const ry = y * TS + 8 + a * 8;
+        ctx.strokeStyle = WSTY[t][q];
+        ctx.beginPath();
+        ctx.moveTo(rx - 8, ry);
+        ctx.bezierCurveTo(rx - 2, ry - a * 4, rx + 3, ry + 3, rx + 10, ry - 1);
+        if (map.groundVar[i] & 1) {
+          ctx.moveTo(rx - 1, ry + 6);
+          ctx.quadraticCurveTo(rx + 5, ry + 4, rx + 9, ry + 5);
+        }
+        ctx.stroke();
       }
     }
     PF.m('draw:вода');

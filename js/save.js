@@ -52,6 +52,8 @@
     RW.R.reset(); RW.UI.reset();
     RW.GFX.initTerrain(o.biome);
     const g = RW.Game.blankState(o.cfg); RW.G = g; U.setIdCounter(o.idc);
+    g.curSeason = D.seasonOf(o.tick);
+    if (g.curSeason !== RW.GFX.season) RW.GFX.initSeason(g.curSeason);
     const m = g.map = new RW.GameMap(o.w, o.h); m.seed = o.mseed; m.biome = o.biome;
     m.terrain.set(U.b64ToU8(o.terrain)); m.blk.set(U.b64ToU8(o.blk)); m.floor.set(U.b64ToU8(o.floor)); m.mroof.set(U.b64ToU8(o.mroof)); m.groundVar.set(U.b64ToU8(o.gv));
     for (let i = 0; i < m.n; i++) if (m.terrain[i] <= 1) { /* берег перераховується нижче */ }

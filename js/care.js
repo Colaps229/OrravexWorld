@@ -37,7 +37,7 @@
   AI.jobLabel = p => p.job && p.job.type === 'clean' ? 'Прибирає кров з підлоги' : label(p);
 
   // Деталі поверх матеріалу кешуються один раз для кожної споруди.
-  const sprite = GFX.bldSprite, cache = new Map();
+  const sprite = GFX.bldSprite, cache = new Map(), shaded = new WeakSet();
   const initTerrain = GFX.initTerrain;
   GFX.initTerrain = function () {
     initTerrain.apply(this, arguments);
@@ -52,7 +52,11 @@
   };
   GFX.bldSprite = function (id, w, h) {
     const def = D.bld[id];
-    if (!def || def.cat !== 'production' || def.floor) return sprite.apply(this, arguments);
+    if (!def || def.floor || def.cat !== 'production') {
+      const image = sprite.apply(this, arguments);
+      if (!shaded.has(image)) { GFX.relief(image); shaded.add(image); }
+      return image;
+    }
     const key = id + ':' + w + ':' + h; if (cache.has(key)) return cache.get(key);
     const source = sprite.apply(this, arguments), width = w * 32, height = h * 32;
     const image = GFX.texture(width, height, c => {
@@ -111,6 +115,6 @@
       }
       c.restore();
     });
-    cache.set(key, image); return image;
+    cache.set(key, GFX.relief(image)); return image;
   };
 })();
