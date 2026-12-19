@@ -50,6 +50,7 @@
   const amenities=new Image(); let amenitiesReady=false;
   const amenityKeys=['sandbag','horseshoes','chess','tv','campfire','torch','lamp','heater','cooler'];
   amenities.onload=()=>{amenitiesReady=true;sprites.clear()}; amenities.src='assets/amenities.png';
+  const civic=new Image(); let civicReady=false; const civicKeys=['moat','drawbridge','alarm_bell','alarm_lantern']; civic.onload=()=>{civicReady=true;sprites.clear()}; civic.src='assets/civic.png';
   const atlas=new Image(); let ready=false;
   const models=['solar','wood_gen','battery','wind','heater','cooler','lamp','turret','tv','machining','grow_lamp'];
   atlas.onload=()=>{ready=true;sprites.clear()}; atlas.src='assets/electrical.png';
@@ -74,6 +75,12 @@
         for(let i=0;i<8;i++)box(13+i*5,56,3,2,i%2?'#384c51':'#d3a658');
         c.restore();
       }));return sprites.get(key);
+    }
+    const ci=civicKeys.indexOf(key);
+    if(ci>=0 && civicReady){
+      const ck='civic:'+key+':'+w+':'+h;
+      if(!sprites.has(ck)) sprites.set(ck,GFX.texture(w*32,h*32,c=>c.drawImage(civic,(ci%2)*384,Math.floor(ci/2)*384,384,384,0,0,w*32,h*32)));
+      return sprites.get(ck);
     }
     const ai=amenityKeys.indexOf(key);
     if(ai>=0 && amenitiesReady) {

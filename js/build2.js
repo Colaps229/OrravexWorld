@@ -103,7 +103,6 @@
   };
   D.bld.alarm_bell.drawX = function (c, b, px, py, t, g) {
     b.sw = b.sw || 0; b.swv = (b.swv || 0) * 0.985; const ring = B2.ringing(g); if (ring) b.swv = Math.max(b.swv, 0.5); b.sw += 0.35; const ang = Math.sin(b.sw) * b.swv;
-    c.save(); c.translate(px + 16, py + 8); c.rotate(ang); c.fillStyle = '#e0b64a'; c.strokeStyle = '#7a5a1a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-6, 14); c.quadraticCurveTo(-6, 2, 0, 0); c.quadraticCurveTo(6, 2, 6, 14); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#5a3a14'; c.beginPath(); c.arc(0, 15, 2, 0, 6.3); c.fill(); c.restore();
     if (ring && (t % 24) === 0) b.waves = (b.waves || []).concat([{ t: 0 }]);
     if (b.waves) for (let k = b.waves.length - 1; k >= 0; k--) { const w = b.waves[k]; w.t++; if (w.t > 50) { b.waves.splice(k, 1); continue; } c.strokeStyle = 'rgba(255,225,130,' + (1 - w.t / 50).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(px + 16, py + 14, 8 + w.t * 1.4, 0, 6.3); c.stroke(); }
   };

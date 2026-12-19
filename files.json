@@ -1,10 +1,11 @@
 {
- "version": "0.9.106",
- "build": "mxuzzdxk",
- "date": "2026-12-19T22:37:30.056Z",
+ "version": "0.9.107",
+ "build": "mxv032it",
+ "date": "2026-12-19T22:40:21.893Z",
  "files": [
   "README.md",
   "assets/amenities.png",
+  "assets/civic.png",
   "assets/electrical.png",
   "assets/grove.png",
   "assets/interior.png",
