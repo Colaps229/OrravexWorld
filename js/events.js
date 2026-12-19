@@ -427,8 +427,8 @@
     if (g.tick % 10 === 0) E.tickFires();
     if (g.tick % 20 === 0) {
       if (map.roomsDirty) map.rebuildRooms(g.outTemp);
-      map.updateTemps(20, g.outTemp);
       map.updatePower(20, g.daylight);
+      map.updateTemps(20, g.outTemp);
     }
     if (map.lightDirty) map.rebuildLights();
     if (g.tick % 60 === 0) {

@@ -1,7 +1,7 @@
 {
- "version": "0.9.87",
- "build": "mxug7ik8",
- "date": "2026-12-19T13:23:56.984Z",
+ "version": "0.9.88",
+ "build": "mxuh948o",
+ "date": "2026-12-19T13:53:11.352Z",
  "files": [
   "README.md",
   "assets/electrical.png",
@@ -21,6 +21,7 @@
   "js/build2.js",
   "js/care.js",
   "js/chat.js",
+  "js/climate.js",
   "js/colonists.js",
   "js/combat.js",
   "js/combat2.js",

@@ -426,7 +426,7 @@
         else { const sp = GFX.plantSprite(pl.def, pl.growth, pl.hp); ctx.drawImage(sp, x * TS, y * TS, TS, TS); if (pl.blight) { ctx.fillStyle = 'rgba(60,40,20,0.45)'; ctx.fillRect(x * TS, y * TS, TS, TS); } if (map.desig.get(i) === 'harvest') drawDesig(x, y, 'harvest'); }
       }
       const b = map.bld[i];
-      if (b && !seen.has(b)) { seen.add(b); if (b.def.wall) drawWall(map, b); else if (b.def.door) drawDoor(map, b); else if (b.def.pass === 0 && b.def.turret || b.def.solar || b.def.wood_gen || b.def.id === 'ship_engine' || b.def.wreck) ents.push({ y: b.y + b.h - 0.2, k: 'b', b }); else drawBuilding(b, g); }
+      if (b && !seen.has(b)) { seen.add(b); if (b.def.wallSeal) drawWall(map, { ...b, key: 'wall_steel' }); if (b.def.wall) drawWall(map, b); else if (b.def.door) drawDoor(map, b); else if (b.def.pass === 0 && b.def.turret || b.def.solar || b.def.wood_gen || b.def.id === 'ship_engine' || b.def.wreck) ents.push({ y: b.y + b.h - 0.2, k: 'b', b }); else drawBuilding(b, g); }
       if (map.wires[i] && RW.Wiring) RW.Wiring.draw(ctx, map.wires[i], g);
       const bp = map.bp[i];
       if (bp && !seen.has(bp)) { seen.add(bp); drawBlueprint(bp, map); }
@@ -562,7 +562,7 @@
   }
   function wallLike(map, x, y) {
     if (!map.inb(x, y)) return true; const i = y * map.w + x; if (map.blk[i] > 0) return true;
-    const b = map.bld[i]; return !!(b && (b.def.wall || b.def.door));
+    const b = map.bld[i]; return !!(b && (b.def.wall || b.def.wallSeal || b.def.door));
   }
   // Тонка стіна займає середину клітини: підводимо сусідню підлогу до її краю.
   function floorUnderWall(map, b) {
@@ -617,7 +617,7 @@
     if (b.def.conduit && RW.Wiring) { RW.Wiring.draw(ctx, b, g); return; }
     const spr = GFX.bldSprite(b.key, b.w, b.h); const px = b.x * TS, py = b.y * TS; const d = b.def; const t = R.time;
     GFX.drawSprite(ctx, spr, px, py);
-    const cx = px + b.w * TS / 2, cy = py + b.h * TS / 2; const active = g.map.isActive(b);
+    const cx = px + b.w * TS / 2, cy = py + b.h * TS / 2; const active = g.map.isActive(b) && (!d.climate || b.climateWatts > 5.1);
     if (d.drawX) d.drawX(ctx, b, px, py, t, g);
     if (d.id === 'campfire' || d.id === 'torch') {
       if (b.fuel > 0) { const fl = 1 + Math.sin(t * 0.4 + b.x) * 0.15; flame(cx, cy + (d.id === 'torch' ? -8 : 0), d.id === 'torch' ? 0.55 : 1, fl, b.x * 7); if (Math.random() < 0.05) fx.smoke(cx / TS, cy / TS - 0.3, '#555'); }

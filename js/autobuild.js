@@ -16,9 +16,9 @@
   const cp = GM.canPlace;
   GM.canPlace = function (defKey, x, y, rot, opts) {
     const d = D.bld[defKey];
-    if (d && d.door && !d.floor && this.inb(x, y)) {
+    if (d && (d.door || d.climate) && !d.floor && this.inb(x, y)) {
       const i = y * this.w + x; const wb = this.bld[i], wp = this.bp[i];
-      if (pend().some(q => q.x === x && q.y === y)) return 'Двері вже заплановано';
+      if (pend().some(q => q.x === x && q.y === y)) return 'Заміна стіни вже запланована';
       if (isWallBld(wb) || isWallBp(wp)) {
         const sb = this.bld[i], sp = this.bp[i]; this.bld[i] = null; this.bp[i] = null;
         let r; try { r = cp.call(this, defKey, x, y, rot, opts); } finally { this.bld[i] = sb; this.bp[i] = sp; }
@@ -30,14 +30,14 @@
   const ab = GM.addBlueprint;
   GM.addBlueprint = function (defKey, x, y, rot) {
     const d = D.bld[defKey];
-    if (d && d.door && !d.floor && this.inb(x, y)) {
+    if (d && (d.door || d.climate) && !d.floor && this.inb(x, y)) {
       const i = y * this.w + x; const wp = this.bp[i], wb = this.bld[i];
       if (isWallBp(wp)) { // замінюємо креслення стіни
         for (const k in wp.have) if (wp.have[k] > 0) this.addItem(k, wp.have[k], x, y);
         this.removeBlueprint(wp); this.updateCost && this.updateCost(i);
       } else if (isWallBld(wb)) { // готова стіна → розібрати й поставити двері
         wb.decon = true; pend().push({ x, y, def: defKey, rot: rot || 0 }); this.markDirty(i);
-        if (RW.UI) RW.UI.toast('Стіну буде розібрано, на її місці — двері', 'info');
+        if (RW.UI) RW.UI.toast('Стіну буде розібрано, на її місці — ' + d.name.toLowerCase(), 'info');
         return { x, y, w: 1, h: 1, def: defKey, isBp: false, fake: true };
       }
     }

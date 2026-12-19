@@ -198,7 +198,7 @@
     }
     touch(i) { this.updateCost(i); this.markDirty(i); this.regionDirty = true; this.roomsDirty = true; }
     nearRock(x, y) { return [[0,-1],[1,0],[0,1],[-1,0]].some(([dx, dy]) => this.inb(x + dx, y + dy) && this.blk[(y + dy) * this.w + x + dx] > 0); }
-    isBlockLos(i) { if (this.blk[i] > 0) return true; const b = this.bld[i]; return !!(b && (b.def.wall || b.def.door)); }
+    isBlockLos(i) { if (this.blk[i] > 0) return true; const b = this.bld[i]; return !!(b && (b.def.wall || b.def.wallSeal || b.def.door)); }
 
     // ---------------- Регіони й A* ----------------
     rebuildRegions() {
@@ -256,7 +256,7 @@
       const cost = this.cost, g = this._g, par = this._par, seen = this._seen, cl = this._cl, pq = this._pq;
       const st = ++this._st; pq.clear();
       const bw = opt.breachCost || 20;
-      const brk = (i) => { const b = this.bld[i]; return breach && this.blk[i] === 0 && b && (b.def.wall || b.def.door || b.def.pass === 0) && !b.def.wreck; };
+      const brk = (i) => { const b = this.bld[i]; return breach && this.blk[i] === 0 && b && (b.def.wall || b.def.wallSeal || b.def.door || b.def.pass === 0) && !b.def.wreck; };
       const isGoal = (c) => {
         if (adj) { const x = c % w, y = (c / w) | 0; return Math.abs(x - tx) <= 1 && Math.abs(y - ty) <= 1 && (cost[c] > 0 || c === s) && c !== goal; }
         if (range) { const x = c % w, y = (c / w) | 0; return Math.hypot(x - tx, y - ty) <= range && cost[c] > 0 && (!opt.los || this.los(x, y, tx, ty)); }
@@ -498,7 +498,7 @@
       const oldRoom = this.room, oldRooms = this.rooms;
       const nr = new Int16Array(n).fill(-1); const rooms = [];
       const vis = this._rv || (this._rv = new Uint8Array(n)); vis.fill(0); const q = this._rq || (this._rq = new Int32Array(n));
-      const isB = i => this.blk[i] > 0 || (this.bld[i] && (this.bld[i].def.wall || this.bld[i].def.door));
+      const isB = i => this.blk[i] > 0 || (this.bld[i] && (this.bld[i].def.wall || this.bld[i].def.wallSeal || this.bld[i].def.door));
       for (let s = 0; s < n; s++) {
         if (vis[s] || isB(s)) continue;
         let qh = 0, qt = 0; q[qt++] = s; vis[s] = 1; let edge = false;
@@ -559,6 +559,7 @@
       const w = this.w;
       for (const r of this.rooms) r.heat = 0;
       for (const b of this.buildings) {
+        if (b.def.climate && RW.Climate) { RW.Climate.heat(this, b); continue; }
         if (!b.def.heat) continue;
         const i = b.y * w + b.x; const r = this.room[i];
         if (r >= 0 && this.isActive(b)) this.rooms[r].heat += b.def.heat * 0.4;
@@ -658,7 +659,7 @@
             else prod += d.power;
           } else if (d.power < 0) {
             if (d.id === 'machining' && !b.working) continue;
-            cons += -d.power;
+            cons += d.climate && RW.Climate ? (b.climateWatts = RW.Climate.demand(this, b, RW.G.outTemp)) : -d.power;
           }
         }
         g.prod = prod; g.cons = cons; g.cap = cap;
