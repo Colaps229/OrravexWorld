@@ -1,9 +1,10 @@
 {
- "version": "0.9.83",
- "build": "mxted5ug",
- "date": "2026-12-18T19:44:35.032Z",
+ "version": "0.9.84",
+ "build": "mxu4webe",
+ "date": "2026-12-19T08:07:22.490Z",
  "files": [
   "README.md",
+  "assets/grove.png",
   "assets/items-resources.png",
   "assets/items-supplies.png",
   "assets/scenario-stories.png",

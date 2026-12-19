@@ -75,7 +75,7 @@
       const i = my * w + mx; const px = tx * TS, py = ty * TS; const v = map.groundVar[i] & 3;
       const t = map.terrain[i]; const blk = map.blk[i];
       if (blk > 0) { drawRock(x, map, mx, my, i, px, py, v, blk); continue; }
-      const tex = GFX.terr[t]; x.drawImage(tex[v % tex.length], px, py, TS, TS);
+      const tex = GFX.terr[t]; x.drawImage(tex[map.groundVar[i] % tex.length], px, py, TS, TS);
       // плавні межі
       const rk = RANK[t];
       const nbs = [[0, -1, 0], [1, 0, 1], [0, 1, 2], [-1, 0, 3]];
@@ -111,7 +111,7 @@
       const wx = cx * S * 2 + gx, wy = cy * S * 2 + gy;
       const n = U.fbm(wx * 0.045 + 3, wy * 0.045 + 9, seed + 303, 4) - 0.5; const m2 = U.fbm(wx * 0.13, wy * 0.13, seed + 707, 2) - 0.5;
       let col = null, a = 0;
-      if (t === 4 || t === 5) { if (n > 0.04) { col = arid ? '110,90,40' : '8,60,18'; a = (n - 0.04) * 1.5; } else if (n < -0.05) { col = arid ? '215,185,115' : '205,195,95'; a = (-0.05 - n) * 1.3; } if (m2 > 0.1) { x.fillStyle = 'rgba(255,255,200,' + ((m2 - 0.1) * 0.35).toFixed(3) + ')'; x.beginPath(); x.arc(px, py, 14, 0, 6.3); x.fill(); } }
+      if (t === 4 || t === 5) { if (n > 0.04) { col = arid ? '110,90,40' : '8,60,18'; a = (n - 0.04) * 1.5; } else if (n < -0.05) { col = arid ? '215,185,115' : '205,195,95'; a = (-0.05 - n) * 1.3; } if (m2 > 0.1) { const sun = x.createRadialGradient(px, py, 0, px, py, 14); sun.addColorStop(0, 'rgba(255,255,200,' + ((m2 - 0.1) * 0.35).toFixed(3) + ')'); sun.addColorStop(1, 'rgba(255,255,200,0)'); x.fillStyle = sun; x.fillRect(px - 14, py - 14, 28, 28); } }
       else if (t === 2) { if (n > 0) { col = '255,240,200'; a = n * 0.9; } else { col = '150,100,40'; a = -n * 0.7; } }
       else if (t === 6) { if (n > 0) { col = '255,255,255'; a = n * 0.7; } else { col = '140,170,215'; a = -n * 0.7; } }
       else if (t === 3) { col = n > 0 ? '255,255,255' : '0,0,0'; a = Math.abs(n) * 0.35; }
@@ -185,7 +185,14 @@
   function drawRock(x, map, mx, my, i, px, py, v, blk) {
     const w = map.w;
     // Кам'яний масив зливається в єдину скелю; рельєф помітніший біля відкритих країв.
-    x.drawImage(GFX.rockTex[0], px, py, TS, TS);
+    x.drawImage(GFX.rockTex[v], px, py, TS, TS);
+    if (GFX.rubble && (blk === 1 || blk === 6) && U.hash2(mx, my, 17) < 0.42) {
+      const size = 12 + 18 * U.hash2(mx, my, 83);
+      x.save();
+      x.globalAlpha = 0.47;
+      x.drawImage(GFX.rubble, px + (TS - size) * U.hash2(mx, my, 7), py + (TS - size) * 0.6, size, size);
+      x.restore();
+    }
     if (blk > 1 && blk !== 6 && (!RW.Fog || RW.Fog.seen(map, i))) {
       const col = D.blocks[blk].color; const rnd = U.rng(i * 7 + 3);
       for (let k = 0; k < 4; k++) {

@@ -95,79 +95,35 @@
     GFX.terr = {}; GFX.terrAvg = {}; const seedBase = U.hashStr(biomeKey) % 1000;
     const make = (id, arr, opt, deco) => {
       GFX.terr[id] = [];
-      for (let v = 0; v < 4; v++) {
+      for (let v = 0; v < (id === 4 || id === 5 ? 12 : 4); v++) {
         const base = (id >= 2 && id <= 6) ? arr[0] : arr[v % arr.length]; const c = groundTile(base, opt, seedBase + id * 53 + v * 17); const x = c.getContext('2d');
         deco && deco(x, base, rnd, v); GFX.terr[id].push(c);
       }
       GFX.terrAvg[id] = arr[0];
     };
-    const flowerCols = biomeKey === 'tropical' ? ['#f06a8a', '#f5d24a', '#ffffff', '#c06af0'] : ['#f1e46a', '#f5f5f5', '#e8879b', '#a9b8f0'];
-    const grass = (x, base, rnd, v) => {
-      // дрібний ґрунт між травою
-      for (let k = 0; k < 10; k++) { x.fillStyle = 'rgba(40,28,14,0.12)'; wrapDraw(rnd() * TS, rnd() * TS, 3, (X, Y) => { x.beginPath(); x.ellipse(X, Y, 1 + rnd() * 2, 0.8 + rnd(), 0, 0, 6.3); x.fill(); }); }
-      // плями світлішої й темнішої трави (м'яка варіація кольору)
-      for (let k = 0; k < 7; k++) { const dark = rnd() < 0.5; x.fillStyle = dark ? 'rgba(10,30,6,0.13)' : 'rgba(210,240,130,0.10)'; wrapDraw(rnd() * TS, rnd() * TS, 9, (X, Y) => { x.beginPath(); x.ellipse(X, Y, 3 + rnd() * 5, 2 + rnd() * 3.5, rnd() * 3, 0, 6.3); x.fill(); }); }
-      // нижній ярус: короткі темні стебла (глибина)
-      for (let k = 0; k < 24; k++) { const px = rnd() * TS, py = rnd() * TS, l = 1.8 + rnd() * 2.4; wrapDraw(px, py, 4, (X, Y) => { x.strokeStyle = U.shade(base, -0.38); x.globalAlpha = 0.55; x.lineWidth = 1; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + (rnd() - 0.5) * 1.6, Y - l); x.stroke(); }); }
-      // основні жмути: стебла з градієнтом від темного кореня до світлого кінчика
-      for (let k = 0; k < 23; k++) {
-        const px = rnd() * TS, py = rnd() * TS, n = 3 + ((rnd() * 4) | 0), tone = rnd(), tall = rnd() < 0.18 ? 1.7 : 1;
-        for (let b = 0; b < n; b++) {
-          const l = (3 + rnd() * 5) * tall, lean = (rnd() - 0.5) * 3.4 + (b - n / 2) * 0.55, ox0 = px + (b - n / 2) * 1.05;
-          wrapDraw(ox0, py, 7, (X, Y) => {
-            const mid = tone < 0.3 ? U.shade(base, -0.12) : tone < 0.7 ? U.shade(base, 0.12) : U.shade(base, 0.26), tip = tone < 0.3 ? U.shade(base, 0.08) : tone < 0.7 ? U.shade(base, 0.32) : U.shade(base, 0.5);
-            x.globalAlpha = 0.92; x.lineWidth = 1.1; x.strokeStyle = U.shade(base, -0.34); x.beginPath(); x.moveTo(X, Y); x.lineTo(X + lean * 0.12, Y - l * 0.35); x.stroke();
-            x.strokeStyle = mid; x.beginPath(); x.moveTo(X + lean * 0.12, Y - l * 0.35); x.quadraticCurveTo(X + lean * 0.35, Y - l * 0.7, X + lean * 0.7, Y - l * 0.82); x.stroke();
-            x.lineWidth = 0.9; x.strokeStyle = tip; x.beginPath(); x.moveTo(X + lean * 0.7, Y - l * 0.82); x.lineTo(X + lean, Y - l); x.stroke();
-          });
-        }
-        if (rnd() < 0.06 && biomeKey !== 'tundra') wrapDraw(px, py - 6, 3, (X, Y) => { x.globalAlpha = 0.9; x.fillStyle = '#d8c98a'; x.beginPath(); x.ellipse(X, Y, 1, 1.9, 0, 0, 6.3); x.fill(); }); // колоски
+    // Keep the ground quiet underneath the silhouettes of growing crops.
+    const grass = (x, base, rnd) => {
+      x.save();
+      for (let k = 0; k < 22; k++) {
+        const px = rnd() * TS, py = rnd() * TS, tilt = rnd() * 3 - 1;
+        const length = 1.4 + rnd() * 3.5, tone = 0.07 + rnd() * 0.21;
+        wrapDraw(px, py, 7, (X, Y) => {
+          x.globalAlpha = 0.48;
+          const g = x.createLinearGradient(X, Y, X + tilt, Y - length);
+          g.addColorStop(0, U.shade(base, -0.34));
+          g.addColorStop(1, U.shade(base, tone));
+          x.fillStyle = g;
+          for (let j = -1; j <= 1; j++) {
+            const left = X + j * 0.7, tip = X + tilt + j * 2;
+            x.beginPath();
+            x.moveTo(left - 0.5, Y);
+            x.quadraticCurveTo(left - 0.4, Y - length * 0.65, tip, Y - length + j * j);
+            x.quadraticCurveTo(left + 0.6, Y - length * 0.5, left + 0.5, Y);
+            x.fill();
+          }
+        });
       }
-      // ---- v0.9.10: додатковий ярус деталей ----
-      const dry = biomeKey === 'arid' || biomeKey === 'tundra';
-      // тіні під жмутами
-      for (let k = 0; k < 18; k++) { x.globalAlpha = 0.16; x.fillStyle = '#0a1a06'; wrapDraw(rnd() * TS, rnd() * TS, 5, (X, Y) => { x.beginPath(); x.ellipse(X + 0.8, Y + 0.6, 2.6 + rnd() * 2, 1.1 + rnd() * 0.9, 0, 0, 6.3); x.fill(); }); }
-      // широкі загострені листки різних відтінків
-      const blade = (X, Y, l, lean, w, c0, c1) => {
-        const gr = x.createLinearGradient(X, Y, X + lean, Y - l); gr.addColorStop(0, c0); gr.addColorStop(1, c1); x.fillStyle = gr;
-        x.beginPath(); x.moveTo(X - w / 2, Y); x.quadraticCurveTo(X - w / 2 + lean * 0.25, Y - l * 0.6, X + lean, Y - l); x.quadraticCurveTo(X + w / 2 + lean * 0.35, Y - l * 0.55, X + w / 2, Y); x.closePath(); x.fill();
-      };
-      for (let k = 0; k < 28; k++) {
-        const kind = rnd(); const l = 3.5 + rnd() * 5.8, lean = (rnd() - 0.5) * 6, w = 0.6 + rnd() * 1.1;
-        let c0 = U.shade(base, -0.4), c1;
-        if (kind < 0.12) c1 = dry ? '#c8b46a' : '#c9c96a';            // суха/жовта трава
-        else if (kind < 0.30) c1 = dry ? '#8c8a58' : '#5fae86';        // синюватий відтінок
-        else if (kind < 0.7) c1 = U.shade(base, 0.38); else c1 = U.shade(base, 0.6);
-        wrapDraw(rnd() * TS, rnd() * TS, 8, (X, Y) => { x.globalAlpha = 0.9; blade(X, Y, l, lean, w, c0, c1); if (rnd() < 0.5) { x.globalAlpha = 0.5; x.strokeStyle = 'rgba(255,255,220,0.8)'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(X, Y - l * 0.2); x.lineTo(X + lean * 0.8, Y - l * 0.92); x.stroke(); } });
-      }
-      // розетки широкого листя (подорожник)
-      for (let k = 0; k < 3; k++) if (rnd() < 0.8) {
-        const px = 4 + rnd() * 24, py = 6 + rnd() * 22, nl = 5 + ((rnd() * 3) | 0), ph = rnd() * 6;
-        wrapDraw(px, py, 8, (X, Y) => { for (let q = 0; q < nl; q++) { const an = ph + q * 6.283 / nl, L = 3.6 + rnd() * 1.6; x.globalAlpha = 0.9; x.fillStyle = U.shade(base, 0.02 + (q % 2) * 0.12); x.beginPath(); x.ellipse(X + Math.cos(an) * L * 0.55, Y + Math.sin(an) * L * 0.38, L * 0.62, 1.15, an, 0, 6.3); x.fill(); x.strokeStyle = 'rgba(210,235,150,0.55)'; x.lineWidth = 0.35; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(an) * L * 1.05, Y + Math.sin(an) * L * 0.72); x.stroke(); } x.fillStyle = U.shade(base, -0.3); x.beginPath(); x.arc(X, Y, 0.9, 0, 6.3); x.fill(); });
-      }
-      // опале листя, мох, дрібна галька
-      for (let k = 0; k < 4; k++) if (rnd() < 0.6) wrapDraw(rnd() * TS, rnd() * TS, 3, (X, Y) => { x.globalAlpha = 0.65; x.fillStyle = rnd() < 0.5 ? '#8a6a34' : '#a88a48'; x.beginPath(); x.ellipse(X, Y, 1.5, 0.8, rnd() * 3, 0, 6.3); x.fill(); });
-      for (let k = 0; k < 5; k++) { x.globalAlpha = 0.28; x.fillStyle = '#4a7a2a'; wrapDraw(rnd() * TS, rnd() * TS, 3, (X, Y) => { x.beginPath(); x.arc(X, Y, 1 + rnd() * 1.3, 0, 6.3); x.fill(); }); }
-      // високі стебла з насінням / квіточки
-      if (!dry) for (let k = 0; k < 4; k++) if (rnd() < 0.4) {
-        const px = rnd() * TS, py = 8 + rnd() * 22, hh = 5 + rnd() * 4, c = rnd();
-        wrapDraw(px, py, 4, (X, Y) => { x.globalAlpha = 0.95; x.strokeStyle = '#3f7a2c'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X + 0.8, Y - hh * 0.5, X + 0.4, Y - hh); x.stroke();
-          if (c < 0.45) { x.fillStyle = '#e8dca0'; for (let q = 0; q < 3; q++) { x.beginPath(); x.ellipse(X + 0.4 + (q - 1) * 0.5, Y - hh + q * 1.1, 0.7, 1.2, 0, 0, 6.3); x.fill(); } }
-          else { x.fillStyle = c < 0.75 ? '#ffffff' : U.pick(flowerCols); for (let q = 0; q < 5; q++) { x.beginPath(); x.arc(X + 0.4 + Math.cos(q * 1.257) * 1.3, Y - hh + Math.sin(q * 1.257) * 1.3, 0.85, 0, 6.3); x.fill(); } x.fillStyle = '#f2c63a'; x.beginPath(); x.arc(X + 0.4, Y - hh, 0.7, 0, 6.3); x.fill(); } });
-      }
-      // роса
-      for (let k = 0; k < 10; k++) { x.globalAlpha = 0.5; x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(rnd() * TS, rnd() * TS, 1, 1); }
-      x.globalAlpha = 1;
-      // світлі відблиски на кінчиках
-      for (let k = 0; k < 26; k++) { x.globalAlpha = 0.55; x.fillStyle = 'rgba(235,255,170,0.9)'; x.fillRect(rnd() * TS, rnd() * TS, 1, 1); }
-      x.globalAlpha = 1;
-      if (biomeKey !== 'arid' && biomeKey !== 'tundra') {
-        for (let k = 0; k < 2; k++) if (rnd() < 0.5) { // конюшина
-          const px = rnd() * TS, py = rnd() * TS; wrapDraw(px, py, 5, (X, Y) => { x.fillStyle = U.shade(base, 0.22); for (let q = 0; q < 3; q++) { x.beginPath(); x.arc(X + Math.cos(q * 2.1) * 1.8, Y + Math.sin(q * 2.1) * 1.8, 1.5, 0, 6.3); x.fill(); } });
-        }
-        if (rnd() < 0.3) { const fx = rnd() * 28 + 2, fy = rnd() * 28 + 2, fc = U.pick(flowerCols); x.fillStyle = '#3a6a2a'; x.fillRect(fx + 0.5, fy + 1, 1, 3); x.fillStyle = fc; x.beginPath(); x.arc(fx + 1, fy, 1.7, 0, 6.3); x.fill(); x.fillStyle = '#f6e27a'; x.fillRect(fx + 0.5, fy - 0.5, 1, 1); }
-      }
-      if (rnd() < 0.35) pebble(x, rnd() * TS, rnd() * TS, 1.4 + rnd(), '#8a8780', rnd);
+      x.restore();
     };
     make(2, P.sand, { low: 9, mid: 9, fine: 9, warm: 4, contour: { thr: 0.03, amt: -13 } }, (x, base, rnd) => {
       for (let k = 0; k < 40; k++) { x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,230,0.25)' : 'rgba(90,60,20,0.22)'; x.fillRect(rnd() * TS, rnd() * TS, 1, 1); }
@@ -179,7 +135,7 @@
       for (let k = 0; k < 20; k++) { x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(rnd() * TS, rnd() * TS, 1, 1); }
       if (rnd() < 0.5) { x.strokeStyle = 'rgba(60,110,40,0.5)'; x.lineWidth = 1; const px = rnd() * TS, py = rnd() * TS; for (let b = 0; b < 3; b++) { x.beginPath(); x.moveTo(px + b, py); x.lineTo(px + b + (b - 1) * 1.5, py - 3); x.stroke(); } }
     });
-    make(4, P.soil, { low: 9, mid: 13, fine: 11, warm: 4 }, grass);
+    make(4, P.soil, { low: 9, mid: 9, fine: 5, warm: 4 }, grass);
     make(5, P.rich, { low: 9, mid: 13, fine: 10, warm: 4 }, (x, base, rnd, v) => { grass(x, base, rnd, v); x.fillStyle = 'rgba(20,12,4,0.22)'; for (let k = 0; k < 14; k++) x.fillRect(rnd() * TS, rnd() * TS, 1.5, 1); });
     make(6, P.snow, { low: 12, mid: 9, fine: 4, warm: 8 }, (x, base, rnd) => {
       for (let k = 0; k < 6; k++) { const px = rnd() * TS, py = rnd() * TS; wrapDraw(px, py, 8, (X, Y) => { x.fillStyle = 'rgba(140,168,205,0.22)'; x.beginPath(); x.ellipse(X, Y, 3 + rnd() * 5, 1.4 + rnd() * 2, rnd() * 3, 0, 6.3); x.fill(); x.fillStyle = 'rgba(255,255,255,0.55)'; x.beginPath(); x.ellipse(X - 1, Y - 1.5, 2 + rnd() * 3, 0.8 + rnd(), rnd() * 3, 0, 6.3); x.fill(); }); }
@@ -262,11 +218,51 @@
   //  Дерева та рослини (по сезонах)
   // ---------------------------------------------------------------
   GFX.treeSprites = {}; GFX.plantSprites = {};
+  // Cycles atlas, 6 × 7 cells. Ground contact is at 79.67% of each cell.
+  const grove = new Image();
+  const treeRows = {
+    tree_oak: [0, 0, 12, 18], tree_birch: [3, 3, 15, 21],
+    tree_pine: [6, 6, 6, 24], tree_palm: [9, 9, 9, 9]
+  };
+  const crops = { bush_berry: 30, wild_healroot: 31, healroot: 31, rice: 32, potato: 33, corn: 34, cotton: 35 };
+  let ready = false;
+  function model(cell, size, scale, baseline, spring = false) {
+    return mk(size, size, x => {
+      const w = size * scale, y = size * baseline;
+      x.translate(size / 2, y);
+      x.scale(w, w);
+      x.save();
+      x.scale(1, 0.34);
+      const shade = x.createRadialGradient(0, 0, 0, 0.045, 0, 0.41);
+      shade.addColorStop(0, 'rgba(10,18,22,.65)');
+      shade.addColorStop(1, 'rgba(10,18,22,0)');
+      x.fillStyle = shade;
+      x.fillRect(-0.5, -0.5, 1, 1);
+      x.restore();
+      if (spring) x.filter = 'brightness(1.12) saturate(1.08)';
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(grove, cell % 6 * 256, Math.floor(cell / 6) * 256, 256, 256, -0.5, -0.7967, 1, 1);
+    });
+  }
+  grove.onload = () => {
+    if (grove.naturalWidth !== 1536 || grove.naturalHeight !== 1792) return;
+    ready = true;
+    GFX.plantSprites = {};
+    GFX.rubble = model(29, 128, 1, 0.68);
+    GFX.itemIcons.stone_chunk = model(27, 128, 1, 0.68);
+    GFX.itemIcons.salt = model(28, 128, 1, 0.68);
+    if (GFX.season != null) GFX.initSeason(GFX.season);
+    RW.UI?.clearIcons?.();
+    RW.R?.invalidateAll();
+  };
+  grove.src = 'assets/grove.png';
   const SEASON_LEAF = [['#4f8c3a', '#5fa044', '#3f7a30'], ['#3f7d34', '#4c8f3c', '#336a2a'], ['#c0782a', '#d09a32', '#a85a26'], ['#6a7f5a', '#7d9070', '#58694c']];
   GFX.initSeason = function (s) {
     GFX.season = s; GFX.treeSprites = {};
     for (const k of Object.keys(D.plants)) if (D.plants[k].tree) {
-      GFX.treeSprites[k] = [0, 1, 2].map(v => treeSprite(k, s, v));
+      const base = treeRows[k]?.[s];
+      GFX.treeSprites[k] = [0, 1, 2].map(v => ready && base != null
+        ? model(base + v, 256, 0.9, 52 / 72, s === 0) : treeSprite(k, s, v));
     }
   };
   function circ(x, px, py, r) { x.beginPath(); x.arc(px, py, r, 0, 6.3); x.fill(); }
@@ -366,6 +362,10 @@
   GFX.plantSprite = function (def, growth, hp) {
     const stage = growth >= 1 ? 3 : growth > 0.66 ? 2 : growth > 0.25 ? 1 : 0;
     const key = def + stage; if (GFX.plantSprites[key]) return GFX.plantSprites[key];
+    if (ready && crops[def] != null) {
+      const scale = [0.36, 0.59, 0.82, 1][stage];
+      return GFX.plantSprites[key] = model(crops[def] + (stage === 3 ? 6 : 0), 128, scale, 0.8);
+    }
     const pd = D.plants[def]; const rnd = U.rng(U.hashStr(key));
     const c = texture(TS, TS, (x) => {
       const blade = (px, py, h, lean, col, w) => { x.strokeStyle = col; x.lineWidth = w || 1.4; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + lean * 0.3, py - h * 0.6, px + lean, py - h); x.stroke(); };
@@ -654,9 +654,10 @@
     stone_chunk:[1,0,0], stone_block:[1,1,0], gold:[1,2,0], medicine:[1,0,1],
     meal_simple:[1,1,1], berries:[1,2,1]
   };
-  GFX.hasDetailedItem = def => { const cell = itemAtlasCells[def]; return !!(cell && itemAtlas[cell[0]].complete && itemAtlas[cell[0]].naturalWidth); };
+  const mineral = def => ready && (def === 'salt' || def === 'stone_chunk');
+  GFX.hasDetailedItem = def => { const cell = itemAtlasCells[def]; return mineral(def) || !!(cell && itemAtlas[cell[0]].complete && itemAtlas[cell[0]].naturalWidth); };
   itemAtlas.forEach((img, index) => {
-    img.onload = () => { for (const key in itemAtlasCells) if (itemAtlasCells[key][0] === index) delete GFX.itemIcons[key]; };
+    img.onload = () => { for (const key in itemAtlasCells) if (!mineral(key) && itemAtlasCells[key][0] === index) delete GFX.itemIcons[key]; };
   });
   itemAtlas[0].src = 'assets/items-resources.png'; itemAtlas[1].src = 'assets/items-supplies.png';
   // деталізація іконок: фаски по краях, зерно матеріалу, товстіший контур
