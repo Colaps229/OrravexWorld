@@ -284,6 +284,9 @@
   bld('wall_wood', { cat: 'structure', name: 'Дерев\'яна стіна', desc: 'Дешева, але горюча.', cost: { wood: 5 }, work: 90, hp: 140, pass: 0, flam: 0.8, wall: true, color: '#8a5a30' });
   bld('wall_stone', { cat: 'structure', name: 'Кам\'яна стіна', desc: 'Міцна й негорюча.', cost: { stone_block: 5 }, work: 170, hp: 320, pass: 0, wall: true, research: 'stonecutting', color: '#8c8c8c' });
   bld('wall_steel', { cat: 'structure', name: 'Сталева стіна', desc: 'Дуже міцна.', cost: { steel: 5 }, work: 200, hp: 450, pass: 0, wall: true, research: 'metalwork', color: '#7f93a6' });
+  bld('wall_firebrick', { cat: 'structure', name: 'Вогнетривка стіна', desc: 'Негорюча цегляна кладка для захисту будівель від пожежі.', cost: { stone_block: 8 }, work: 200, hp: 380, pass: 0, wall: true, flam: 0, research: 'firebrick', color: '#a36e57' });
+  bld('wall_reinforced', { cat: 'structure', name: 'Армована стіна', desc: 'Міцна негорюча стіна з армованої кладки.', cost: { stone_block: 8, steel: 4 }, work: 280, hp: 650, pass: 0, wall: true, flam: 0, research: 'reinforced_masonry', color: '#727e82' });
+  bld('door_fireproof', { cat: 'structure', name: 'Вогнестійкі двері', desc: 'Негорючі двері для поділу будівлі на відсіки.', cost: { steel: 28, stone_block: 8 }, work: 240, hp: 420, pass: 1, door: true, flam: 0, research: 'fire_compartments', color: '#7b8581' });
   bld('door_wood', { cat: 'structure', name: 'Дерев\'яні двері', desc: 'Ділять кімнати, тримають тепло.', cost: { wood: 20 }, work: 120, hp: 100, pass: 1, door: true, flam: 0.8, color: '#7a4a24' });
   bld('door_steel', { cat: 'structure', name: 'Сталеві двері', desc: 'Міцні двері.', cost: { steel: 20 }, work: 200, hp: 300, pass: 1, door: true, research: 'metalwork', color: '#6f8294' });
   bld('floor_wood', { cat: 'structure', name: 'Дерев\'яна підлога', desc: 'Приємна на вигляд.', cost: { wood: 4 }, work: 40, hp: 40, floor: true, beauty: 1, flam: 0.7, color: '#a8794a' });
@@ -370,6 +373,9 @@
 
   // ---- Дослідження ----
   D.research = {
+    firebrick: { name: 'Вогнетривка кладка', cost: 420, req: ['stonecutting'], desc: 'Вогнетривкі цегляні стіни.' },
+    fire_compartments: { name: 'Протипожежні відсіки', cost: 560, req: ['firebrick','metalwork'], desc: 'Вогнестійкі двері.' },
+    reinforced_masonry: { name: 'Армована кладка', cost: 850, req: ['firebrick','metalwork'], desc: 'Міцні армовані стіни.' },
     stonecutting: { name: 'Різьблення по каменю', cost: 250, req: [], desc: 'Каменерізний стіл, кам\'яні стіни й підлога.' },
     textiles: { name: 'Текстиль', cost: 220, req: [], desc: 'Швацький стіл, бавовна, парки.' },
     agriculture: { name: 'Розвинене землеробство', cost: 260, req: [], desc: 'Кукурудза.' },

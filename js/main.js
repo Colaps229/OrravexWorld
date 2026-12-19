@@ -38,11 +38,11 @@
     g.startDay = 7; g.tick = 7 * D.DAY + 7 * D.HOUR; g.story.next = g.tick + 1.3 * D.DAY; g.outTemp = RW.Events.computeOutTemp(); RW.Events.pickWeather(); g.outTemp = RW.Events.computeOutTemp(); g.daylight = RW.Events.daylight(g.tick);
     // дика фауна
     const bio = D.biomes[g.biome]; const rnd = U.rng(cfg.seed + 5);
-    const want = Math.round(map.w * map.h / 260);
+    const want = Math.round(map.w * map.h / 300);
     for (let k = 0; k < want; k++) {
       const sp = U.weighted(bio.animals, a => a[1])[0]; const x = Math.floor(rnd() * map.w), y = Math.floor(rnd() * map.h);
       if (Math.hypot(x - g.home.x, y - g.home.y) < 18 || map.cost[y * map.w + x] === 0 || map.terrain[y * map.w + x] <= 1) continue;
-      const hn = D.animals[sp].herd ? U.ri(2, 5) : 1; const hid = U.nextId();
+      const hn = D.animals[sp].herd ? U.ri(2, 4) : 1; const hid = U.nextId();
       for (let q = 0; q < hn; q++) { const a = new RW.Animal(sp, x + 0.5 + U.rr(-1.5, 1.5), y + 0.5 + U.rr(-1.5, 1.5)); if (map.cost[Math.floor(a.y) * map.w + Math.floor(a.x)] === 0) { a.x = x + 0.5; a.y = y + 0.5; } a.herd = hid; g.animals.push(a); }
     }
     map.rebuildRooms(g.outTemp); map.rebuildLights();

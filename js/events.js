@@ -310,7 +310,7 @@
   E.herd = function () {
     const g = G(), map = g.map; const sp = edgeSpawn(map, g.home);
     const bio = D.biomes[g.biome]; const kinds = bio.animals.filter(a => a[1] > 0 && D.animals[a[0]].herd);
-    const k = U.weighted(kinds, a => a[1])[0]; const n = U.ri(5, 10); const hid = U.nextId();
+    const k = U.weighted(kinds, a => a[1])[0]; const n = U.ri(4, 8); const hid = U.nextId();
     for (let q = 0; q < n; q++) {
       const a = new RW.Animal(k, sp.x + U.rr(-2, 2) + 0.5, sp.y + U.rr(-2, 2) + 0.5);
       if (map.cost[Math.floor(a.y) * map.w + Math.floor(a.x)] === 0) { a.x = sp.x + 0.5; a.y = sp.y + 0.5; }
