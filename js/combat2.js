@@ -49,8 +49,8 @@
     const g = G(), map = g.map, e = ex(g); if (e.siege) return false;
     const day = dayN(g), sp = E.edgeSpawn(map, g.home); let dx = sp.x - g.home.x, dy = sp.y - g.home.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
     let cx = g.home.x + dx * C2.SIEGE_DIST, cy = g.home.y + dy * C2.SIEGE_DIST; cx = U.clamp(cx, 7, map.w - 8); cy = U.clamp(cy, 7, map.h - 8); const camp = walkNear(map, cx, cy, 10);
-    pts = pts || E.threatPoints() * 0.9; const members = []; let guard = 0;
-    while ((pts > 0 || members.length < 4) && guard++ < 30 && members.length < 14) { const p = E.makeRaider('pirate', camp.x + U.ri(-2, 2), camp.y + U.ri(-2, 2), day); const c = 28; pts -= c; const i = Math.floor(p.y) * map.w + Math.floor(p.x); if (map.cost[i] === 0) { p.x = camp.x + 0.5; p.y = camp.y + 0.5; } p.siege = { x: camp.x + 0.5, y: camp.y + 0.5 }; g.pawns.push(p); members.push(p.id); }
+    pts = pts || E.threatPoints() * 0.9; const members = []; const siegeCount = U.ri(5, 6);
+    while (members.length < siegeCount) { const p = E.makeRaider('pirate', camp.x + U.ri(-2, 2), camp.y + U.ri(-2, 2), day); const c = 28; pts -= c; const i = Math.floor(p.y) * map.w + Math.floor(p.x); if (map.cost[i] === 0) { p.x = camp.x + 0.5; p.y = camp.y + 0.5; } p.siege = { x: camp.x + 0.5, y: camp.y + 0.5 }; g.pawns.push(p); members.push(p.id); }
     const mort = U.clamp(Math.floor(members.length / 4), 1, 3);
     g.raids.push({ id: U.nextId(), members, start: g.tick, kind: 'siege' }); g.stats.raids++;
     e.siege = { x: camp.x + 0.5, y: camp.y + 0.5, start: g.tick, until: g.tick + C2.SIEGE_DAYS * DY, phase: 'siege', mort, next: g.tick + 1100, members, side: dx > 0.4 ? 'сходу' : dx < -0.4 ? 'заходу' : dy > 0 ? 'півдня' : 'півночі', dir: [dx, dy] };

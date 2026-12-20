@@ -137,6 +137,11 @@
       }
       const it = D.injuryTypes[dtype === 'fire' ? 'burn' : dtype] || D.injuryTypes.cut;
       const partDef = D.bodyParts.find(b => b.id === part.id);
+      // Give colonists time for rescue after the first critical injury.
+      if (this.faction === 'colony' && partDef.vital) {
+        const prior = this.partDamage(part.id);
+        if (prior < part.max * 0.8) dmg = Math.min(dmg, Math.max(0, part.max * 0.9 - prior));
+      }
       const inj = { id: U.nextId(), part: part.id, type: dtype === 'fire' ? 'burn' : dtype, amt: dmg, bleed: dmg * 0.000022 * it.bleed * (part.id === 'torso' ? 1.15 : 1), tended: 0, age: 0 };
       // злиття з існуючою того ж типу на тій же частині
       const same = this.injuries.find(x => x.part === part.id && x.type === inj.type && x.amt < 6);
@@ -193,7 +198,8 @@
       mp = mp * (1 - this.pain * 0.2) * (1 - illCons * 0.5);
       this.cap.move = U.clamp(mv, 0, 1.2); this.cap.manip = U.clamp(mp, 0.05, 1.2); this.cap.cons = U.clamp(cs, 0, 1.2);
       const wasDowned = this.downed;
-      const dn = (this.cap.move < 0.14 && !(this.part('lleg').missing && this.part('rleg').missing && false)) || (this.cap.cons < 0.3 && !this.sleeping) || this.pain > 0.82;
+      const critical = this.faction === 'colony' && D.bodyParts.some(bp => bp.vital && this.partDamage(bp.id) >= this.part(bp.id).max * 0.85);
+      const dn = critical || (this.cap.move < 0.14 && !(this.part('lleg').missing && this.part('rleg').missing && false)) || (this.cap.cons < 0.3 && !this.sleeping) || this.pain > 0.82;
       this.downed = dn && !this.dead;
       if (this.downed && !wasDowned) {
         this.job = null; this.path = null; this.drafted = false;
@@ -221,7 +227,7 @@
         }
         if (i.amt <= 0.05) { this.injuries.splice(k, 1); changed = true; }
       }
-      if (bleed > 0) { this.blood -= bleed * ((this.faction === 'enemy' || this.faction === 'prisoner') && this.downed ? 0.1 : 1); changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
+      if (bleed > 0) { this.blood -= bleed * (this.faction === 'colony' && this.downed ? 0.55 : (this.faction === 'enemy' || this.faction === 'prisoner') && this.downed ? 0.1 : 1); changed = true; if (this.blood <= 0) { this.die('Крововтрата', null); return; } }
       else if (this.blood < 1) { this.blood = Math.min(1, this.blood + 0.00006); changed = true; }
       // хвороби
       for (let k = this.ill.length - 1; k >= 0; k--) {

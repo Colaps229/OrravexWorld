@@ -280,8 +280,8 @@
     const kind = (g.scenario && g.scenario.tribal && day < 25) || day < 8 ? 'tribal' : (Math.random() < 0.2 ? 'tribal' : 'pirate');
     const sp = edgeSpawn(map, g.home);
     const members = [];
-    let guard = 0;
-    while ((pts > 0 || members.length === 0) && guard++ < 40 && members.length < 28) {
+    const count = U.ri(5, 6);
+    while (members.length < count) {
       const p = E.makeRaider(kind, sp.x + U.ri(-2, 2), sp.y + U.ri(-2, 2), day);
       const cost = RAID_COST[p.equip.weapon] || 30; pts -= cost;
       const i = Math.floor(p.y) * map.w + Math.floor(p.x); if (map.cost[i] === 0) { p.x = sp.x + 0.5; p.y = sp.y + 0.5; }
