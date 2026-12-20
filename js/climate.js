@@ -60,7 +60,8 @@
     let label,color='#ef7770';
     if(!C.room(map,b)) label='Не працює — немає замкненої кімнати';
     else if(!b.net) label='Не працює — не підключено до мережі';
-    else if(!powered) label='Не працює — немає достатнього живлення';
+    else if(map.flare) label='Не працює — сонячний спалах';
+    else if(!powered) label=b.net.cap===0 && b.net.prod===0?'Не працює — у мережі немає джерела живлення':'Не працює — немає достатнього живлення';
     else if(needed<=5.1) { label='Очікування — задану температуру досягнуто'; color='#e4c86c'; }
     else { label=b.key==='heater'?'Працює — обігріває':'Працює — охолоджує'; color=b.key==='heater'?'#ffad59':'#72dfff'; if(sat<.99)label+=' (обмежене живлення)'; }
     return {label,color,actual,needed};

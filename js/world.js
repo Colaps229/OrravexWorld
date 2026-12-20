@@ -634,7 +634,7 @@
           for (const [xx, yy] of [[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) if (this.inb(xx,yy)) nbs.add(yy*w+xx);
         }
         for (const i of nbs) for (const o of cells.get(i) || []) {
-          if (o !== b && (b.def.conduit || o.def.conduit)) uni(id.get(b), id.get(o));
+          if (o !== b) uni(id.get(b), id.get(o));
         }
       }
       const groups = new Map();
@@ -647,7 +647,7 @@
     updatePower(dt, daylight) {
       if (this.powerDirty) this.rebuildPower();
       for (const g of this.networks) {
-        if (this.flare) { g.prod = 0; g.sat = 0; for (const b of g.members) if (b.def.power < 0) b.on = false; continue; }
+        if (this.flare) { g.prod = 0; g.cons = 0; g.sat = 0; for (const b of g.members) if (b.def.power < 0) b.on = false; continue; }
         let prod = 0, cons = 0, cap = 0;
         for (const b of g.members) {
           const d = b.def;
@@ -671,7 +671,7 @@
           if (g.stored >= need) { g.stored -= need; g.sat = 1; }
           else { avail = prod + g.stored * 60 / dt; g.stored = 0; g.sat = U.clamp(avail / cons, 0, 1); }
         } else g.sat = 1;
-        for (const b of g.members) { if (b.def.power < 0) b.on = g.sat >= 0.45; b.charge = cap ? g.stored * (b.def.battery || 0) / cap : 0; }
+        for (const b of g.members) { if (b.def.power < 0) b.on = g.sat > 0; b.charge = cap ? g.stored * (b.def.battery || 0) / cap : 0; }
       }
       for (const b of this.buildings) { if (b.def.power < 0 && !b.net) b.on = false; }
     }
